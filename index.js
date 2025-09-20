@@ -2,23 +2,142 @@ const { client } = require("./src/utils/client");
 const { getCommands } = require("./src/utils/commands");
 const { getEvents } = require("./src/utils/events");
 const { connectDB } = require("./src/database/connection");
+const { REST, Routes } = require('discord.js');
+const fs = require('node:fs');
+const path = require('node:path');
 
 /**
- * Conectar a la base de datos
+ * Función para cargar todos los comandos desde los archivos
  */
-connectDB();
+function loadCommands() {
+  const commands = [];
+  const foldersPath = path.join(__dirname, 'src/commands');
+  const commandFolders = fs.readdirSync(foldersPath);
+
+  for (const folder of commandFolders) {
+    const commandsPath = path.join(foldersPath, folder);
+    const commandFiles = fs
+      .readdirSync(commandsPath)
+      .filter((file) => file.endsWith('.js'));
+    
+    for (const file of commandFiles) {
+      const filePath = path.join(commandsPath, file);
+      const command = require(filePath);
+      
+      if ('data' in command && 'execute' in command) {
+        commands.push(command.data.toJSON());
+        console.log(`[INFO] Comando cargado: ${command.data.name}`);
+      } else {
+        console.log(`[WARNING] El comando en ${filePath} requiere de las propiedades de "data" o "execute".`);
+      }
+    }
+  }
+
+  return commands;
+}
 
 /**
- * Obtener los comandos de la aplicación
+ * Función para registrar comandos globalmente en Discord
  */
-getCommands();
+async function registerGlobalCommands() {
+  try {
+    const commands = loadCommands();
+    const token = process.env.DISCORD_TOKEN || process.env.TOKEN;
+    const rest = new REST().setToken(token);
+
+    console.log(`[INFO] Iniciando registro de ${commands.length} comandos globales...`);
+
+    // Registrar comandos globalmente
+    const data = await rest.put(
+      Routes.applicationCommands(process.env.CLIENT_ID),
+      { body: commands },
+    );
+
+    console.log(`[SUCCESS] Se registraron exitosamente ${data.length} comandos slash globalmente.`);
+    return true;
+  } catch (error) {
+    console.error('[ERROR] Error registrando comandos globales:', error);
+    return false;
+  }
+}
 
 /**
- * Setear los eventos de la aplicación
+ * Función para registrar comandos en un servidor específico (guild)
  */
-getEvents();
+async function registerGuildCommands() {
+  try {
+    const commands = loadCommands();
+    const token = process.env.DISCORD_TOKEN || process.env.TOKEN;
+    const rest = new REST().setToken(token);
+    const guildId = process.env.GUILD_ID;
+
+    if (!guildId) {
+      console.error('[ERROR] GUILD_ID no está definido en las variables de entorno');
+      return false;
+    }
+
+    console.log(`[INFO] Iniciando registro de ${commands.length} comandos en el servidor ${guildId}...`);
+
+    // Registrar comandos en el servidor específico
+    const data = await rest.put(
+      Routes.applicationGuildCommands(process.env.CLIENT_ID, guildId),
+      { body: commands },
+    );
+
+    console.log(`[SUCCESS] Se registraron exitosamente ${data.length} comandos slash en el servidor ${guildId}.`);
+    return true;
+  } catch (error) {
+    console.error('[ERROR] Error registrando comandos de guild:', error);
+    return false;
+  }
+}
 
 /**
- * Iniciar el bot
+ * Función para registrar comandos según la configuración
  */
-client.login(process.env.TOKEN);
+async function registerCommands() {
+  const useGuildCommands = process.env.GUILD_COMMANDS === 'true';
+  
+  if (useGuildCommands) {
+    console.log('[INFO] Modo de desarrollo: Registrando comandos en servidor específico');
+    return await registerGuildCommands();
+  } else {
+    console.log('[INFO] Modo de producción: Registrando comandos globalmente');
+    return await registerGlobalCommands();
+  }
+}
+
+/**
+ * Función principal para inicializar el bot
+ */
+async function initializeBot() {
+  try {
+    // Conectar a la base de datos
+    connectDB();
+
+    // Obtener los comandos de la aplicación
+    getCommands();
+
+    // Setear los eventos de la aplicación
+    getEvents();
+
+    // Registrar comandos según la configuración (global o guild)
+    const commandsRegistered = await registerCommands();
+    
+    if (commandsRegistered) {
+      console.log('[INFO] Comandos registrados correctamente, iniciando bot...');
+    } else {
+      console.log('[WARNING] Error registrando comandos, pero iniciando bot de todas formas...');
+    }
+
+    // Iniciar el bot
+    const token = process.env.DISCORD_TOKEN || process.env.TOKEN;
+    await client.login(token);
+  } catch (error) {
+    console.error('[ERROR] Error inicializando el bot:', error);
+    process.exit(1);
+  }
+}
+
+// Inicializar el bot
+initializeBot();
