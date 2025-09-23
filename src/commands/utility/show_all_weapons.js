@@ -13,7 +13,6 @@ module.exports = {
 
   async execute(interaction) {
     try {
-      // Verificar acceso premium - SIN BYPASS PARA EL DUEÑO
       const { isServerPremium } = require('../../services/serverService');
       const isPremium = await isServerPremium(interaction.guild.id);
 
@@ -23,15 +22,15 @@ module.exports = {
           .setTitle("💎 Servidor Premium Requerido")
           .setDescription("Este comando solo está disponible en servidores premium. ¡Contacta a un administrador para activar premium en este servidor!")
           .setColor("#FFD700")
-          .setThumbnail("https://i.imgur.com/AfFp7pu.png")
+          .setThumbnail("https://example.com/image.png")
           .setTimestamp()
           .setFooter({
-            text: "Avalon Raid Helper - Premium",
-            iconURL: "https://i.imgur.com/AfFp7pu.png",
+            text: "Chuny BOT - Premium",
+            iconURL: "https://example.com/image.png",
           })
           .setAuthor({
             name: "Chuny Dev",
-            iconURL: "https://i.imgur.com/AfFp7pu.png",
+            iconURL: "https://example.com/image.png",
             url: "https://www.twitch.tv/chuny_dev",
           })
           .addFields(
@@ -88,7 +87,6 @@ module.exports = {
           ]
         );
 
-        // Agrupar armas por categoría
         const weaponsByCategory = {};
         weapons.forEach(weapon => {
           if (!weaponsByCategory[weapon.category]) {
@@ -97,7 +95,6 @@ module.exports = {
           weaponsByCategory[weapon.category].push(weapon);
         });
 
-        // Agregar campos para cada categoría
         for (const category of categories) {
           const categoryWeapons = weaponsByCategory[category.key] || [];
           const weaponList = categoryWeapons
