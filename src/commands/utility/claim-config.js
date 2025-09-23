@@ -1,9 +1,8 @@
-const { SlashCommandBuilder, EmbedBuilder, PermissionFlagsBits, InteractionResponseType } = require('discord.js');
+const { SlashCommandBuilder, EmbedBuilder, PermissionFlagsBits } = require('discord.js');
 const ClaimChannelService = require('../../services/claimChannelService');
-const { checkPremiumAccessWithOwnerBypass } = require('../../middleware/roleCheck');
 const { checkOwner } = require('../../middleware/ownerCheck');
 const { getAuthorizedRoles } = require('../../services/authorizedRoleService');
-const { createErrorEmbed, createSuccessEmbed, createInfoEmbed } = require('../../utils/errorEmbeds');
+const { createErrorEmbed, createSuccessEmbed, createInfoEmbed, createPremiumEmbed } = require('../../utils/errorEmbeds');
 
 /**
  * Verificar si el usuario puede configurar claims
@@ -164,49 +163,7 @@ module.exports = {
       const isPremium = await isServerPremium(interaction.guild.id);
 
       if (!isPremium) {
-        const premiumEmbed = new EmbedBuilder()
-          .setTitle("💎 Servidor Premium Requerido")
-          .setDescription("Este comando solo está disponible en servidores premium. ¡Contacta a un administrador para activar premium en este servidor!")
-          .setColor("#FFD700")
-          .setThumbnail("https://example.com/image.png")
-          .setTimestamp()
-          .setFooter({
-            text: "Chuny BOT - Premium",
-            iconURL: "https://example.com/image.png",
-          })
-          .setAuthor({
-            name: "Chuny Dev",
-            iconURL: "https://example.com/image.png",
-            url: "https://www.twitch.tv/chuny_dev",
-          })
-          .addFields(
-            {
-              name: "🔗 Mis Redes Sociales",
-              value: "¡Sígueme para estar al día con las últimas actualizaciones!",
-              inline: false
-            },
-            {
-              name: "🎮 Twitch",
-              value: "[@chuny_dev](https://www.twitch.tv/chuny_dev)",
-              inline: true
-            },
-            {
-              name: "💬 Discord",
-              value: "[Mi Canal](https://discord.gg/6fFHsmewSn)",
-              inline: true
-            },
-            {
-              name: "👤 Contacto Directo",
-              value: "<@000000000000000000>",
-              inline: true
-            },
-            {
-              name: "💡 ¿Cómo obtener Premium?",
-              value: "Contacta directamente a <@000000000000000000> o únete a mi [servidor de Discord](https://discord.gg/6fFHsmewSn) para más información.",
-              inline: false
-            }
-          );
-
+        const premiumEmbed = createPremiumEmbed();
         await interaction.editReply({ embeds: [premiumEmbed] });
         return;
       }
@@ -324,12 +281,7 @@ module.exports = {
       if (!botPermissions.has(['ViewChannel', 'SendMessages', 'EmbedLinks'])) {
         const errorEmbed = createErrorEmbed(
           'Permisos Insuficientes',
-          'El bot no tiene permisos suficientes en este canal.',
-          [{
-            name: 'Permisos Requeridos',
-            value: '• Ver Canal\n• Enviar Mensajes\n• Insertar Enlaces',
-            inline: false
-          }]
+          'El bot no tiene permisos suficientes en este canal para funcionar correctamente.'
         );
         return await interaction.editReply({
           embeds: [errorEmbed]
@@ -400,12 +352,7 @@ module.exports = {
       if (!botPermissions.has(['ViewChannel', 'SendMessages', 'EmbedLinks'])) {
         const errorEmbed = createErrorEmbed(
           'Permisos Insuficientes',
-          'El bot no tiene permisos suficientes en este canal.',
-          [{
-            name: 'Permisos Requeridos',
-            value: '• Ver Canal\n• Enviar Mensajes\n• Insertar Enlaces',
-            inline: false
-          }]
+          'El bot no tiene permisos suficientes en este canal para funcionar correctamente.'
         );
         return await interaction.editReply({
           embeds: [errorEmbed]
