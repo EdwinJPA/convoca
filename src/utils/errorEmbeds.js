@@ -1,4 +1,4 @@
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+const { EmbedBuilder } = require('discord.js');
 
 /**
  * Crea un embed de error hermoso con redes sociales
@@ -280,60 +280,10 @@ const safeReply = async (interaction, options) => {
   }
 };
 
-/**
- * Crea un embed premium estándar para toda la aplicación
- * @returns {EmbedBuilder} - Embed premium estandarizado
- */
-const createPremiumEmbed = () => {
-  const embed = new EmbedBuilder()
-    .setTitle("✨ ¡Acceso Premium Requerido!")
-    .setDescription("Esta acción requiere una suscripción **Premium** activa en tu servidor.")
-    .setColor("#FFD700")
-    .setThumbnail("https://example.com/image.png")
-    .addFields(
-      {
-        name: "💰 Planes Premium",
-        value: [
-          "• Mensual: **$8 USD**",
-          "• Semestral: **$45 USD** (6% de ahorro)",
-          "• Anual: **$80 USD** (16% de ahorro)"
-        ].join("\n"),
-        inline: false
-      },
-      {
-        name: "📌 Requisito",
-        value: "Algunas funciones avanzadas del bot requieren Premium.",
-        inline: false
-      },
-      {
-        name: "🔗 Suscripción",
-        value: `[Suscribirse ahora](${process.env.PREMIUM_SUBSCRIBE_URL || 'https://discord.com/channels/000000000000000000/000000000000000000'})`,
-        inline: false
-      }
-    )
-    .setFooter({
-      text: "Chuny BOT - Premium",
-      iconURL: "https://example.com/image.png"
-    })
-    .setTimestamp();
-  return embed;
-};
-
-// Botón CTA de suscripción
-const getPremiumCTAComponents = () => {
-  const url = process.env.PREMIUM_SUBSCRIBE_URL || 'https://discord.com/channels/000000000000000000/000000000000000000';
-  const row = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel('Suscribirse').setURL(url)
-  );
-  return [row];
-};
-
 module.exports = {
   createErrorEmbed,
   createWarningEmbed,
   createInfoEmbed,
   createSuccessEmbed,
-  createPremiumEmbed,
-  getPremiumCTAComponents,
   safeReply
 };
