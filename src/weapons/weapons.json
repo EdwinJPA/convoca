@@ -2,925 +2,919 @@
   "weapons": {
     "sword": {
       "displayName": "Espadas",
-      "defaultEmoji": "1286453438892474499",
+      "defaultEmoji": "1543135169119133736",
       "data": [
         {
           "name": "Crea reyes",
           "units": 1,
           "image": "",
-          "emoji": "1286453462611005543"
+          "emoji": "1543135147979833505"
         },
         {
           "name": "Hoja infinita",
           "units": 1,
           "image": "",
-          "emoji": "1286453454541295657"
+          "emoji": "1543135170830405783"
         },
         {
           "name": "Espada tallada",
           "units": 1,
           "image": "",
-          "emoji": "1286453447532740673"
+          "emoji": "1543135148847927306"
         },
         {
           "name": "Espada ancha",
           "units": 1,
           "image": "",
-          "emoji": "1286453438892474499"
+          "emoji": "1543135169119133736"
         },
         {
           "name": "Claymore",
           "units": 1,
           "image": "",
-          "emoji": "1286453431887859805"
+          "emoji": "1543135145563914240"
         },
         {
           "name": "Dos espadas",
           "units": 1,
           "image": "",
-          "emoji": "1286453423612493894"
+          "emoji": "1543135154065637378"
         },
         {
           "name": "Hoja clarent",
           "units": 1,
           "image": "",
-          "emoji": "1286453414934352053"
+          "emoji": "1543135144087658526"
         },
         {
           "name": "Dos galatinas",
           "units": 1,
           "image": "",
-          "emoji": "1286453402837975040"
+          "emoji": "1543135142078586941"
         }
       ]
     },
     "spear": {
       "displayName": "Lanzas",
-      "defaultEmoji": "1286453589811658854",
+      "defaultEmoji": "1543135165948370995",
       "data": [
         {
           "name": "Portador del alba",
           "units": 1,
           "image": "",
-          "emoji": "1286453612884660254"
+          "emoji": "1543135168078815232"
         },
         {
           "name": "Guja del iniciado",
           "units": 1,
           "image": "",
-          "emoji": "1286453607348305950"
+          "emoji": "1543135172117921883"
         },
         {
           "name": "Cazaespíritus",
           "units": 1,
           "image": "",
-          "emoji": "1286453599215554630"
+          "emoji": "1543135156104069180"
         },
         {
           "name": "Lanza",
           "units": 1,
           "image": "",
-          "emoji": "1286453589811658854"
+          "emoji": "1543135165948370995"
         },
         {
           "name": "Guja fisurante",
           "units": 1,
           "image": "",
-          "emoji": "1286453583172079616"
+          "emoji": "1543135173527474246"
         },
         {
           "name": "Pica",
           "units": 1,
           "image": "",
-          "emoji": "1286453577203843103"
+          "emoji": "1543135162622021672"
         },
         {
           "name": "Lanza de garza",
           "units": 1,
           "image": "",
-          "emoji": "1286453569956089949"
+          "emoji": "1543135167009521714"
         },
         {
           "name": "Lanza de trinidad",
           "units": 1,
           "image": "",
-          "emoji": "1286453563416907776"
+          "emoji": "1543135163528126524"
         }
       ]
     },
     "quartestaff": {
       "displayName": "Cambia formas",
-      "defaultEmoji": "1286453659844087831",
+      "defaultEmoji": "1543135183291555930",
       "data": [
         {
           "name": "Invocador de luz",
           "units": 1,
           "image": "",
-          "emoji": "1286453674364899432"
+          "emoji": "1543135178443071518"
         },
         {
           "name": "Bastón terrúnico",
           "units": 1,
           "image": "",
-          "emoji": "1286453666378809395"
+          "emoji": "1543135181358108752"
         },
         {
           "name": "Bastón de merodeador",
           "units": 1,
           "image": "",
-          "emoji": "1286453659844087831"
+          "emoji": "1543135183291555930"
         },
         {
           "name": "Bastón primitivo",
           "units": 1,
           "image": "",
-          "emoji": "1286453647827533864"
+          "emoji": "1543135185896210552"
         },
         {
           "name": "Bastón de criatura infernal",
           "units": 1,
           "image": "",
-          "emoji": "1286453640256815124"
+          "emoji": "1543135180351610880"
         },
         {
           "name": "Bastón de luna sangrienta",
           "units": 1,
           "image": "",
-          "emoji": "1286453634565013586"
+          "emoji": "1543135182272467055"
         },
         {
           "name": "Bastón enraizado",
           "units": 1,
           "image": "",
-          "emoji": "1286453627623440394"
+          "emoji": "1543135184851959809"
         },
         {
           "name": "Bastón de mirada firme",
           "units": 1,
           "image": "",
-          "emoji": "1415437230838648963"
+          "emoji": "1543135179433054278"
         }
       ]
     },
     "stave": {
       "displayName": "Varas",
-      "defaultEmoji": "1286453689950670909",
+      "defaultEmoji": "1543135158859730965",
       "data": [
         {
           "name": "Buscador de grial",
           "units": 1,
           "image": "",
-          "emoji": "1286453733227499591"
+          "emoji": "1543135160407429120"
         },
         {
           "name": "Bastón de doble filo",
           "units": 1,
           "image": "",
-          "emoji": "1286453726714007583"
+          "emoji": "1543135151398195230"
         },
         {
           "name": "Bastón metálico",
           "units": 1,
           "image": "",
-          "emoji": "1286453721173196811"
+          "emoji": "1543135157731725352"
         },
         {
           "name": "Bastón de monje negro",
           "units": 1,
           "image": "",
-          "emoji": "1286453714692997233"
+          "emoji": "1543135149896503356"
         },
         {
           "name": "Hoja de doble fantasma",
           "units": 1,
           "image": "",
-          "emoji": "1286453708988612681"
+          "emoji": "1543135152434057266"
         },
         {
           "name": "Guadaña de almas",
           "units": 1,
           "image": "",
-          "emoji": "1286453702470664327"
+          "emoji": "1543135164815900734"
         },
         {
           "name": "Bastón de equilibrio",
           "units": 1,
           "image": "",
-          "emoji": "1286453695587946548"
+          "emoji": "1543135161678303353"
         },
         {
           "name": "Vara",
           "units": 1,
           "image": "",
-          "emoji": "1286453689950670909"
+          "emoji": "1543135158859730965"
         }
       ]
     },
     "nature": {
       "displayName": "Natural",
-      "defaultEmoji": "1286453759806931080",
+      "defaultEmoji": "1543135187976585216",
       "data": [
         {
           "name": "Bastón de raíz férrea",
           "units": 1,
           "image": "",
-          "emoji": "1286453795236085770"
+          "emoji": "1543135189603983420"
         },
         {
           "name": "Bastón de forjacorteza",
           "units": 1,
           "image": "",
-          "emoji": "1426361624725422143"
+          "emoji": "1543135190438912031"
         },
         {
           "name": "Bastón de infortunio",
           "units": 1,
           "image": "",
-          "emoji": "1286453789766844437"
+          "emoji": "1543135176010502256"
         },
         {
           "name": "Bastón desenfrenado",
           "units": 1,
           "image": "",
-          "emoji": "1286453782993047644"
+          "emoji": "1543135177411137546"
         },
         {
           "name": "Bastón salvaje",
           "units": 1,
           "image": "",
-          "emoji": "1286453778286907402"
+          "emoji": "1543135186860904457"
         },
         {
           "name": "Gran bastón natural",
           "units": 1,
           "image": "",
-          "emoji": "1286453772406755378"
+          "emoji": "1543135175532089435"
         },
         {
           "name": "Bastón de druida",
           "units": 1,
           "image": "",
-          "emoji": "1286453766207574096"
+          "emoji": "1543135192049254410"
         },
         {
           "name": "Bastón natural",
           "units": 1,
           "image": "",
-          "emoji": "1286453759806931080"
+          "emoji": "1543135187976585216"
         }
       ]
     },
     "mace": {
       "displayName": "Mazas",
-      "defaultEmoji": "1286453830292344942",
+      "defaultEmoji": "1543135216464560188",
       "data": [
         {
           "name": "Juradores",
           "units": 1,
           "image": "",
-          "emoji": "1286453847782457364"
+          "emoji": "1543135194062651442"
         },
         {
           "name": "Mangual",
           "units": 1,
           "image": "",
-          "emoji": "1286453841050730548"
+          "emoji": "1543135195161428068"
         },
         {
           "name": "Maza íncubo",
           "units": 1,
           "image": "",
-          "emoji": "1286453835937746964"
+          "emoji": "1543135218427363379"
         },
         {
           "name": "Maza",
           "units": 1,
           "image": "",
-          "emoji": "1286453830292344942"
+          "emoji": "1543135216464560188"
         },
         {
           "name": "Maza pesada",
           "units": 1,
           "image": "",
-          "emoji": "1286453824827031552"
+          "emoji": "1543135174529777694"
         },
         {
           "name": "Maza de lecho",
           "units": 1,
           "image": "",
-          "emoji": "1286453818841759878"
+          "emoji": "1543135219488526346"
         },
         {
           "name": "Maza de camlann",
           "units": 1,
           "image": "",
-          "emoji": "1286453813607137471"
+          "emoji": "1543135207811448923"
         },
         {
           "name": "Dreadstorm Monarch",
           "units": 1,
           "image": "",
-          "emoji": "1286453830292344942",
-          "_pendingEmoji": true
+          "emoji": "1543135217102094348"
         }
       ]
     },
     "glove": {
       "displayName": "Guantes",
-      "defaultEmoji": "1286453884138815489",
+      "defaultEmoji": "1543135241810481172",
       "data": [
         {
           "name": "Puños de avalon",
           "units": 1,
           "image": "",
-          "emoji": "1286453895555715173"
+          "emoji": "1543135236341108756"
         },
         {
           "name": "Zarpas osunas",
           "units": 1,
           "image": "",
-          "emoji": "1286453890115698759"
+          "emoji": "1543135240007065690"
         },
         {
           "name": "Guantes de peleador",
           "units": 1,
           "image": "",
-          "emoji": "1286453884138815489"
+          "emoji": "1543135241810481172"
         },
         {
           "name": "Guanteletes de púas",
           "units": 1,
           "image": "",
-          "emoji": "1286453878648344606"
+          "emoji": "1543135206133858325"
         },
         {
           "name": "Manos infernales",
           "units": 1,
           "image": "",
-          "emoji": "1286453871350120469"
+          "emoji": "1543135239004622958"
         },
         {
           "name": "Cestus córvidos",
           "units": 1,
           "image": "",
-          "emoji": "1286453866111696997"
+          "emoji": "1543135240732680313"
         },
         {
           "name": "Brazales de batalla",
           "units": 1,
           "image": "",
-          "emoji": "1286453860919021609"
+          "emoji": "1543135242859053136"
         },
         {
           "name": "Forcepulse Bracers",
           "units": 1,
           "image": "",
-          "emoji": "1286453884138815489",
-          "_pendingEmoji": true
+          "emoji": "1543135237473701920"
         }
       ]
     },
     "holy": {
       "displayName": "Sagrados",
-      "defaultEmoji": "1286453934658945044",
+      "defaultEmoji": "1543135212777640006",
       "data": [
         {
           "name": "Santificador",
           "units": 1,
           "image": "",
-          "emoji": "1286453963209707572"
+          "emoji": "1543135213691994192"
         },
         {
           "name": "Bastón divino",
           "units": 1,
           "image": "",
-          "emoji": "1286453954057732116"
+          "emoji": "1543135193265741915"
         },
         {
           "name": "Bastón caído",
           "units": 1,
           "image": "",
-          "emoji": "1286453946659115090"
+          "emoji": "1543135201754878042"
         },
         {
           "name": "Bastón de toque de vida",
           "units": 1,
           "image": "",
-          "emoji": "1286453940321517658"
+          "emoji": "1543135215269052478"
         },
         {
           "name": "Bastón sagrado",
           "units": 1,
           "image": "",
-          "emoji": "1286453934658945044"
+          "emoji": "1543135212777640006"
         },
         {
           "name": "Gran bastón sagrado",
           "units": 1,
           "image": "",
-          "emoji": "1286453926882840606"
+          "emoji": "1543135199934685194"
         },
         {
           "name": "Bastón de redención",
           "units": 1,
           "image": "",
-          "emoji": "1286453921484640286"
+          "emoji": "1543135202803580968"
         },
         {
           "name": "Bastón exaltado",
           "units": 1,
           "image": "",
-          "emoji": "1432083614299983942"
+          "emoji": "1543135200811425873"
         }
       ]
     },
     "hammer": {
       "displayName": "Martillos",
-      "defaultEmoji": "1286454020675862549",
+      "defaultEmoji": "1543135211548581989",
       "data": [
         {
           "name": "Mano de justicia",
           "units": 1,
           "image": "",
-          "emoji": "1286454027382427659"
+          "emoji": "1543135197330022471"
         },
         {
           "name": "Martillo",
           "units": 1,
           "image": "",
-          "emoji": "1286454020675862549"
+          "emoji": "1543135211548581989"
         },
         {
           "name": "Guardabosques",
           "units": 1,
           "image": "",
-          "emoji": "1286454015496028240"
+          "emoji": "1543135210261184542"
         },
         {
           "name": "Martillo de la tumba",
           "units": 1,
           "image": "",
-          "emoji": "1286454009472749579"
+          "emoji": "1543135199053881354"
         },
         {
           "name": "Gran martillo",
           "units": 1,
           "image": "",
-          "emoji": "1286454004339183729"
+          "emoji": "1543135196277252106"
         },
         {
           "name": "Martillos de forja",
           "units": 1,
           "image": "",
-          "emoji": "1286453996365676587"
+          "emoji": "1543135224161108029"
         },
         {
           "name": "Martillo largo",
           "units": 1,
           "image": "",
-          "emoji": "1286453990615421029"
+          "emoji": "1543135208822542336"
         },
         {
           "name": "Martillo Relámpago",
           "units": 1,
           "image": "",
-          "emoji": "1415437240846258237"
+          "emoji": "1543135198126932058"
         }
       ]
     },
     "frost": {
       "displayName": "Hielos",
-      "defaultEmoji": "1286454080159613001",
+      "defaultEmoji": "1543135249754755102",
       "data": [
         {
           "name": "Grito gélido",
           "units": 1,
           "image": "",
-          "emoji": "1286454086111334430"
+          "emoji": "1543135250446549023"
         },
         {
           "name": "Bastón de hielo",
           "units": 1,
           "image": "",
-          "emoji": "1286454080159613001"
+          "emoji": "1543135249754755102"
         },
         {
           "name": "Gran bastón de hielo",
           "units": 1,
           "image": "",
-          "emoji": "1286454074358628362"
+          "emoji": "1543135229370179636"
         },
         {
           "name": "Bastón de escarcha",
           "units": 1,
           "image": "",
-          "emoji": "1286454067417317517"
+          "emoji": "1543135251906428998"
         },
         {
           "name": "Bastón ártico",
           "units": 1,
           "image": "",
-          "emoji": "1286454058730786907"
+          "emoji": "1543135230615887913"
         },
         {
           "name": "Bastón glacial",
           "units": 1,
           "image": "",
-          "emoji": "1286454053802344499"
+          "emoji": "1543135231609937960"
         },
         {
           "name": "Bastón de carámbanos",
           "units": 1,
           "image": "",
-          "emoji": "1286454047762546698"
+          "emoji": "1543135203902619698"
         },
         {
           "name": "Prisma de hielos",
           "units": 1,
           "image": "",
-          "emoji": "1286454042263945248"
+          "emoji": "1543135232658776144"
         }
       ]
     },
     "fire": {
       "displayName": "Fuegos",
-      "defaultEmoji": "1286454114980466781",
+      "defaultEmoji": "1543135246256709652",
       "data": [
         {
           "name": "Canción de despertar",
           "units": 1,
           "image": "",
-          "emoji": "1286454138212716615"
+          "emoji": "1543135226459332608"
         },
         {
           "name": "Gran bastón",
           "units": 1,
           "image": "",
-          "emoji": "1286454131833176140"
+          "emoji": "1543135143110381578"
         },
         {
           "name": "Bastón infernal",
           "units": 1,
           "image": "",
-          "emoji": "1286454126258946089"
+          "emoji": "1543135234390884362"
         },
         {
           "name": "Bastón flamígero",
           "units": 1,
           "image": "",
-          "emoji": "1286454120416280606"
+          "emoji": "1543135235338797106"
         },
         {
           "name": "Bastón ígneo",
           "units": 1,
           "image": "",
-          "emoji": "1286454114980466781"
+          "emoji": "1543135246256709652"
         },
         {
           "name": "Bastón de azufre",
           "units": 1,
           "image": "",
-          "emoji": "1286454109657894922"
+          "emoji": "1543135227961020496"
         },
         {
           "name": "Bastón de fuego incontrolable",
           "units": 1,
           "image": "",
-          "emoji": "1286454105014927401"
+          "emoji": "1543135248341012571"
         },
         {
           "name": "Blazing Staff",
           "units": 1,
           "image": "",
-          "emoji": "1286454114980466781",
-          "_pendingEmoji": true
+          "emoji": "1543135247338709052"
         }
       ]
     },
     "dagger": {
       "displayName": "Dagas",
-      "defaultEmoji": "1286454164259340291",
+      "defaultEmoji": "1543135243941183569",
       "data": [
         {
           "name": "Furia contenida",
           "units": 1,
           "image": "",
-          "emoji": "1286454194362122361"
+          "emoji": "1543135221342277682"
         },
         {
           "name": "Colmillo demoníaco",
           "units": 1,
           "image": "",
-          "emoji": "1286454181733076992"
+          "emoji": "1543135245115850883"
         },
         {
           "name": "Daga doble",
           "units": 1,
           "image": "",
-          "emoji": "1286454175928160400"
+          "emoji": "1543135222206562334"
         },
         {
           "name": "Garras",
           "units": 1,
           "image": "",
-          "emoji": "1286454170769031248"
+          "emoji": "1543135220407079002"
         },
         {
           "name": "Daga",
           "units": 1,
           "image": "",
-          "emoji": "1286454164259340291"
+          "emoji": "1543135243941183569"
         },
         {
           "name": "Sangradora",
           "units": 1,
           "image": "",
-          "emoji": "1286454158303694899"
+          "emoji": "1543135253294485544"
         },
         {
           "name": "Concedemuertes",
           "units": 1,
           "image": "",
-          "emoji": "1286454153283108944"
+          "emoji": "1543135225159221318"
         },
         {
           "name": "Twin Slayers",
           "units": 1,
           "image": "",
-          "emoji": "1286454164259340291",
-          "_pendingEmoji": true
+          "emoji": "1543135223108214814"
         }
       ]
     },
     "cursed": {
       "displayName": "Maldiciones",
-      "defaultEmoji": "1286454255997157447",
+      "defaultEmoji": "1543135272403738645",
       "data": [
         {
           "name": "Invocador oscuro",
           "units": 1,
           "image": "",
-          "emoji": "1286454278868832256"
+          "emoji": "1543135285066473543"
         },
         {
           "name": "Bastón demoniaco",
           "units": 1,
           "image": "",
-          "emoji": "1286454272908591168"
+          "emoji": "1543135262098587698"
         },
         {
           "name": "Calavera maldita",
           "units": 1,
           "image": "",
-          "emoji": "1286454267644743682"
+          "emoji": "1543135268826124378"
         },
         {
           "name": "Bastón de maldición de vida",
           "units": 1,
           "image": "",
-          "emoji": "1286454262666104892"
+          "emoji": "1543135287981506630"
         },
         {
           "name": "Bastón maldito",
           "units": 1,
           "image": "",
-          "emoji": "1286454255997157447"
+          "emoji": "1543135272403738645"
         },
         {
           "name": "Gran bastón maldito",
           "units": 1,
           "image": "",
-          "emoji": "1286454249915547721"
+          "emoji": "1543135260127002644"
         },
         {
           "name": "Bastón de maldiciones",
           "units": 1,
           "image": "",
-          "emoji": "1286454244328738829"
+          "emoji": "1543135261083308032"
         },
         {
           "name": "Bastón putrefacto",
           "units": 1,
           "image": "",
-          "emoji": "1431874844311420979"
+          "emoji": "1543135286307848302"
         }
       ]
     },
     "crossbow": {
       "displayName": "Ballestas",
-      "defaultEmoji": "1286454304932368394",
+      "defaultEmoji": "1543135256411115520",
       "data": [
         {
           "name": "Modelador de energía",
           "units": 1,
           "image": "",
-          "emoji": "1286454328416145521"
+          "emoji": "1543135257384067142"
         },
         {
           "name": "Lanzasaetas",
           "units": 1,
           "image": "",
-          "emoji": "1286454321994797056"
+          "emoji": "1543135265650901062"
         },
         {
           "name": "Arco de asedio",
           "units": 1,
           "image": "",
-          "emoji": "1286454316525289492"
+          "emoji": "1543135259296530453"
         },
         {
           "name": "Repetidora de desconsuelo",
           "units": 1,
           "image": "",
-          "emoji": "1286454310346952765"
+          "emoji": "1543135267727085579"
         },
         {
           "name": "Ballesta",
           "units": 1,
           "image": "",
-          "emoji": "1286454304932368394"
+          "emoji": "1543135256411115520"
         },
         {
           "name": "Ballesta pesada",
           "units": 1,
           "image": "",
-          "emoji": "1286454299102285904"
+          "emoji": "1543135258390696006"
         },
         {
           "name": "Ballesta ligera",
           "units": 1,
           "image": "",
-          "emoji": "1286454293817200681"
+          "emoji": "1543135270998769705"
         },
         {
           "name": "Arclight Blasters",
           "units": 1,
           "image": "",
-          "emoji": "1286454304932368394",
-          "_pendingEmoji": true
+          "emoji": "1543135263956668477"
         }
       ]
     },
     "bow": {
       "displayName": "Arcos",
-      "defaultEmoji": "1286454643647451289",
+      "defaultEmoji": "1543135293551673414",
       "data": [
         {
           "name": "Perforador de niebla",
           "units": 1,
           "image": "",
-          "emoji": "1286454665214562315"
+          "emoji": "1543135294453190656"
         },
         {
           "name": "Arco de lamentaciones",
           "units": 1,
           "image": "",
-          "emoji": "1286454660051505243"
+          "emoji": "1543135296462266489"
         },
         {
           "name": "Arco largo",
           "units": 1,
           "image": "",
-          "emoji": "1286454654837850122"
+          "emoji": "1543135302623830066"
         },
         {
           "name": "Arco de guerra",
           "units": 1,
           "image": "",
-          "emoji": "1286454649368612874"
+          "emoji": "1543135269887148103"
         },
         {
           "name": "Arco",
           "units": 1,
           "image": "",
-          "emoji": "1286454643647451289"
+          "emoji": "1543135293551673414"
         },
         {
           "name": "Arco de badón",
           "units": 1,
           "image": "",
-          "emoji": "1286454637251002478"
+          "emoji": "1543135297481744497"
         },
         {
           "name": "Arco susurrante",
           "units": 1,
           "image": "",
-          "emoji": "1286454630909214784"
+          "emoji": "1543135266812862545"
         },
         {
           "name": "Skystrider Bow",
           "units": 1,
           "image": "",
-          "emoji": "1286454643647451289",
-          "_pendingEmoji": true
+          "emoji": "1543135295397175347"
         }
       ]
     },
     "arcane": {
       "displayName": "Arcanos",
-      "defaultEmoji": "1286454717525921812",
+      "defaultEmoji": "1543135306503684117",
       "data": [
         {
           "name": "Bastón arcano",
           "units": 1,
           "image": "",
-          "emoji": "1286454717525921812"
+          "emoji": "1543135306503684117"
         },
         {
           "name": "Bastón astral",
           "units": 1,
           "image": "",
-          "emoji": "1286454711649697802"
+          "emoji": "1543135254276210728"
         },
         {
           "name": "Gran bastón arcano",
           "units": 1,
           "image": "",
-          "emoji": "1286454706578657382"
+          "emoji": "1543135289994641469"
         },
         {
           "name": "Locus malévolo",
           "units": 1,
           "image": "",
-          "emoji": "1286454701075992697"
+          "emoji": "1543135140782415893"
         },
         {
           "name": "Sonido equilibrado",
           "units": 1,
           "image": "",
-          "emoji": "1286454694969081886"
+          "emoji": "1543135288925360168"
         },
         {
           "name": "Bastón enigmático",
           "units": 1,
           "image": "",
-          "emoji": "1286454689801572462"
+          "emoji": "1543135299687809094"
         },
         {
           "name": "Bastón oculto",
           "units": 1,
           "image": "",
-          "emoji": "1286454684969865246"
+          "emoji": "1543135290913198100"
         },
         {
           "name": "Bastón de brujería",
           "units": 1,
           "image": "",
-          "emoji": "1286454680150610051"
+          "emoji": "1543135307531030548"
         }
       ]
     },
     "axe": {
       "displayName": "Hachas",
-      "defaultEmoji": "1286454754699907174",
+      "defaultEmoji": "1543135308978065488",
       "data": [
         {
           "name": "Romperreinos",
           "units": 1,
           "image": "",
-          "emoji": "1286454791760908309"
+          "emoji": "1543135291907248212"
         },
         {
           "name": "Falce de cristal",
           "units": 1,
           "image": "",
-          "emoji": "1286454785108873267"
+          "emoji": "1543135303609483264"
         },
         {
           "name": "Alabarda",
           "units": 1,
           "image": "",
-          "emoji": "1286454779203026964"
+          "emoji": "1543135300631404564"
         },
         {
           "name": "Patas de oso",
           "units": 1,
           "image": "",
-          "emoji": "1286454770558828564"
+          "emoji": "1543135298551025724"
         },
         {
           "name": "Hacha de guerra",
           "units": 1,
           "image": "",
-          "emoji": "1286454754699907174"
+          "emoji": "1543135308978065488"
         },
         {
           "name": "Gran hacha",
           "units": 1,
           "image": "",
-          "emoji": "1286454740984659969"
+          "emoji": "1543135255123337238"
         },
         {
           "name": "Guadaña infernal",
           "units": 1,
           "image": "",
-          "emoji": "1286454734609449030"
+          "emoji": "1543135304842616842"
         },
         {
           "name": "Llamacarroña",
           "units": 1,
           "image": "",
-          "emoji": "1286454729513373758"
+          "emoji": "1543135301482840094"
         }
       ]
     }
