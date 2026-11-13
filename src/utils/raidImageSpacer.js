@@ -62,12 +62,11 @@ const widthFromImageUrl = (imageUrl) => {
 };
 
 /**
- * Prepara el adjunto transparente que mantiene el ancho del primer embed
- * cuando un raid debe paginarse. Devuelve null si no hay imagen o solo existe
- * un embed.
+ * Prepara el adjunto transparente que mantiene el ancho de todos los embeds
+ * cuando un raid debe paginarse, también cuando no tiene banner.
  */
 const createRaidImageSpacer = ({ eventId, imageUrl, embedCount }) => {
-  if (!imageUrl || embedCount <= 1) return null;
+  if (embedCount <= 1) return null;
   const width = widthFromImageUrl(imageUrl);
   const name = `raid-${String(eventId || 'image').replace(/[^a-zA-Z0-9_-]/g, '')}-spacer.png`;
   return {

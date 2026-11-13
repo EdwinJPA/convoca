@@ -8,7 +8,7 @@
  * los metadatos del raid — es, a la vez, el "raid" y el "state" que consumen
  * raidState.js y raidRender.js.
  */
-const { renderRaidEmbeds, renderRaidComponents } = require('../utils/raidRender');
+const { buildRaidMessagePayload } = require('../utils/raidMessage');
 
 /** @type {Map<string, {raidId:string, raid:Object, message:Object|null, templateName:string}>} */
 const byRaidId = new Map();
@@ -87,22 +87,9 @@ async function renderAndEdit(raidId) {
     try {
       do {
         entry._dirty = false;
-        const embeds = renderRaidEmbeds(entry.raid, entry.raid);
-        const components = renderRaidComponents(entry.raid, entry.raid);
-        const spacer = entry._imageSpacerFile;
-        entry.message = await entry.message.edit({
-          embeds,
-          components,
-          ...(spacer ? { files: [{ attachment: spacer.attachment, name: spacer.name }] } : {}),
-        });
-        if (spacer) {
-          const uploaded = entry.message.attachments.find((attachment) => attachment.name === spacer.name);
-          if (uploaded?.url) {
-            entry.raid.imageSpacerUrl = uploaded.url;
-            await entry.raid.save();
-          }
-          entry._imageSpacerFile = null;
-        }
+        entry.message = await entry.message.edit(
+          buildRaidMessagePayload(entry.raid, entry.raid, entry.message),
+        );
       } while (entry._dirty);
       return true;
     } catch (error) {

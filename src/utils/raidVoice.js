@@ -280,14 +280,11 @@ const clearRaidVoiceReference = async ({ guildId, raidId, channelId }) => {
   if (raid.channelId && raid.messageId && raid.stateVersion >= 2) {
     try {
       const { client } = require('./client');
-      const { renderRaidEmbeds, renderRaidComponents } = require('./raidRender');
+      const { buildRaidMessagePayload } = require('./raidMessage');
       const channel = await client.channels.fetch(raid.channelId);
       const message = channel ? await channel.messages.fetch(raid.messageId) : null;
       if (message) {
-        await message.edit({
-          embeds: renderRaidEmbeds(raid, raid),
-          components: renderRaidComponents(raid, raid),
-        });
+        await message.edit(buildRaidMessagePayload(raid, raid, message));
       }
     } catch (error) {
       if (error?.code !== 10003 && error?.code !== 10008) {

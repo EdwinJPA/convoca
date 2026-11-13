@@ -235,7 +235,7 @@ function paginateRaidFields(raid, isClosed, fields) {
       ? buildRaidEmbedShell(raid, isClosed)
       : buildContinuationEmbed(raid, isClosed, index + 1);
     if (chunk.length > 0) embed.addFields(chunk);
-    if (chunks.length > 1 && index === 0 && raid.imageSpacerUrl) {
+    if (chunks.length > 1 && raid.imageSpacerUrl) {
       embed.setImage(raid.imageSpacerUrl);
     }
     if (raid.image && index === chunks.length - 1) embed.setImage(raid.image);

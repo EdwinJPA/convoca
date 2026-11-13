@@ -19,7 +19,7 @@
     "test:thread": "node scripts/raid-thread-smoke.js",
     "test:persist": "node scripts/raid-persist-smoke.js",
     "test:decoder": "node scripts/dungeon-decoder-smoke.js",
-    "test:embed-limits": "node scripts/raid-embed-limits-smoke.js",
+    "test:embed-limits": "node scripts/raid-embed-limits-smoke.js && node scripts/raid-embed-width-smoke.js",
     "test:attendance": "node scripts/raid-attendance-smoke.js",
     "test:security": "node scripts/security-regressions-smoke.js",
     "test:economy-atomic": "node scripts/economy-atomic-smoke.js",
