@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "layout": { "mode": "auto" },
-  "meta": { "title": "Arquitectura de Convoca", "locale": "es", "output": ".archify/arquitectura.html", "quality_profile": "showcase", "legend": { "mode": "hidden" } },
+  "meta": { "title": "Arquitectura de Convoca", "locale": "es", "output": ".archify/architecture.html", "quality_profile": "showcase", "legend": { "mode": "hidden" } },
   "components": [
     { "id": "discord", "type": "external", "label": "Discord", "sublabel": "comandos y botones" },
     { "id": "app", "type": "backend", "label": "app", "sublabel": "eventos y enrutador" },

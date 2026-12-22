@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "diagram_type": "sequence",
-  "meta": { "title": "Qué ocurre al elegir un arma", "locale": "es", "output": ".archify/inscripcion.html", "quality_profile": "showcase", "legend": { "mode": "hidden" } },
+  "meta": { "title": "Qué ocurre al elegir un arma", "locale": "es", "output": ".archify/raid-signup.html", "quality_profile": "showcase", "legend": { "mode": "hidden" } },
   "participants": [
     { "id": "player", "type": "external", "label": "Jugador", "sublabel": "Discord" },
     { "id": "handler", "type": "frontend", "label": "Manejador", "sublabel": "presentation" },

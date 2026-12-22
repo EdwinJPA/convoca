@@ -47,6 +47,10 @@ La presencia de `GUILD_ID` decide el entorno. Así, el registro de comandos y el
 
 ESLint limita la complejidad (20), la profundidad (3), los parámetros (5) y la longitud de las funciones (100 líneas), y prohíbe que el dominio importe Discord, Express o Mongoose. Los paneles y botones se resuelven con tablas de acciones en lugar de cadenas de condiciones.
 
+## Pruebas
+
+Las unitarias simulan Discord y no usan base de datos. Las de integración levantan un MongoDB real y temporal con réplica, y recorren el camino completo: enrutador, permisos, casos de uso, modelos y persistencia. Entre otros casos comprueban que pulsaciones simultáneas no superan el cupo y que una raid sobrevive a un reinicio.
+
 ## Límites conocidos
 
 - El bloqueo por raid vive en memoria, por lo que solo puede ejecutarse una instancia. Escalar exigiría un bloqueo distribuido.

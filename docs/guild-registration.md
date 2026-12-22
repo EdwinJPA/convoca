@@ -2,7 +2,7 @@
 
 ## Preparación
 
-El bot necesita los permisos **Gestionar roles**, **Gestionar apodos**, **Expulsar miembros**, **Ver canal**, **Enviar mensajes** e **Insertar enlaces**. Sitúa su rol por encima de los roles de gremio y de los miembros cuyo apodo deba cambiar o a quienes deba expulsar. El propietario del servidor no puede ser expulsado. El panel muestra si faltan los permisos de roles, apodos o expulsión. Activa el intent de miembros del servidor en el portal de Discord.
+El bot necesita los permisos **Gestionar roles**, **Gestionar apodos**, **Ver canal**, **Enviar mensajes** e **Insertar enlaces**. Sitúa su rol por encima de los roles de gremio y de los miembros cuyo apodo deba cambiar. Si activas la expulsión también necesita **Expulsar miembros**; el propietario del servidor no puede ser expulsado. El panel muestra si faltan los permisos de roles, apodos o expulsión. Activa el intent de miembros del servidor en el portal de Discord.
 
 1. Ejecuta `/setup-registro` como administrador. El panel es privado para quien abrió el comando.
 2. Selecciona el servidor de Albion: Americas, Europe o Asia.
@@ -37,7 +37,7 @@ El proceso se programa automáticamente cuando el bot se conecta a Discord y se 
 
 El bot confirma por sí mismo las salidas consultando la API de Albion; no requiere confirmación de un usuario o administrador. Cuando detecta que el personaje dejó su gremio de registro, espera al menos **72 horas** desde la primera detección y exige al menos **tres lecturas válidas del mismo gremio de destino**, separadas por **12 horas**. Una lectura del gremio original cancela la sospecha; un destino distinto reinicia la confirmación. Los errores o respuestas incompletas de la API no retiran roles ni provocan expulsiones.
 
-Si la API confirma que el personaje dejó su gremio de registro, el bot retira los roles gestionados, restaura el apodo anterior siempre que nadie lo haya editado manualmente y **expulsa al usuario de este servidor de Discord**, incluso si el nuevo gremio también está configurado en ese Discord. No transfiere automáticamente el registro ni los roles al nuevo gremio. Esta salida también se comprueba si el registro ya no tiene roles asignados. Es una expulsión, no un baneo.
+Si la API confirma que el personaje dejó su gremio de registro, el bot retira los roles gestionados y restaura el apodo anterior siempre que nadie lo haya editado manualmente. Con la opción **Expulsar al salir** activada en `/setup-registro`, que viene desactivada, también **lo expulsa de este servidor de Discord**, incluso si el nuevo gremio también está configurado en ese Discord. No transfiere automáticamente el registro ni los roles al nuevo gremio. Esta salida también se comprueba si el registro ya no tiene roles asignados. Es una expulsión, no un baneo.
 
 La confirmación se guarda antes de retirar roles. Si faltan permisos, la jerarquía impide expulsar o Discord falla, el bot registra el error en el canal de auditoría y vuelve a intentarlo una hora después, aunque los roles ya se hayan retirado o el bot se haya reiniciado. Una salida confirmada se vuelve a comprobar cuando el usuario entra otra vez: solo una ficha válida que lo ubique en su gremio original restaura el acceso. Eliminar una regla de gremio retira sus roles, pero no causa expulsiones por sí solo; también cancela las expulsiones pendientes originadas por esa regla y conserva el gremio vinculado sin transferirlo a otro. Desvincular un usuario libera el personaje y su gremio vinculado sin expulsarlo.
 

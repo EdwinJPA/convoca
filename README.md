@@ -9,8 +9,8 @@ Bot de Discord para organizar raids de Albion Online: composiciones por armas, i
 | | |
 | --- | --- |
 | **Bot** | Node.js 22, discord.js 14, Express 5 |
-| **Datos** | MongoDB con Mongoose 8 |
-| **Calidad** | `node:test`, ESLint, GitHub Actions |
+| **Datos** | MongoDB con Mongoose 9 |
+| **Calidad** | `node:test`, MongoDB real en las pruebas de integración, ESLint, GitHub Actions |
 
 ## El problema
 
@@ -23,7 +23,7 @@ Una raid de 20 personas necesita armas concretas en cantidades concretas. Coordi
 ## Cómo funciona
 
 <p align="center">
-  <img src="docs/images/ciclo-de-raid.svg" alt="Ciclo de vida de una raid: el líder la crea y confirma, Convoca la publica, los jugadores eligen arma o esperan plaza, y al iniciar se abre la sala de voz y se registra la asistencia" width="880">
+  <img src="docs/images/raid-lifecycle.svg" alt="Ciclo de vida de una raid: el líder la crea y confirma, Convoca la publica, los jugadores eligen arma o esperan plaza, y al iniciar se abre la sala de voz y se registra la asistencia" width="880">
 </p>
 
 1. **Preparar.** El líder elige plantilla y hora con `/raid create`. Un panel privado permite ajustar armas, cupos y roles antes de publicar; la sesión caduca a los 15 minutos.
@@ -36,10 +36,11 @@ Una raid de 20 personas necesita armas concretas en cantidades concretas. Coordi
 - **Lista de espera inteligente:** el jugador elige un arma y el bot lo promueve a la primera plaza compatible que se libere.
 - **Plantillas:** editor visual para crear, clonar, importar y exportar composiciones.
 - **Asistencia:** el cierre conserva quién participó y quién faltó.
-- **Registro de gremios:** valida personajes con la API de Albion, asigna roles y revisa la pertenencia a diario.
+- **Registro de gremios:** valida personajes con la API de Albion, asigna roles y revisa la pertenencia a diario. Expulsar a quien deja el gremio es opcional.
 - **Economía:** deudas por categoría con historial y canal de auditoría, y reparto de botín.
 - **Servidor:** salas de voz temporales, bienvenida y despedida, reloj UTC y notificaciones con confirmación.
-- **Mazmorras:** interpreta los datos hexadecimales de un mapa avaloniano pegados en el chat.
+- **Mazmorras:** `/mapa` interpreta los datos hexadecimales de un mapa avaloniano.
+- **Privacidad:** el bot no lee mensajes; no pide el permiso *Message Content*.
 
 ## Comandos
 
@@ -54,6 +55,7 @@ Una raid de 20 personas necesita armas concretas en cantidades concretas. Coordi
 | `/setup-registro`, `/registro-panel` | Registro de gremios | Administración |
 | `/registro-miembros` | Bienvenida y despedida | Administración |
 | `/setup-utc` | Canal con la hora UTC | Administración |
+| `/mapa` | Jefes y cofres de un mapa de mazmorra | Todos |
 | `/status` | Estado del servidor | Administración |
 | `/show_all_weapons`, `/show_all_categories` | Catálogo de armas | Administración o rol gestor |
 
@@ -62,7 +64,7 @@ Una raid de 20 personas necesita armas concretas en cantidades concretas. Coordi
 El código se organiza por funcionalidad y, dentro de cada una, por capas. Las dependencias apuntan hacia el dominio.
 
 <p align="center">
-  <img src="docs/images/arquitectura.svg" alt="Discord envía eventos a app, que los enruta a presentation; esta ejecuta casos de uso en application, que aplica las reglas de domain y usa infrastructure para acceder a MongoDB y a la API de Albion" width="700">
+  <img src="docs/images/architecture.svg" alt="Discord envía eventos a app, que los enruta a presentation; esta ejecuta casos de uso en application, que aplica las reglas de domain y usa infrastructure para acceder a MongoDB y a la API de Albion" width="700">
 </p>
 
 | Capa | Responsabilidad |
@@ -92,7 +94,7 @@ tests/              pruebas organizadas por funcionalidad
 ### Qué ocurre al elegir un arma
 
 <p align="center">
-  <img src="docs/images/inscripcion.svg" alt="Secuencia de inscripción: el manejador valida estado y roles, el registro da turno, las reglas asignan la plaza, MongoDB guarda el estado y se actualiza el panel" width="880">
+  <img src="docs/images/raid-signup.svg" alt="Secuencia de inscripción: el manejador valida estado y roles, el registro da turno, las reglas asignan la plaza, MongoDB guarda el estado y se actualiza el panel" width="880">
 </p>
 
 Dos personas pueden pulsar la misma plaza en el mismo instante. Como cada raid procesa sus cambios de uno en uno, la primera la obtiene y la segunda recibe el motivo del rechazo. El panel solo se actualiza después de guardar; si el guardado falla, se avisa al jugador y el estado se vuelve a leer desde MongoDB.
@@ -108,7 +110,7 @@ Dos personas pueden pulsar la misma plaza en el mismo instante. Como cada raid p
 | Discord limita campos, caracteres y opciones | Embeds paginados y buscador privado para raids grandes |
 | Un error aislado podría tumbar el bot | Aislamiento por evento, registro limitado y cierre ordenado |
 
-El detalle está en [docs/arquitectura.md](docs/arquitectura.md).
+El detalle está en [docs/architecture.md](docs/architecture.md).
 
 ## Instalación
 
@@ -123,7 +125,7 @@ Necesitas Node.js 22.12 o superior, una base de datos MongoDB y una aplicación 
    cp .env.example .env
    ```
 
-2. Activa los intents **Server Members** y **Message Content** en la sección *Bot* del portal.
+2. Activa el intent **Server Members** en la sección *Bot* del portal.
 3. Completa `.env`.
 
    | Variable | Obligatoria | Descripción |
@@ -136,13 +138,24 @@ Necesitas Node.js 22.12 o superior, una base de datos MongoDB y una aplicación 
    | `REGISTRATION_COMMAND_GUILD_IDS` | No | Servidores que reciben al instante los paneles de registro, separados por comas |
    | `BRAND_ICON_URL` | No | Icono de los embeds |
    | `PORT` | No | Puerto HTTP. Por defecto, 3000 |
+   | `LOG_LEVEL` | No | `debug`, `info`, `warn`, `error` o `silent`. Por defecto, `info` |
 
-4. Invita al bot con los scopes `bot` y `applications.commands`. Según las funciones que uses necesitará ver canales, enviar mensajes, insertar enlaces, adjuntar archivos, usar emojis externos, crear y gestionar hilos, gestionar canales y roles, conectar y mover miembros, gestionar apodos y expulsar miembros.
+4. Invita al bot con los scopes `bot` y `applications.commands`. Según las funciones que uses necesitará ver canales, enviar mensajes, insertar enlaces, adjuntar archivos, usar emojis externos, crear y gestionar hilos, gestionar canales y roles, conectar y mover miembros, gestionar apodos y, si activas esa opción, expulsar miembros.
 5. Inicia el bot y ejecuta `/setup` en tu servidor.
 
    ```bash
    npm run dev
    ```
+
+### Con Docker
+
+Con `.env` completo, este comando levanta el bot y MongoDB. `MONGODB_URI` se configura solo.
+
+```bash
+docker compose up --build
+```
+
+### Emojis
 
 Los emojis de las armas pertenecen a la aplicación de Discord que los subió. Con una aplicación propia, súbelos y actualiza sus IDs en `src/features/weapons/data`.
 
@@ -153,22 +166,24 @@ Los emojis de las armas pertenecen a la aplicación de Discord que los subió. C
 | `npm run dev` | Inicia con recarga y `.env` |
 | `npm start` | Inicia con las variables del sistema |
 | `npm run check` | ESLint y todas las pruebas |
-| `npm test` | Pruebas; no necesitan Discord ni MongoDB |
-| `npm run test:integration` | Prueba de economía contra una base temporal de `MONGODB_URI` |
+| `npm test` | Todas las pruebas; no necesitan Discord ni una base de datos propia |
+| `npm run test:unit` | Solo las rápidas |
+| `npm run test:integration` | Contra un MongoDB temporal que se descarga solo |
+| `npm run test:coverage` | Todas, con cobertura |
 | `npm run commands:list` | Lista los comandos registrados |
 | `npm run commands:deploy` | Publica los comandos |
 | `npm run commands:clear` | Elimina los comandos registrados |
 
-GitHub Actions ejecuta ESLint y las pruebas en cada pull request y en cada cambio de `main`.
+GitHub Actions ejecuta ESLint, las pruebas y la construcción de la imagen de Docker en cada pull request y en cada cambio de `main`. Consulta [cómo contribuir](.github/CONTRIBUTING.md).
 
 ## Despliegue
 
-El bot es un proceso Node.js de larga duración: configura las variables, usa `npm ci --omit=dev` para instalar y `npm start` para iniciar. `GET /health` informa del estado de la conexión con Discord. Debe ejecutarse **una sola instancia**, porque el bloqueo de cada raid vive en memoria.
+El bot es un proceso Node.js de larga duración. Puedes desplegar la imagen de Docker o ejecutarlo directamente: configura las variables, usa `npm ci --omit=dev` para instalar y `npm start` para iniciar. `GET /health` informa del estado de la conexión con Discord. Debe ejecutarse **una sola instancia**, porque el bloqueo de cada raid vive en memoria.
 
 ## Documentación
 
-- [Arquitectura y decisiones](docs/arquitectura.md)
-- [Registro de gremios](docs/registro-de-gremios.md)
+- [Arquitectura y decisiones](docs/architecture.md)
+- [Registro de gremios](docs/guild-registration.md)
 - [Asistente de configuración y economía](src/features/setup/README.md)
 - [Plantillas](src/features/templates/README.md)
 
