@@ -351,7 +351,7 @@ const saved = {
   assert.equal(transactions.length, beforeInvalid);
   const otherTransactions = transactions.filter(t => t.contextId !== 'gremio');
   const removedTransactions = transactions.length - otherTransactions.length;
-  assert.match(await run('eliminar-contexto', deletion, true, 'thread-c'), new RegExp('eliminado: \\*\\*2\\*\\* registros de deuda y \\*\\*' + removedTransactions + '\\*\\* movimientos'));
+  assert.match(await run('eliminar-contexto', deletion, true, 'thread-c'), new RegExp(`eliminado: \\*\\*2\\*\\* registros de deuda y \\*\\*${  removedTransactions  }\\*\\* movimientos`));
   assert.deepEqual(transactions, otherTransactions);
   assert.equal(balances.get('other-guild:gremio:member'), 999);
   assert.equal(balances.has('guild:avalonianas:member'), true);

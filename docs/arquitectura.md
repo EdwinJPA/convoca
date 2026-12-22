@@ -43,6 +43,10 @@ Cada comando declara su política en `command-filter`. Una prueba falla si se a�
 
 La presencia de `GUILD_ID` decide el entorno. Así, el registro de comandos y el catálogo de armas no pueden quedar en modos distintos. Existen dos catálogos porque los emojis personalizados pertenecen a la aplicación de Discord que los subió.
 
+## Calidad del código
+
+ESLint limita la complejidad (20), la profundidad (3), los parámetros (5) y la longitud de las funciones (100 líneas), y prohíbe que el dominio importe Discord, Express o Mongoose. Los paneles y botones se resuelven con tablas de acciones en lugar de cadenas de condiciones.
+
 ## Límites conocidos
 
 - El bloqueo por raid vive en memoria, por lo que solo puede ejecutarse una instancia. Escalar exigiría un bloqueo distribuido.

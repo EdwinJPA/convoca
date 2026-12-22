@@ -165,7 +165,7 @@ console.log('\n── Muchos roles y tandas de menciones');
 
 test('No recorta roles aunque superen el máximo del selector nativo', () => {
   const many = Array.from({ length: 125 }, (_, i) => ({
-    id: '300000000000' + String(i).padStart(6, '0'),
+    id: `300000000000${  String(i).padStart(6, '0')}`,
     name: `Rol${i}`,
   }));
   const bigGuild = makeGuild(many);
@@ -207,7 +207,7 @@ test('No vuelve a sugerir un rol ya elegido', () => {
 
 test('Nunca supera el límite de 25 opciones de Discord', () => {
   const many = Array.from({ length: 40 }, (_, i) => ({
-    id: '3000000000000000' + String(i).padStart(2, '0'),
+    id: `3000000000000000${  String(i).padStart(2, '0')}`,
     name: `Rol${i}`,
   }));
   assert.strictEqual(buildRolesAutocompleteChoices('', makeGuild(many)).length, 25);

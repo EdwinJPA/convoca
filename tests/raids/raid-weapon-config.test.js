@@ -3,7 +3,9 @@ const assert = require('node:assert');
 const cfg = require('../../src/features/raids/domain/weapon-overrides');
 const raidState = require('../../src/features/raids/domain/raid-state');
 const ui = {
-  ...require('../../src/features/raids/presentation/raid-config-panels'),
+  ...require('../../src/features/raids/presentation/raid-overview-panel'),
+  ...require('../../src/features/raids/presentation/raid-group-panel'),
+  ...require('../../src/features/raids/presentation/raid-weapon-panel'),
   ...require('../../src/features/raids/presentation/raid-config-ids'),
   ...require('../../src/features/raids/presentation/raid-config-modals'),
 };

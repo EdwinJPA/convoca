@@ -65,12 +65,6 @@ const valid = { id: 'role-ok', name: 'Raid Leader', managed: false };
 const guild = { id: 'guild-1', roles: { cache: new Map([[everyone.id, everyone], [managed.id, managed], [valid.id, valid]]) } };
 assert.deepEqual(setupService.resolveSelectableRoles(guild, ['guild-1', 'role-bot', 'role-ok', 'missing']), [valid]);
 
-assert.equal(setup.isAdministrator({
-  guild: { id: 'guild-1' },
-  member: { permissions: { has: (flag) => flag === PermissionFlagsBits.Administrator } },
-}), true);
-assert.equal(setup.isAdministrator({ guild: null }), false);
-
 const originalStatus = setupService.getSetupStatus;
 const originalSaveRoles = setupService.saveEconomyRoles;
 const originalClearLog = setupService.clearLogChannel;

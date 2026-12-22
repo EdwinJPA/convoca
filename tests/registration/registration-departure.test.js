@@ -94,6 +94,10 @@ const confirmDeparture = async () => {
   fixture.permissions.add(PermissionFlagsBits.KickMembers);
   fixture.member.kickable = false;
   await assert.rejects(service.checkRegistration(fixture.guild, fixture.record), /jerarquía/);
+  const countPendingAudits = () => fixture.audit.filter((payload) => payload.embeds[0].toJSON().title.includes('pendiente')).length;
+  const pendingAudits = countPendingAudits();
+  await assert.rejects(service.checkRegistration(fixture.guild, fixture.record), /jerarquía/);
+  assert.equal(countPendingAudits(), pendingAudits, 'Un error repetido no vuelve a avisar en auditoría');
   fixture.member.kickable = true;
   fixture.kickError = new Error('Discord temporalmente inaccesible');
   await assert.rejects(service.checkRegistration(fixture.guild, fixture.record), /inaccesible/);

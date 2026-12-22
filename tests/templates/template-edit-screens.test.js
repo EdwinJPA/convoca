@@ -107,10 +107,10 @@ const interaction = {
     displayName: `Familia ${index}`,
     defaultEmoji: String(90000000000000000n + BigInt(index)),
   }));
-  await groupScreens.showGroupEmojiCategories(interaction, sessionId, 'edit', 0, categories, 0);
+  await groupScreens.showGroupEmojiCategories(interaction, sessionId, { mode: 'edit', groupIndex: 0, categories, requestedPage: 0 });
   assert.equal(payloads.at(-1).components[0].components[0].options.length, 25);
   assert(payloads.at(-1).components[1].components.some((button) => button.data.label === 'Siguiente'));
-  await groupScreens.showGroupEmojiCategories(interaction, sessionId, 'edit', 0, categories, 1);
+  await groupScreens.showGroupEmojiCategories(interaction, sessionId, { mode: 'edit', groupIndex: 0, categories, requestedPage: 1 });
   assert.equal(payloads.at(-1).components[0].components[0].options[0].data.value, 'category_25');
 
   const catalogWeapons = Array.from({ length: 30 }, (_, index) => ({
@@ -120,11 +120,7 @@ const interaction = {
   await groupScreens.showGroupEmojiWeapons(
     interaction,
     sessionId,
-    'edit',
-    0,
-    'category_0',
-    catalogWeapons,
-    0,
+    { mode: 'edit', groupIndex: 0, category: 'category_0', weapons: catalogWeapons, requestedPage: 0 },
   );
   assert.equal(payloads.at(-1).components[0].components[0].options.length, 25);
   assert(payloads.at(-1).components[1].components.some((button) => button.data.label === 'Siguiente'));
