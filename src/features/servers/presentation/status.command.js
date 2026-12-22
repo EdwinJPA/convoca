@@ -60,7 +60,7 @@ module.exports = {
         embed.addFields({
           name: "Available Templates",
           value: templateNames.length > 1000 ? 
-            templateNames.substring(0, 1000) + "..." : 
+            `${templateNames.substring(0, 1000)  }...` : 
             templateNames,
           inline: false
         });

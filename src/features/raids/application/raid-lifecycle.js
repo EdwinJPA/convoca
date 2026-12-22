@@ -3,39 +3,39 @@ const raidRegistry = require('./raid-registry');
 const { deleteRaidVoiceChannelIfEmpty } = require('./raid-voice');
 const RaidEvent = require('../infrastructure/raid-event.model');
 
-async function getOrLoadRuntime({ raidId, messageId, guild }) {
-  const guildId = guild?.id;
-  if (!guildId) return null;
+const findRegisteredRuntime = ({ raidId, messageId, guildId }) => [
+  raidId && raidRegistry.getByRaidId(raidId),
+  messageId && raidRegistry.getByMessageId(messageId),
+].find((runtime) => runtime?.raid?.guildId === guildId) ?? null;
 
-  const delGremio = (entry) => (entry && entry.raid?.guildId === guildId ? entry : null);
+const findStoredRaid = ({ raidId, messageId, guildId }) => {
+  if (raidId) return RaidEvent.findOne({ eventId: raidId, guildId });
+  return messageId ? RaidEvent.findOne({ messageId, guildId }) : null;
+};
 
-  let runtime = raidId ? delGremio(raidRegistry.getByRaidId(raidId)) : null;
-  if (!runtime && messageId) runtime = delGremio(raidRegistry.getByMessageId(messageId));
-  if (runtime) return runtime;
-
-  const query = raidId
-    ? { eventId: raidId, guildId }
-    : messageId
-      ? { messageId, guildId }
-      : null;
-  if (!query) return null;
-
-  const raidDoc = await RaidEvent.findOne(query);
-  if (!raidDoc) return null;
-
-  let message = null;
-  if (guild && raidDoc.channelId && raidDoc.messageId) {
-    try {
-      const channel = await guild.channels.fetch(raidDoc.channelId);
-      message = await channel.messages.fetch(raidDoc.messageId);
-    } catch (e) {
-      console.error(`[WARN] getOrLoadRuntime: no se pudo obtener el mensaje del raid #${raidDoc.eventId}:`, e?.message);
-    }
+const fetchRaidMessage = async (guild, { channelId, eventId, messageId }) => {
+  if (!channelId || !messageId) return null;
+  try {
+    const channel = await guild.channels.fetch(channelId);
+    return await channel.messages.fetch(messageId);
+  } catch (error) {
+    console.error(`[WARN] No se pudo obtener el mensaje del raid #${eventId}:`, error?.message);
+    return null;
   }
+};
 
-  const runtimeEntry = { raidId: raidDoc.eventId, raid: raidDoc, message, templateName: raidDoc.templateName };
-  raidRegistry.register(runtimeEntry);
-  return runtimeEntry;
+async function getOrLoadRuntime({ raidId, messageId, guild }) {
+  if (!guild?.id) return null;
+  const target = { raidId, messageId, guildId: guild.id };
+  const registered = findRegisteredRuntime(target);
+  if (registered) return registered;
+
+  const raid = await findStoredRaid(target);
+  if (!raid) return null;
+  const message = await fetchRaidMessage(guild, raid);
+  const runtime = { raidId: raid.eventId, raid, message, templateName: raid.templateName };
+  raidRegistry.register(runtime);
+  return runtime;
 }
 
 async function finishRaid(raidId, actorId, guild) {

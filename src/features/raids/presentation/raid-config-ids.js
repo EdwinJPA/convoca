@@ -17,7 +17,7 @@ const parseId = (customId) => {
     action,
     pendingId,
     groupKey: groupKey ? decodePart(groupKey) : null,
-    weaponIndex: weaponIndex !== undefined ? parseInt(weaponIndex, 10) : null,
+    weaponIndex: weaponIndex !== undefined ? Number.parseInt(weaponIndex, 10) : null,
   };
 };
 

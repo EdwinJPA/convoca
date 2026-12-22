@@ -9,13 +9,13 @@ const parseUTCTime = (timeString) => {
     throw new Error(`Formato de tiempo inválido: "${timeString}". Usa el formato HH:MM (ej: 17:00, 21:30)`);
   }
 
-  const hours = parseInt(match[1], 10);
-  const minutes = parseInt(match[2], 10);
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
 
-  if (hours < 0 || hours > 23) {
+  if (hours > 23) {
     throw new Error(`Hora inválida: "${hours}". Debe ser entre 0 y 23`);
   }
-  if (minutes < 0 || minutes > 59) {
+  if (minutes > 59) {
     throw new Error(`Minutos inválidos: "${minutes}". Debe ser entre 0 y 59`);
   }
 
@@ -42,9 +42,9 @@ const parseMinutes = (minuteString) => {
     throw new Error(`Formato inválido: "${minuteString}". Usa minutos u horas (ej: 10, 30m, 1h)`);
   }
 
-  const value = parseInt(match[1], 10);
+  const value = Number(match[1]);
   const minutes = (match[2] === 'h' || match[2] === 'hr') ? value * 60 : value;
-  if (isNaN(minutes) || minutes < 1) {
+  if (minutes < 1) {
     throw new Error(`Minutos inválidos: "${minuteString}". Debe ser un número mayor a 0`);
   }
 

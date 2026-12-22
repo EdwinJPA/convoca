@@ -12,8 +12,7 @@ const MAX_OPTIONS_PER_SELECT = 25;
 const MAX_ROWS = 5;
 
 function groupDisplayName(state, groupKey) {
-  const g = state.groups.find((g) => g.groupKey === groupKey);
-  return g ? g.displayName : groupKey;
+  return state.groups.find((group) => group.groupKey === groupKey)?.displayName ?? groupKey;
 }
 
 function optionFromSlot(state, slot) {

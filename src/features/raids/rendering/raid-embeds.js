@@ -87,7 +87,7 @@ const createMassNotificationEmbed = (activityTitle, serverName, timeRemaining, l
 
   return {
     embeds: [embed],
-    components: components
+    components
   };
 };
 

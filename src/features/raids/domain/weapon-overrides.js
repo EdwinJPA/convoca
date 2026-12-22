@@ -3,10 +3,8 @@ const { getGroupItems, getItemLabel } = require('../../templates/domain/template
 const emptyOverrides = () => ({ groups: {} });
 
 const toPositiveInt = (value) => {
-  if (value === null || value === undefined || value === '') return null;
-  const parsed = typeof value === 'number' ? Math.trunc(value) : parseInt(String(value).trim(), 10);
-  if (isNaN(parsed) || parsed <= 0) return null;
-  return parsed;
+  const parsed = Number.parseInt(value, 10);
+  return parsed > 0 ? parsed : null;
 };
 
 const ensureGroup = (overrides, groupKey) => {

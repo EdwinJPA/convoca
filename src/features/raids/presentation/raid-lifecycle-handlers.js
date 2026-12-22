@@ -140,8 +140,8 @@ async function handleStartEvent(interaction, raidId) {
     `✅ Evento iniciado en ${result.channel}. El raid quedó finalizado, las inscripciones se cerraron y se ` +
     `congelaron los permisos para **${result.allowedCount}** miembro(s).`;
   const reply = await interaction.editReply({
-    content: `${startSummary}${noticeFailed ? ' No pude enviar las menciones; revisa mi permiso para escribir en este canal.' : ''}` +
-      (panel ? `\n\n${panel.content}` : '\n\nNo hay participantes para registrar asistencia.'),
+    content: `${startSummary}${noticeFailed ? ' No pude enviar las menciones; revisa mi permiso para escribir en este canal.' : ''}${ 
+      panel ? `\n\n${panel.content}` : '\n\nNo hay participantes para registrar asistencia.'}`,
     components: panel?.components || [],
   });
   raidRegistry.unregister(runtime.raidId);

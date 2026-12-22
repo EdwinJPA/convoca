@@ -18,10 +18,10 @@ function safeFieldValue(value) {
   const lines = value.split('\n');
   let result = '';
   for (const line of lines) {
-    if ((result + '\n' + line).length > MAX - 20) break;
+    if ((`${result  }\n${  line}`).length > MAX - 20) break;
     result = result ? `${result}\n${line}` : line;
   }
-  return result + '\n*(truncado)*';
+  return `${result  }\n*(truncado)*`;
 }
 
 function formatUtcTime(value) {
