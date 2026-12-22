@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": { "title": "Qué ocurre al elegir un arma", "locale": "es", "output": ".archify/inscripcion.html", "quality_profile": "showcase", "legend": { "mode": "hidden" } },
+  "participants": [
+    { "id": "player", "type": "external", "label": "Jugador", "sublabel": "Discord" },
+    { "id": "handler", "type": "frontend", "label": "Manejador", "sublabel": "presentation" },
+    { "id": "registry", "type": "backend", "label": "Registro", "sublabel": "cola por raid" },
+    { "id": "state", "type": "security", "label": "Reglas", "sublabel": "domain" },
+    { "id": "mongo", "type": "database", "label": "MongoDB", "sublabel": "estado" }
+  ],
+  "segments": [
+    { "from": 150, "to": 290, "label": "Validar" },
+    { "from": 300, "to": 420, "label": "Asignar" },
+    { "from": 430, "to": 560, "label": "Guardar y avisar" }
+  ],
+  "messages": [
+    { "id": "m1", "from": "player", "to": "handler", "y": 175, "label": "elige un arma", "variant": "emphasis", "note": "comprueba estado y roles" },
+    { "id": "m2", "from": "handler", "to": "registry", "y": 245, "label": "pide turno", "note": "un cambio a la vez" },
+    { "id": "m3", "from": "registry", "to": "state", "y": 325, "label": "asigna la plaza", "variant": "emphasis" },
+    { "id": "m4", "from": "state", "to": "registry", "y": 370, "label": "plaza o motivo", "variant": "return", "note": "si no cabe, termina aquí" },
+    { "id": "m5", "from": "registry", "to": "mongo", "y": 455, "label": "guarda el estado" },
+    { "id": "m6", "from": "registry", "to": "player", "y": 495, "label": "edita el panel de la raid", "variant": "return" },
+    { "id": "m7", "from": "handler", "to": "player", "y": 535, "label": "envía la build", "variant": "dashed", "note": "si el arma tiene una" }
+  ],
+  "activations": [
+    { "participant": "handler", "from": 170, "to": 545, "type": "frontend" },
+    { "participant": "registry", "from": 240, "to": 505, "type": "backend" },
+    { "participant": "state", "from": 320, "to": 376, "type": "security" }
+  ],
+  "cards": []
+}

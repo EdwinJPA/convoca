@@ -1,0 +1,41 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": { "title": "Ciclo de vida de una raid", "locale": "es", "output": ".archify/ciclo-de-raid.html", "quality_profile": "showcase", "legend": { "mode": "hidden" } },
+  "lanes": [
+    { "id": "leader", "label": "Líder" },
+    { "id": "bot", "label": "Convoca" },
+    { "id": "player", "label": "Jugadores" }
+  ],
+  "phases": [
+    { "id": "prepare", "label": "Preparar", "fromCol": 0, "toCol": 1 },
+    { "id": "join", "label": "Inscribir", "fromCol": 2, "toCol": 3, "variant": "emphasis" },
+    { "id": "close", "label": "Cerrar", "fromCol": 4, "toCol": 5 }
+  ],
+  "mainPath": ["create", "panel", "confirm", "publish", "choose", "slot", "start", "voice", "attendance"],
+  "nodes": [
+    { "id": "create", "lane": "leader", "col": 0, "type": "frontend", "label": "/raid create", "sublabel": "plantilla y hora" },
+    { "id": "panel", "lane": "bot", "col": 0, "type": "backend", "label": "Panel privado", "sublabel": "armas, cupos, roles" },
+    { "id": "confirm", "lane": "leader", "col": 1, "type": "frontend", "label": "Confirmar", "sublabel": "antes de 15 min" },
+    { "id": "publish", "lane": "bot", "col": 1, "type": "backend", "label": "Publicar raid", "sublabel": "guarda y avisa" },
+    { "id": "choose", "lane": "player", "col": 2, "type": "external", "label": "Elegir arma", "sublabel": "según sus roles" },
+    { "id": "slot", "lane": "bot", "col": 3, "type": "backend", "label": "Plaza asignada", "sublabel": "actualiza el panel" },
+    { "id": "wait", "lane": "player", "col": 3, "type": "messagebus", "label": "Lista de espera", "sublabel": "armas compatibles" },
+    { "id": "start", "lane": "leader", "col": 4, "type": "frontend", "label": "Iniciar", "sublabel": "cierra inscripciones" },
+    { "id": "voice", "lane": "bot", "col": 4, "type": "backend", "label": "Sala de voz", "sublabel": "solo participantes" },
+    { "id": "attendance", "lane": "leader", "col": 5, "type": "database", "label": "Asistencia", "sublabel": "quién participó" }
+  ],
+  "edges": [
+    { "id": "e1", "from": "create", "to": "panel" },
+    { "id": "e2", "from": "panel", "to": "confirm" },
+    { "id": "e3", "from": "confirm", "to": "publish" },
+    { "id": "e4", "from": "publish", "to": "choose", "variant": "emphasis" },
+    { "id": "e5", "from": "choose", "to": "slot", "label": "hay plaza", "variant": "emphasis" },
+    { "id": "e6", "from": "choose", "to": "wait", "label": "llena", "variant": "dashed", "role": "branch" },
+    { "id": "e7", "from": "wait", "to": "slot", "label": "se libera", "variant": "dashed", "role": "branch" },
+    { "id": "e8", "from": "slot", "to": "start" },
+    { "id": "e9", "from": "start", "to": "voice" },
+    { "id": "e10", "from": "voice", "to": "attendance" }
+  ],
+  "cards": []
+}

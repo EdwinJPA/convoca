@@ -20,6 +20,16 @@ Una raid de 20 personas necesita armas concretas en cantidades concretas. Coordi
   <img src="docs/images/raid.png" alt="Raid finalizada con asistencia, looters y lista de espera; los nombres están ocultos" width="320">
 </p>
 
+## Cómo funciona
+
+<p align="center">
+  <img src="docs/images/ciclo-de-raid.svg" alt="Ciclo de vida de una raid: el líder la crea y confirma, Convoca la publica, los jugadores eligen arma o esperan plaza, y al iniciar se abre la sala de voz y se registra la asistencia" width="880">
+</p>
+
+1. **Preparar.** El líder elige plantilla y hora con `/raid create`. Un panel privado permite ajustar armas, cupos y roles antes de publicar; la sesión caduca a los 15 minutos.
+2. **Inscribir.** Cada jugador elige un arma. Si no queda plaza, puede entrar en la lista de espera; cuando alguien libera una compatible, el bot asigna la plaza y le avisa por mensaje directo.
+3. **Cerrar.** Al pulsar **Iniciar** se cierran las inscripciones, se crea la sala de voz y el líder registra quién participó. También puede finalizar la raid sin crear sala.
+
 ## Funciones
 
 - **Raids:** plazas por arma, límites por grupo, looters, recordatorios, hilo privado y sala de voz restringida a los participantes.
@@ -51,33 +61,18 @@ Una raid de 20 personas necesita armas concretas en cantidades concretas. Coordi
 
 El código se organiza por funcionalidad y, dentro de cada una, por capas. Las dependencias apuntan hacia el dominio.
 
-```mermaid
-flowchart LR
-  Discord((Discord)) --> Router
-  Host((Hosting)) --> Http[Servidor HTTP]
+<p align="center">
+  <img src="docs/images/arquitectura.svg" alt="Discord envía eventos a app, que los enruta a presentation; esta ejecuta casos de uso en application, que aplica las reglas de domain y usa infrastructure para acceder a MongoDB y a la API de Albion" width="700">
+</p>
 
-  subgraph App[src/app]
-    Router[Eventos y enrutador]
-    Http
-    Startup[Tareas de arranque]
-  end
+| Capa | Responsabilidad |
+| --- | --- |
+| `presentation` | Comandos, paneles y formularios de Discord |
+| `application` | Casos de uso, tareas programadas y coordinación |
+| `domain` | Reglas puras, sin Discord ni base de datos |
+| `infrastructure` | Modelos de Mongoose y cliente de la API de Albion |
 
-  subgraph Feature[src/features/*]
-    Presentation[presentation<br/>comandos y paneles]
-    Application[application<br/>casos de uso]
-    Domain[domain<br/>reglas puras]
-    Infrastructure[infrastructure<br/>modelos y API externa]
-  end
-
-  Router --> Presentation
-  Startup --> Application
-  Presentation --> Application
-  Presentation --> Domain
-  Application --> Domain
-  Application --> Infrastructure
-  Infrastructure --> Mongo[(MongoDB)]
-  Infrastructure --> Albion[API de Albion Online]
-```
+El diagrama muestra el recorrido principal. Las raids añaden `rendering`, que convierte su estado en mensajes de Discord.
 
 ```text
 src/
@@ -86,6 +81,7 @@ src/
 ├── database/       conexión, colecciones, índices y migraciones
 ├── features/       raids, templates, registration, economy, weapons…
 └── shared/         utilidades comunes de Discord, tiempo y registro de errores
+docs/               arquitectura, guías y fuentes de los diagramas
 examples/templates/ composiciones listas para importar
 scripts/            publicación de comandos en Discord
 tests/              pruebas organizadas por funcionalidad
@@ -93,22 +89,13 @@ tests/              pruebas organizadas por funcionalidad
 
 `tests/app/architecture.test.js` hace cumplir estos límites: un dominio que importe discord.js, una capa que se salte la jerarquía o una dependencia circular hacen fallar las pruebas.
 
-### Qué ocurre al inscribirse
+### Qué ocurre al elegir un arma
 
-```mermaid
-sequenceDiagram
-  actor Jugador
-  participant Router as Enrutador
-  participant Registry as Registro de raids
-  participant State as Dominio
-  participant Mongo as MongoDB
-  Jugador->>Router: elige un arma
-  Router->>Registry: bloquea la raid
-  Registry->>State: joinSlot
-  State-->>Registry: plaza asignada o motivo de rechazo
-  Registry->>Mongo: guarda el estado
-  Registry-->>Jugador: panel actualizado
-```
+<p align="center">
+  <img src="docs/images/inscripcion.svg" alt="Secuencia de inscripción: el manejador valida estado y roles, el registro da turno, las reglas asignan la plaza, MongoDB guarda el estado y se actualiza el panel" width="880">
+</p>
+
+Dos personas pueden pulsar la misma plaza en el mismo instante. Como cada raid procesa sus cambios de uno en uno, la primera la obtiene y la segunda recibe el motivo del rechazo. El panel solo se actualiza después de guardar; si el guardado falla, se avisa al jugador y el estado se vuelve a leer desde MongoDB.
 
 ### Decisiones técnicas
 

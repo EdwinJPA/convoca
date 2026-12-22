@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "layout": { "mode": "auto" },
+  "meta": { "title": "Arquitectura de Convoca", "locale": "es", "output": ".archify/arquitectura.html", "quality_profile": "showcase", "legend": { "mode": "hidden" } },
+  "components": [
+    { "id": "discord", "type": "external", "label": "Discord", "sublabel": "comandos y botones" },
+    { "id": "app", "type": "backend", "label": "app", "sublabel": "eventos y enrutador" },
+    { "id": "presentation", "type": "frontend", "label": "presentation", "sublabel": "comandos y paneles" },
+    { "id": "application", "type": "backend", "label": "application", "sublabel": "casos de uso" },
+    { "id": "domain", "type": "security", "label": "domain", "sublabel": "reglas puras" },
+    { "id": "infrastructure", "type": "backend", "label": "infrastructure", "sublabel": "modelos y cliente HTTP" },
+    { "id": "mongo", "type": "database", "label": "MongoDB", "sublabel": "estado persistente" },
+    { "id": "albion", "type": "external", "label": "API de Albion", "sublabel": "personajes y gremios" }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "src/features/*", "wraps": ["presentation", "application", "domain", "infrastructure"] }
+  ],
+  "connections": [
+    { "id": "events", "from": "discord", "to": "app", "label": "eventos", "variant": "emphasis" },
+    { "id": "route", "from": "app", "to": "presentation", "label": "enruta", "variant": "emphasis" },
+    { "id": "use-case", "from": "presentation", "to": "application", "label": "ejecuta", "variant": "emphasis" },
+    { "id": "rules", "from": "application", "to": "domain", "label": "aplica reglas" },
+    { "id": "persist", "from": "application", "to": "infrastructure", "label": "lee y guarda" },
+    { "id": "mongoose", "from": "infrastructure", "to": "mongo", "label": "Mongoose" },
+    { "id": "https", "from": "infrastructure", "to": "albion", "label": "HTTPS" }
+  ],
+  "cards": []
+}
