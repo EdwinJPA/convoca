@@ -15,8 +15,8 @@ Ejemplo de configuración:
 
 | Gremio | Rol principal | Tag | Roles adicionales |
 | --- | --- | --- | --- |
-| Gremio Norte | BBB | BBB | Ninguno |
-| GREMIO SUR | Monasterio | MONS | EVENTOS |
+| Gremio Norte | Miembro Norte | NORT | Ninguno |
+| Gremio Sur | Miembro Sur | SUR | Eventos |
 
 Los gremios se configuran individualmente. La pertenencia a una alianza no concede roles. Puedes asignar cualquier rol adicional a varios gremios si quieres darles el mismo acceso.
 Las reglas de alianza creadas con comandos antiguos dejan de aplicarse; sus roles previamente concedidos se retiran tras la verificación confirmada.
