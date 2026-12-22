@@ -2,6 +2,9 @@ const { cancelReminder } = require('./reminder-manager');
 const raidRegistry = require('./raid-registry');
 const { deleteRaidVoiceChannelIfEmpty } = require('./raid-voice');
 const RaidEvent = require('../infrastructure/raid-event.model');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('raids');
 
 const findRegisteredRuntime = ({ raidId, messageId, guildId }) => [
   raidId && raidRegistry.getByRaidId(raidId),
@@ -19,7 +22,7 @@ const fetchRaidMessage = async (guild, { channelId, eventId, messageId }) => {
     const channel = await guild.channels.fetch(channelId);
     return await channel.messages.fetch(messageId);
   } catch (error) {
-    console.error(`[WARN] No se pudo obtener el mensaje del raid #${eventId}:`, error?.message);
+    logger.warn(`No se pudo obtener el mensaje del raid #${eventId}:`, error?.message);
     return null;
   }
 };
@@ -60,13 +63,13 @@ async function finishRaid(raidId, actorId, guild) {
       runtime.raid.status = previous.status;
       runtime.raid.closedBy = previous.closedBy;
       runtime.raid.closedAt = previous.closedAt;
-      console.error(`[ERROR] finishRaid: no se pudo persistir el cierre de #${raidId}:`, error);
+      logger.error(`finishRaid: no se pudo persistir el cierre de #${raidId}:`, error);
       return { ok: false, reason: 'persist_failed' };
     }
     try {
       cancelReminder(raidId);
     } catch (e) {
-      console.error('[WARN] finishRaid: error cancelando recordatorio:', e?.message);
+      logger.warn('finishRaid: error cancelando recordatorio:', e?.message);
     }
     await raidRegistry.renderAndEdit(raidId);
 
@@ -78,7 +81,7 @@ async function finishRaid(raidId, actorId, guild) {
     try {
       await deleteRaidVoiceChannelIfEmpty(guild, runtime.raid);
     } catch (error) {
-      console.error(`[WARN] finishRaid: no se pudo limpiar el canal de voz del raid #${raidId}:`, error?.message);
+      logger.warn(`finishRaid: no se pudo limpiar el canal de voz del raid #${raidId}:`, error?.message);
     }
   }
   return result;

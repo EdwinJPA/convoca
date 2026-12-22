@@ -4,6 +4,9 @@ const screens = require('./template-edit-screens');
 const groupScreens = require('./template-group-screens');
 const { checkAuthorizedAccess } = require('../../permissions/application/role-check');
 const { createErrorEmbed, createInfoEmbed, createSuccessEmbed, safeReply } = require('../../../shared/discord/status-embeds');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('templates');
 
 const context = (interaction, sessionId) => ({
   sessionId,
@@ -206,7 +209,7 @@ const handleInteraction = async (interaction) => {
   try {
     await run(request);
   } catch (error) {
-    console.error(`[TEMPLATE] Error en editor (${action}):`, error);
+    logger.error(`Error en editor (${action}):`, error);
     await safeReply(interaction, {
       embeds: [createErrorEmbed('No se pudo completar la acción', error.message || 'Ocurrió un error en el editor.')],
       flags: MessageFlags.Ephemeral,

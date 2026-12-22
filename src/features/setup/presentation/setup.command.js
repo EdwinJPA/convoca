@@ -7,6 +7,9 @@ const {
 const setupService = require('../application/setup-service');
 const setupUi = require('./setup-ui');
 const { createErrorEmbed, createSuccessEmbed, safeReply } = require('../../../shared/discord/status-embeds');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('setup');
 
 const isAdministrator = (interaction) => Boolean(
   interaction.guild
@@ -140,7 +143,7 @@ const handleInteraction = async (interaction) => {
   try {
     await run(interaction);
   } catch (error) {
-    console.error('[ERROR] setup interactivo:', error);
+    logger.error('setup interactivo:', error);
     await replyError(interaction, 'No se pudo guardar', error.message || 'Ocurrió un error durante la configuración.');
   }
   return true;

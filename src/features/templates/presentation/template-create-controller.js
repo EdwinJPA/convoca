@@ -3,6 +3,9 @@ const { checkAuthorizedAccess } = require('../../permissions/application/role-ch
 const editor = require('../application/template-editor-service');
 const screens = require('./template-edit-screens');
 const { createErrorEmbed, safeReply } = require('../../../shared/discord/status-embeds');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('templates');
 
 const showCreateModal = (interaction) => interaction.showModal(
   new ModalBuilder()
@@ -49,7 +52,7 @@ const handleInteraction = async (interaction) => {
     });
     await screens.showOverview(interaction, sessionId);
   } catch (error) {
-    console.error('[TEMPLATE] Error iniciando creación:', error);
+    logger.error('Error iniciando creación:', error);
     await safeReply(interaction, {
       embeds: [createErrorEmbed('No se pudo crear la plantilla', error.message || 'Revisa los datos e inténtalo de nuevo.')],
       ephemeral: true,

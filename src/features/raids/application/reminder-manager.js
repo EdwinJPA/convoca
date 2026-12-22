@@ -5,6 +5,9 @@ const { formatMinutes, parseMinutes } = require('../../../shared/time');
 const { participantMentions } = require('../domain/raid-state');
 const RaidEvent = require('../infrastructure/raid-event.model');
 const { createReminderComponents, createReminderEmbed } = require('../rendering/raid-embeds');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('raids');
 
 const activeReminders = new Map();
 
@@ -13,7 +16,7 @@ const findRaid = async ({ eventId, guildId }) => {
     const raid = await RaidEvent.findOne({ eventId, guildId });
     return raid?.stateVersion >= 2 ? raid : null;
   } catch (error) {
-    console.error(`[ERROR] No se pudieron obtener los participantes del raid #${eventId}:`, error);
+    logger.error(`No se pudieron obtener los participantes del raid #${eventId}:`, error);
     return null;
   }
 };
@@ -27,7 +30,7 @@ const sendReminder = async (reminder) => {
   const { eventId, guildId, channelId, templateName, title, leaderId, delayMs } = reminder;
   const channel = client.channels.cache.get(channelId);
   if (!channel) {
-    console.error(`[ERROR] No se encontró el canal ${channelId} del raid #${eventId}`);
+    logger.error(`No se encontró el canal ${channelId} del raid #${eventId}`);
     return;
   }
 
@@ -44,14 +47,14 @@ const sendReminder = async (reminder) => {
   const { sent, failed } = await enqueueDmBatch(guildId, async () => (
     sendDirectMessages(await fetchRecipients([...userIds].filter(Boolean)), message)
   ));
-  console.log(`[INFO] Recordatorio del raid #${eventId}: ${sent} DM enviados, ${failed} fallidos`);
+  logger.info(`Recordatorio del raid #${eventId}: ${sent} DM enviados, ${failed} fallidos`);
 };
 
 const fireReminder = async (reminder) => {
   try {
     await sendReminder(reminder);
   } catch (error) {
-    console.error(`[ERROR] No se pudo enviar el recordatorio del raid #${reminder.eventId}:`, error);
+    logger.error(`No se pudo enviar el recordatorio del raid #${reminder.eventId}:`, error);
   } finally {
     activeReminders.delete(reminder.eventId);
   }
@@ -68,7 +71,7 @@ const readDelay = (raid) => {
   try {
     return parseMinutes(raid.reminder);
   } catch (error) {
-    console.error(`[ERROR] Recordatorio inválido en el raid #${raid.eventId}:`, error.message);
+    logger.error(`Recordatorio inválido en el raid #${raid.eventId}:`, error.message);
     return null;
   }
 };

@@ -5,6 +5,9 @@ const {
 } = require('../../temporary-voice/application/temporary-voice-service');
 const { collectAllowedMemberIds } = require('./raid-thread');
 const { clearRaidVoiceReference } = require('./raid-voice-reference');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('raids');
 
 const syncQueues = new Map();
 
@@ -154,7 +157,7 @@ const createRaidVoiceChannel = async ({ guild, raid, actorId }) => {
         raidId: raid.eventId,
         createdAt: new Date(),
       },
-      { upsert: true, new: true, runValidators: true },
+      { upsert: true, returnDocument: 'after', runValidators: true },
     );
     return { ok: true, reason: 'created', channel, allowedCount: allowedIds.length, allowedIds };
   } catch (error) {
@@ -199,7 +202,7 @@ const syncRaidVoiceChannelNow = async (guild, raid) => {
     member.voice.disconnect(`Salió del raid #${raid.eventId}`)));
   for (const failure of disconnected) {
     if (failure.status === 'rejected') {
-      console.error(`[WARN] No se pudo sacar a un usuario del canal del raid #${raid.eventId}:`, failure.reason?.message);
+      logger.warn(`No se pudo sacar a un usuario del canal del raid #${raid.eventId}:`, failure.reason?.message);
     }
   }
   return { ok: true, channel, allowedCount: allowedIds.length };

@@ -2,6 +2,9 @@ const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("
 const { brandAuthor, brandFooter } = require('../../../config/brand');
 const { parseCustomEmoji } = require("../../../shared/discord/emoji");
 const { client } = require('../../../shared/discord/client');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('raids');
 
 const createBuildEmbed = (weaponCategory, weaponUrl, emojiId, templateName) => {
   const embed = new EmbedBuilder()
@@ -153,7 +156,7 @@ const createGoToEventButton = (channelId, guildId = null) => {
         finalGuildId = channel.guild.id;
       }
     } catch (error) {
-      console.error('[ERROR] No se pudo obtener el guildId:', error);
+      logger.error('No se pudo obtener el guildId:', error);
     }
   }
 

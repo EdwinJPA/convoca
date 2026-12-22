@@ -1,6 +1,9 @@
 const mongoose = require('mongoose');
 const raidRegistry = require('../features/raids/application/raid-registry');
 const { clearAllReminders } = require('../features/raids/application/reminder-manager');
+const { createLogger } = require('../shared/logger');
+
+const logger = createLogger('app');
 
 const LOG_WINDOW_MS = 60 * 1000;
 const MAX_LOGS_PER_WINDOW = 30;
@@ -15,7 +18,7 @@ const shouldLog = () => {
 
   if (now - windowStart > LOG_WINDOW_MS) {
     if (suppressed > 0) {
-      console.error(`[GUARD] ${suppressed} error(es) adicionales omitidos en el último minuto`);
+      logger.error(`${suppressed} error(es) adicionales omitidos en el último minuto`);
     }
     windowStart = now;
     loggedInWindow = 0;
@@ -36,10 +39,10 @@ const logUncontrolledError = (origin, error) => {
 
   const code = error?.code !== undefined ? ` (code ${error.code})` : '';
   const message = error?.message || String(error);
-  console.error(`[GUARD] ${origin}${code}: ${message}`);
+  logger.error(`${origin}${code}: ${message}`);
 
   if (error?.stack) {
-    console.error(error.stack);
+    logger.error(error.stack);
   }
 };
 
@@ -58,10 +61,10 @@ const installProcessGuards = (client) => {
     process.on('SIGTERM', () => {
       if (shuttingDown) return;
       shuttingDown = true;
-      console.log('[INFO] SIGTERM recibido, guardando estado antes de cerrar...');
+      logger.info('SIGTERM recibido, guardando estado antes de cerrar...');
 
       const timeout = setTimeout(() => {
-        console.error('[GUARD] El cierre ordenado superó 10 segundos; terminando el proceso.');
+        logger.error('El cierre ordenado superó 10 segundos; terminando el proceso.');
         process.exit(1);
       }, 10_000);
       timeout.unref?.();
@@ -90,19 +93,19 @@ const installProcessGuards = (client) => {
   client.on('shardError', (error) => logUncontrolledError('Error del shard', error));
 
   client.on('shardDisconnect', (event, shardId) => {
-    console.warn(`[WARN] Shard ${shardId} desconectado (${event?.code}); discord.js intentará reconectar`);
+    logger.warn(`Shard ${shardId} desconectado (${event?.code}); discord.js intentará reconectar`);
   });
 
   client.on('shardReconnecting', (shardId) => {
-    console.log(`[INFO] Shard ${shardId} reconectando...`);
+    logger.info(`Shard ${shardId} reconectando...`);
   });
 
   client.on('shardResume', (shardId) => {
-    console.log(`[INFO] Shard ${shardId} reconectado`);
+    logger.info(`Shard ${shardId} reconectado`);
   });
 
   client.on('invalidated', () => {
-    console.error('[GUARD] Sesión de Discord invalidada, no es recuperable. Saliendo para que el host reinicie.');
+    logger.error('Sesión de Discord invalidada, no es recuperable. Saliendo para que el host reinicie.');
     process.exit(1);
   });
 };

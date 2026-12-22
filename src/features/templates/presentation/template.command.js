@@ -4,6 +4,9 @@ const crud = require('./template-crud-controller');
 const create = require('./template-create-controller');
 const editor = require('./template-editor-controller');
 const { createErrorEmbed, safeReply } = require('../../../shared/discord/status-embeds');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('templates');
 
 const LEGACY_EDITOR_PREFIXES = [
   'group_', 'back_to_group_', 'back_to_weapons_', 'delete_weapon_',
@@ -29,7 +32,7 @@ const execute = async (interaction) => {
     if (!action) throw new Error(`Subcomando no reconocido: ${subcommand}`);
     return await action(interaction);
   } catch (error) {
-    console.error(`[TEMPLATE] Error ejecutando /template ${subcommand}:`, error);
+    logger.error(`Error ejecutando /template ${subcommand}:`, error);
     return safeReply(interaction, {
       embeds: [createErrorEmbed('No se pudo completar el comando', error.message || 'Ocurrió un error inesperado.')],
       flags: MessageFlags.Ephemeral,

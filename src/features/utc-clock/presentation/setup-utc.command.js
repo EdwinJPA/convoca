@@ -6,6 +6,9 @@ const {
 } = require('discord.js');
 const { setupUtcClock } = require('../application/utc-clock-service');
 const { createErrorEmbed, createSuccessEmbed, safeReply } = require('../../../shared/discord/status-embeds');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('utc-clock');
 
 const data = new SlashCommandBuilder()
   .setName('setup-utc')
@@ -30,7 +33,7 @@ const execute = async (interaction) => {
       )],
     });
   } catch (error) {
-    console.error('[ERROR] Comando setup-utc:', error);
+    logger.error('Comando setup-utc:', error);
     return safeReply(interaction, {
       embeds: [createErrorEmbed(
         'No se pudo configurar el reloj UTC',

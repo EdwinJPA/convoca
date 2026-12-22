@@ -18,6 +18,9 @@ const AlbionMembershipRule = require('../features/registration/infrastructure/me
 const AlbionRegistration = require('../features/registration/infrastructure/registration.model');
 const UtcClockConfig = require('../features/utc-clock/infrastructure/utc-clock-config.model');
 const { migrateEconomyGlobalContexts } = require('./migrations/economy-global-contexts');
+const { createLogger } = require('../shared/logger');
+
+const logger = createLogger('database');
 
 const ensureCollections = async () => {
   const models = [
@@ -47,7 +50,7 @@ const ensureCollections = async () => {
       await model.createCollection();
     } catch (err) {
       if (err && err.codeName !== 'NamespaceExists') {
-        console.warn(`[BOOTSTRAP] No se pudo asegurar colección ${model.collection.name}: ${err.message}`);
+        logger.warn(`No se pudo asegurar colección ${model.collection.name}: ${err.message}`);
       }
     }
   }

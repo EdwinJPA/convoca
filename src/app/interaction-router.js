@@ -12,6 +12,9 @@ const { wrapInteractionMethods } = require('../shared/discord/interaction');
 const { isExpiredInteractionError, safeReply } = require('../shared/discord/status-embeds');
 const { logInteractionError } = require('../shared/logging');
 const { logUncontrolledError } = require('./process-guards');
+const { createLogger } = require('../shared/logger');
+
+const logger = createLogger('app');
 
 const hasPrefix = (prefix) => ({ customId }) => customId.startsWith(prefix);
 
@@ -28,7 +31,7 @@ const COMPONENT_ROUTES = [
 
 const findCommand = (interaction) => {
   const command = interaction.client.commands.get(interaction.commandName);
-  if (!command) console.error(`[INTERACTION] Comando desconocido: ${interaction.commandName}`);
+  if (!command) logger.error(`Comando desconocido: ${interaction.commandName}`);
   return command;
 };
 

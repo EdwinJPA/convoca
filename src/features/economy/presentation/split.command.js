@@ -1,6 +1,9 @@
 const { SlashCommandBuilder, EmbedBuilder, MessageFlags, InteractionContextType } = require('discord.js');
 const { brandFooter, buildSupportFields } = require('../../../config/brand');
 const { createErrorEmbed } = require('../../../shared/discord/status-embeds');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('economy');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -42,66 +45,66 @@ module.exports = {
     try {
       await interaction.deferReply();
 
-      const motivo = interaction.options.getString('motivo');
-      const cantidadTotal = interaction.options.getInteger('cantidad_total');
-      const jugadores = interaction.options.getInteger('jugadores');
-      const taxPorcentaje = interaction.options.getNumber('tax') || 0;
+      const reason = interaction.options.getString('motivo');
+      const totalAmount = interaction.options.getInteger('cantidad_total');
+      const players = interaction.options.getInteger('jugadores');
+      const taxPercentage = interaction.options.getNumber('tax') || 0;
 
-      const impuesto = Math.floor(cantidadTotal * (taxPorcentaje / 100));
-      const cantidadNeta = cantidadTotal - impuesto;
+      const taxAmount = Math.floor(totalAmount * (taxPercentage / 100));
+      const netAmount = totalAmount - taxAmount;
 
-      const porJugador = Math.floor(cantidadNeta / jugadores);
-      const resto = cantidadNeta % jugadores;
+      const amountPerPlayer = Math.floor(netAmount / players);
+      const remainder = netAmount % players;
 
       const resultEmbed = new EmbedBuilder()
         .setTitle("💰 División de Botín")
-        .setDescription(`**Motivo:** ${motivo}`)
+        .setDescription(`**Motivo:** ${reason}`)
         .setColor("#00FF00")
         .addFields([
           {
             name: "💵 Cantidad Total",
-            value: `${cantidadTotal.toLocaleString()} monedas`,
+            value: `${totalAmount.toLocaleString()} monedas`,
             inline: true
           },
           {
             name: "👥 Jugadores",
-            value: `${jugadores} jugadores`,
+            value: `${players} jugadores`,
             inline: true
           },
           {
             name: "💰 Por Jugador",
-            value: `${porJugador.toLocaleString()} monedas`,
+            value: `${amountPerPlayer.toLocaleString()} monedas`,
             inline: true
           }
         ])
         .setFooter(brandFooter('División'))
         .setTimestamp();
 
-      if (taxPorcentaje > 0) {
+      if (taxPercentage > 0) {
         resultEmbed.addFields([
           {
             name: "🏛️ Impuesto",
-            value: `${taxPorcentaje}% = ${impuesto.toLocaleString()} monedas`,
+            value: `${taxPercentage}% = ${taxAmount.toLocaleString()} monedas`,
             inline: true
           },
           {
             name: "💸 Cantidad Neta",
-            value: `${cantidadNeta.toLocaleString()} monedas`,
+            value: `${netAmount.toLocaleString()} monedas`,
             inline: true
           },
           {
             name: "📊 Desglose",
-            value: `Total: ${cantidadTotal.toLocaleString()}\nImpuesto: -${impuesto.toLocaleString()}\nNeto: ${cantidadNeta.toLocaleString()}`,
+            value: `Total: ${totalAmount.toLocaleString()}\nImpuesto: -${taxAmount.toLocaleString()}\nNeto: ${netAmount.toLocaleString()}`,
             inline: false
           }
         ]);
       }
 
-      if (resto > 0) {
+      if (remainder > 0) {
         resultEmbed.addFields([
           {
             name: "⚠️ Resto",
-            value: `${resto} monedas sobran (no se pueden dividir equitativamente)`,
+            value: `${remainder} monedas sobran (no se pueden dividir equitativamente)`,
             inline: false
           }
         ]);
@@ -113,7 +116,7 @@ module.exports = {
         embeds: [resultEmbed]
       });
     } catch (error) {
-      console.error('[ERROR] Error en comando split:', error);
+      logger.error('Error en comando split:', error);
 
       const errorEmbed = createErrorEmbed(
         "Error del Sistema",

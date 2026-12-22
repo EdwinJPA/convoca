@@ -1,4 +1,7 @@
 const { buildRaidMessagePayload } = require('../rendering/raid-message');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('raids');
 
 const byRaidId = new Map();
 const byMessageId = new Map();
@@ -58,7 +61,7 @@ async function renderAndEdit(raidId) {
       } while (entry._dirty);
       return true;
     } catch (error) {
-      console.error(`[ERROR] raidRegistry.renderAndEdit: fallo al editar el mensaje del raid #${raidId}:`, error);
+      logger.error(`raidRegistry.renderAndEdit: fallo al editar el mensaje del raid #${raidId}:`, error);
       return false;
     }
   })();

@@ -4,6 +4,9 @@ const {
   Routes,
 } = require('discord.js');
 const UtcClockConfig = require('../infrastructure/utc-clock-config.model');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('utc-clock');
 
 const UTC_CHANNEL_NAME = '🕒 Hora UTC';
 const UPDATE_INTERVAL_MS = 60 * 1000;
@@ -79,7 +82,7 @@ const setupUtcClock = async ({ guild, updatedBy, client = guild.client }) => {
         updatedBy,
         updatedAt: new Date(),
       },
-      { upsert: true, new: true, runValidators: true },
+      { upsert: true, returnDocument: 'after', runValidators: true },
     );
     return { channel, created: true };
   } catch (error) {
@@ -103,7 +106,7 @@ const updateUtcClocks = async (client, date = new Date()) => {
       if (error?.code === 10003) {
         await clearUtcClockConfig(config.guildId);
       } else {
-        console.warn(`[WARN] No se pudo localizar el reloj UTC de ${guild.name} (${guild.id}):`, error.message);
+        logger.warn(`No se pudo localizar el reloj UTC de ${guild.name} (${guild.id}):`, error.message);
       }
       continue;
     }
@@ -116,7 +119,7 @@ const updateUtcClocks = async (client, date = new Date()) => {
       await setVoiceChannelStatus(client, channel.id, date);
       updated += 1;
     } catch (error) {
-      console.warn(`[WARN] No se pudo actualizar el reloj UTC de ${guild.name} (${guild.id}):`, error.message);
+      logger.warn(`No se pudo actualizar el reloj UTC de ${guild.name} (${guild.id}):`, error.message);
     }
   }
 
@@ -132,7 +135,7 @@ const startUtcClockUpdater = async (client) => {
       try {
         await updateUtcClocks(client);
       } catch (error) {
-        console.error('[WARN] No se pudieron actualizar los relojes UTC:', error);
+        logger.warn('No se pudieron actualizar los relojes UTC:', error);
       } finally {
         scheduleNextUpdate();
       }
@@ -143,7 +146,7 @@ const startUtcClockUpdater = async (client) => {
   try {
     await updateUtcClocks(client);
   } catch (error) {
-    console.error('[WARN] No se pudieron actualizar los relojes UTC al iniciar:', error);
+    logger.warn('No se pudieron actualizar los relojes UTC al iniciar:', error);
   }
   scheduleNextUpdate();
   return updateTimer;

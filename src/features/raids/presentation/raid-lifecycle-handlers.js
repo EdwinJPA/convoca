@@ -7,6 +7,9 @@ const { createRaidVoiceChannel, discardRaidVoiceChannel } = require('../applicat
 const { getOrLoadRuntime, finishRaid } = require('../application/raid-lifecycle');
 const { replyGone, replyClosed, ephemeralReply } = require('./raid-replies');
 const { attendancePanelPayload } = require('./raid-attendance-handlers');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('raids');
 
 async function handleFinish(interaction, raidId) {
   const runtime = await getOrLoadRuntime({ raidId, messageId: interaction.message?.id, guild: interaction.guild });
@@ -108,13 +111,13 @@ async function handleStartEvent(interaction, raidId) {
       try {
         cancelReminder(runtime.raidId);
       } catch (error) {
-        console.error('[WARN] handleStartEvent: error cancelando recordatorio:', error?.message);
+        logger.warn('handleStartEvent: error cancelando recordatorio:', error?.message);
       }
       await raidRegistry.renderAndEdit(runtime.raidId);
       return created;
     });
   } catch (error) {
-    console.error(`[ERROR] No se pudo iniciar el canal del raid #${runtime.raidId}:`, error);
+    logger.error(`No se pudo iniciar el canal del raid #${runtime.raidId}:`, error);
     return interaction.editReply({ content: '❌ Discord o la base de datos rechazaron la creación del canal. Inténtalo de nuevo.' });
   }
 
@@ -132,7 +135,7 @@ async function handleStartEvent(interaction, raidId) {
       await sendRaidStartNotice(interaction.channel, runtime.raidId, result.channel.id, result.allowedIds);
     } catch (error) {
       noticeFailed = true;
-      console.error(`[WARN] No se pudo etiquetar a los inscritos del raid #${runtime.raidId}:`, error?.message);
+      logger.warn(`No se pudo etiquetar a los inscritos del raid #${runtime.raidId}:`, error?.message);
     }
   }
   const panel = attendancePanelPayload(runtime);

@@ -1,6 +1,9 @@
 const { withTimeout } = require('../../../shared/async');
 const { buildRolesAutocompleteChoices } = require('../../../shared/discord/role-mentions');
 const { getTemplateNames } = require('../../templates/application/template-service');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('raids');
 
 const SEARCH_TIMEOUT_MS = 2500;
 const MAX_CHOICES = 25;
@@ -38,7 +41,7 @@ const respondOnce = async (interaction, choices) => {
     await interaction.respond(choices);
   } catch (error) {
     if (error.code !== ALREADY_ACKNOWLEDGED) {
-      console.error('[WARN] Error respondiendo autocomplete:', error.code);
+      logger.warn('Error respondiendo autocomplete:', error.code);
     }
   }
 };
@@ -55,7 +58,7 @@ async function autocomplete(interaction) {
   try {
     choices = await findChoices(option, interaction.guild);
   } catch (error) {
-    console.error(`[ERROR] Error en autocomplete de ${option.name}:`, error.message);
+    logger.error(`Error en autocomplete de ${option.name}:`, error.message);
   }
   await respondOnce(interaction, choices);
 }

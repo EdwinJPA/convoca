@@ -42,46 +42,46 @@ const addPager = (components, { action, pendingId, groupKey = null, page, total 
 const FIELD_VALUE_LIMIT = 1024;
 const DESCRIPTION_LIMIT = 4096;
 
-const omittedNote = (omitidas) =>
-  `_…y ${omitidas} más. Se configuran igual desde el selector de abajo._`;
+const omittedNote = (omitted) =>
+  `_…y ${omitted} más. Se configuran igual desde el selector de abajo._`;
 
-const splitIntoBlocks = (lines, limite) => {
-  const bloques = [[]];
-  let largo = 0;
-  for (const linea of lines) {
-    const texto = clamp(linea, limite);
-    const coste = largo === 0 ? texto.length : texto.length + 1;
-    if (largo + coste > limite) {
-      bloques.push([texto]);
-      largo = texto.length;
+const splitIntoBlocks = (lines, maxLength) => {
+  const blocks = [[]];
+  let length = 0;
+  for (const line of lines) {
+    const text = clamp(line, maxLength);
+    const cost = length === 0 ? text.length : text.length + 1;
+    if (length + cost > maxLength) {
+      blocks.push([text]);
+      length = text.length;
     } else {
-      bloques[bloques.length - 1].push(texto);
-      largo += coste;
+      blocks[blocks.length - 1].push(text);
+      length += cost;
     }
   }
-  return bloques;
+  return blocks;
 };
 
-const packLines = (lines, limite) => {
-  const [primero] = splitIntoBlocks(lines, limite);
-  return { texto: primero.join('\n'), omitidas: lines.length - primero.length };
+const packLines = (lines, maxLength) => {
+  const [firstBlock] = splitIntoBlocks(lines, maxLength);
+  return { text: firstBlock.join('\n'), omitted: lines.length - firstBlock.length };
 };
 
-const addLineFields = (embed, name, lines, vacio, maxBloques = 4) => {
+const addLineFields = (embed, name, lines, emptyText, maxBlocks = 4) => {
   if (lines.length === 0) {
-    embed.addFields({ name, value: vacio, inline: false });
+    embed.addFields({ name, value: emptyText, inline: false });
     return;
   }
 
-  const bloques = splitIntoBlocks(lines, FIELD_VALUE_LIMIT);
+  const blocks = splitIntoBlocks(lines, FIELD_VALUE_LIMIT);
 
-  bloques.slice(0, maxBloques).forEach((bloque, i) => {
-    embed.addFields({ name: i === 0 ? name : '​', value: bloque.join('\n'), inline: false });
+  blocks.slice(0, maxBlocks).forEach((block, i) => {
+    embed.addFields({ name: i === 0 ? name : '​', value: block.join('\n'), inline: false });
   });
 
-  const omitidas = bloques.slice(maxBloques).reduce((suma, bloque) => suma + bloque.length, 0);
-  if (omitidas > 0) {
-    embed.addFields({ name: '​', value: omittedNote(omitidas), inline: false });
+  const omitted = blocks.slice(maxBlocks).reduce((total, block) => total + block.length, 0);
+  if (omitted > 0) {
+    embed.addFields({ name: '​', value: omittedNote(omitted), inline: false });
   }
 };
 

@@ -2,6 +2,9 @@ const raidState = require('../domain/raid-state');
 const raidRegistry = require('./raid-registry');
 const { createBuildEmbed } = require('../rendering/raid-embeds');
 const { client } = require('../../../shared/discord/client');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('raids');
 
 function notifyRaidLeader(raid, guild, message) {
   setImmediate(async () => {
@@ -10,7 +13,7 @@ function notifyRaidLeader(raid, guild, message) {
       const leader = await guild.members.fetch(raid.leaderId);
       await leader.send({ content: message });
     } catch (e) {
-      console.log(`[INFO] notifyRaidLeader: no se pudo enviar DM: ${e?.message}`);
+      logger.info(`notifyRaidLeader: no se pudo enviar DM: ${e?.message}`);
     }
   });
 }
@@ -24,7 +27,7 @@ function notifyPromotedUser(promotion, runtime, guild) {
         content: `✅ Se liberó un cupo en el raid **#${runtime.raidId}** y fuiste movido automáticamente desde la lista de espera a **${promotion.weaponLabel}**. ¡Buena suerte!`,
       });
     } catch (e) {
-      console.log(`[INFO] notifyPromotedUser: no se pudo enviar DM a ${promotion.userId}: ${e?.message}`);
+      logger.info(`notifyPromotedUser: no se pudo enviar DM a ${promotion.userId}: ${e?.message}`);
     }
   });
 }
@@ -39,7 +42,7 @@ function sendBuildDm(runtime, slotId, user) {
       const discordUser = await client.users.fetch(user.userId);
       await discordUser.send({ embeds: [buildEmbed] });
     } catch (e) {
-      console.log(`[INFO] sendBuildDm: no se pudo enviar DM: ${e?.message}`);
+      logger.info(`sendBuildDm: no se pudo enviar DM: ${e?.message}`);
     }
   });
 }
@@ -83,4 +86,4 @@ async function afterJoin(runtime, slotId, user, freedSlotIds, guild) {
   sendBuildDm(runtime, slotId, user);
 }
 
-module.exports = { afterJoin, notifyPromotedUser, sendBuildDm, summarizeWeaponLabels };
+module.exports = { afterJoin, notifyPromotedUser, notifyRaidLeader, sendBuildDm, summarizeWeaponLabels };

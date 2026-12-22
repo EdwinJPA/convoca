@@ -5,6 +5,9 @@ const { startDailyRegistrationCheck } = require('../features/registration/applic
 const { syncConfiguredGuildMembers } = require('../features/member-logs/application/member-log-service');
 const { recoverTemporaryVoiceChannels } = require('../features/temporary-voice/application/temporary-voice-service');
 const { startUtcClockUpdater } = require('../features/utc-clock/application/utc-clock-service');
+const { createLogger } = require('../shared/logger');
+
+const logger = createLogger('app');
 
 const RAID_CLEANUP_INTERVAL_MS = 30 * 60 * 1000;
 const REGISTRATION_SWEEP_INTERVAL_MS = 5 * 60 * 1000;
@@ -27,9 +30,9 @@ const STARTUP_TASKS = [
 const runTask = async (name, task, client) => {
   try {
     const result = await task(client);
-    console.log(`[INFO] Tarea completada: ${name}${result === undefined ? '' : ` ${JSON.stringify(result)}`}`);
+    logger.info(`Tarea completada: ${name}${result === undefined ? '' : ` ${JSON.stringify(result)}`}`);
   } catch (error) {
-    console.error(`[ERROR] Falló la tarea "${name}":`, error);
+    logger.error(`Falló la tarea "${name}":`, error);
   }
 };
 
@@ -38,7 +41,7 @@ const runPeriodically = (name, task, client, intervalMs) => {
     try {
       await task(client);
     } catch (error) {
-      console.error(`[ERROR] Falló la tarea periódica "${name}":`, error);
+      logger.error(`Falló la tarea periódica "${name}":`, error);
     }
   }, intervalMs).unref();
 };

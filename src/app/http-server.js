@@ -1,5 +1,8 @@
 const express = require('express');
 const { version } = require('../../package.json');
+const { createLogger } = require('../shared/logger');
+
+const logger = createLogger('app');
 
 const createHttpApp = (client) => {
   const app = express();
@@ -21,7 +24,7 @@ const createHttpApp = (client) => {
 };
 
 const startHttpServer = (client, port) => createHttpApp(client).listen(port, () => {
-  console.log(`[INFO] Servidor HTTP corriendo en puerto ${port}`);
+  logger.info(`Servidor HTTP corriendo en puerto ${port}`);
 });
 
 module.exports = { createHttpApp, startHttpServer };

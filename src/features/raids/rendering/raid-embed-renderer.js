@@ -116,20 +116,20 @@ function embedSize(embed, fields) {
     (json.description || '').length +
     (json.author?.name || '').length +
     (json.footer?.text || '').length +
-    fields.reduce((suma, f) => suma + f.name.length + f.value.length, 0)
+    fields.reduce((total, f) => total + f.name.length + f.value.length, 0)
   );
 }
 
-const avisoGrupos = (ocultos) => ({
+const describeHiddenGroups = (hidden) => ({
   name: '⚠️ Grupos no mostrados',
   value:
-    `No fue posible mostrar **${ocultos}** grupo(s) porque el mensaje alcanzó los límites totales de Discord.`,
+    `No fue posible mostrar **${hidden}** grupo(s) porque el mensaje alcanzó los límites totales de Discord.`,
 });
 
-const avisoAsistencia = (ocultos) => ({
+const describeHiddenAttendance = (hidden) => ({
   name: '⚠️ Asistencia no mostrada al completo',
   value:
-    `No caben **${ocultos}** bloque(s) más porque el mensaje alcanzó los límites totales de Discord. ` +
+    `No caben **${hidden}** bloque(s) más porque el mensaje alcanzó los límites totales de Discord. ` +
     'La asistencia sí quedó registrada; solo falta espacio para listarla entera.',
 });
 
@@ -273,7 +273,7 @@ function renderRaidEmbeds(raid, state) {
     before: buildHeaderFields(raid, state, isClosed),
     block: isClosed ? buildAttendanceFields(state) : buildGroupFields(state),
     after: buildFooterFields(raid, state, isClosed),
-    describeHidden: isClosed ? avisoAsistencia : avisoGrupos,
+    describeHidden: isClosed ? describeHiddenAttendance : describeHiddenGroups,
   });
 }
 

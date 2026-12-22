@@ -1,10 +1,13 @@
 const RaidEvent = require('../infrastructure/raid-event.model');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('raids');
 
 async function getActiveRaids() {
   try {
     return await RaidEvent.find({ status: { $in: ['active', 'started'] } });
   } catch (error) {
-    console.error('[ERROR] Error obteniendo raids activos:', error);
+    logger.error('Error obteniendo raids activos:', error);
     return [];
   }
 }
@@ -14,10 +17,10 @@ async function closeRaidEvent(eventId) {
     return await RaidEvent.findOneAndUpdate(
       { eventId },
       { status: 'closed', updatedAt: new Date() },
-      { new: true }
+      { returnDocument: 'after' }
     );
   } catch (error) {
-    console.error('[ERROR] Error cerrando raid:', error);
+    logger.error('Error cerrando raid:', error);
     throw error;
   }
 }

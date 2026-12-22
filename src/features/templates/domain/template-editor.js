@@ -118,10 +118,10 @@ const removeWeapons = (templateData, groupIndex, weaponIndices) => {
   const group = getWeaponGroupFromSession({ data: templateData }, groupIndex);
   if (!group) return 0;
   const normalized = normalizeGroup(group);
-  const indices = [...new Set((weaponIndices || []).map(Number))]
+  const indexes = [...new Set((weaponIndices || []).map(Number))]
     .filter((index) => Number.isInteger(index) && index >= 0 && index < normalized.data.length)
     .sort((a, b) => b - a);
-  for (const index of indices) normalized.data.splice(index, 1);
+  for (const index of indexes) normalized.data.splice(index, 1);
   if (normalized.data.length > 0) {
     normalized.max_players = Math.min(
       normalized.max_players,
@@ -129,7 +129,7 @@ const removeWeapons = (templateData, groupIndex, weaponIndices) => {
     );
   }
   replaceGroupAt(templateData, groupIndex, normalized);
-  return indices.length;
+  return indexes.length;
 };
 
 const getWeaponGroupFromSession = (session, groupIndex) => {

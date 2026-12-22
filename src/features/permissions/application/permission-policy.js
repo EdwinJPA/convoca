@@ -1,6 +1,9 @@
 const { PermissionFlagsBits } = require('discord.js');
 const { hasConfiguredEconomyRole } = require('../../economy/application/economy-role-service');
 const { checkAuthorizedRole } = require('./role-check');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('permissions');
 
 const RULES = {
   admin: {
@@ -25,7 +28,7 @@ const passesRule = async (interaction, rule) => {
   try {
     return Boolean(await RULES[rule].check(interaction));
   } catch (error) {
-    console.error(`[PERMISSIONS] No se pudo comprobar la regla "${rule}":`, error);
+    logger.error(`No se pudo comprobar la regla "${rule}":`, error);
     return false;
   }
 };

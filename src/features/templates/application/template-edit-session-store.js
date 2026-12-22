@@ -1,4 +1,7 @@
 const { randomBytes } = require('node:crypto');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('templates');
 
 const SESSION_TIMEOUT_MS = 12 * 60 * 60 * 1000;
 const CLEANUP_INTERVAL_MS = 5 * 60 * 1000;
@@ -101,7 +104,7 @@ const getValidSession = (sessionId, userId, guildId, now = Date.now()) => {
 
 const cleanupTimer = setInterval(() => {
   const removed = cleanupExpiredSessions();
-  if (removed > 0) console.log(`[TEMPLATE] ${removed} sesión(es) de edición expiradas eliminadas`);
+  if (removed > 0) logger.info(`${removed} sesión(es) de edición expiradas eliminadas`);
 }, CLEANUP_INTERVAL_MS);
 cleanupTimer.unref?.();
 

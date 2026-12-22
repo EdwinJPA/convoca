@@ -5,6 +5,9 @@ const { draftActions } = require('./raid-config-draft-actions');
 const { parseId } = require('./raid-config-ids');
 const { navigationActions, weaponActions } = require('./raid-config-weapon-actions');
 const { overviewFor } = require('./raid-draft-panels');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('raids');
 
 const ACTIONS = new Map(Object.entries({ ...draftActions, ...navigationActions, ...weaponActions }));
 const EXPIRED_PANEL = {
@@ -32,7 +35,7 @@ const reportFailure = async (interaction, error) => {
     await replyPrivately(interaction, `⚠️ ${error.message}`);
     return;
   }
-  console.error('[ERROR] handleWeaponConfigInteraction:', error);
+  logger.error('handleWeaponConfigInteraction:', error);
   if (interaction.replied || interaction.deferred) return;
   await replyPrivately(interaction, 'No se pudo aplicar el cambio de configuración. Inténtalo de nuevo.');
 };

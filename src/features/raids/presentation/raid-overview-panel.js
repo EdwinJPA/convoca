@@ -61,8 +61,8 @@ const buildGroupList = (template, overrides, title) => {
     .filter((groupKey) => template.weapons[groupKey])
     .map((groupKey) => describeGroup(template, overrides, groupKey));
   if (lines.length === 0) return '_El template no tiene grupos de armas._';
-  const { texto, omitidas } = packLines(lines, DESCRIPTION_LIMIT - INTRO.length - title.length - LIST_MARGIN);
-  return omitidas > 0 ? `${texto}\n${omittedNote(omitidas)}` : texto;
+  const { text, omitted } = packLines(lines, DESCRIPTION_LIMIT - INTRO.length - title.length - LIST_MARGIN);
+  return omitted > 0 ? `${text}\n${omittedNote(omitted)}` : text;
 };
 
 const formatDetails = (details) => details.map(([label, value]) => `**${label}:** ${value}`).join('\n');

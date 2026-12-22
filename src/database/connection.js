@@ -1,20 +1,23 @@
 const mongoose = require('mongoose');
 const { environmentName } = require('../config/environment');
+const { createLogger } = require('../shared/logger');
+
+const logger = createLogger('database');
 
 const connectDB = async () => {
   try {
     const mongoURI = process.env.MONGODB_URI;
 
     if (!mongoURI) {
-      console.error('[ERROR] MONGODB_URI no está definido en las variables de entorno');
-      console.error(`[INFO] Modo actual: ${environmentName()}`);
+      logger.error('MONGODB_URI no está definido en las variables de entorno');
+      logger.info(`Modo actual: ${environmentName()}`);
       process.exit(1);
     }
 
     await mongoose.connect(mongoURI);
-    console.log(`[INFO] Conectado a MongoDB exitosamente (${environmentName()})`);
+    logger.info(`Conectado a MongoDB exitosamente (${environmentName()})`);
   } catch (error) {
-    console.error('[ERROR] Error conectando a MongoDB:', error);
+    logger.error('Error conectando a MongoDB:', error);
     process.exit(1);
   }
 };

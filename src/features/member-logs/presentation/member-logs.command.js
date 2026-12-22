@@ -13,6 +13,9 @@ const {
 } = require('../application/member-log-service');
 const { createErrorEmbed, createSuccessEmbed, createInfoEmbed, safeReply } = require('../../../shared/discord/status-embeds');
 const { UserError, isUserError } = require('../../../shared/user-error');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('member-logs');
 
 const channelOption = (name, description) => (option) => option
   .setName(name)
@@ -86,7 +89,7 @@ const execute = async (interaction) => {
         const synced = await syncGuildMembers(interaction.guild);
         syncResult = `\nNombres actuales sincronizados: **${synced}**.`;
       } catch (error) {
-        console.error('[WARN] La configuración se guardó, pero no se pudieron sincronizar los nombres actuales:', error);
+        logger.warn('La configuración se guardó, pero no se pudieron sincronizar los nombres actuales:', error);
         syncResult = '\n⚠️ La configuración quedó guardada, pero no se pudieron sincronizar todos los nombres actuales. El bot seguirá actualizándolos cuando Discord informe cambios.';
       }
       return safeReply(interaction, {
@@ -118,7 +121,7 @@ const execute = async (interaction) => {
 
     throw new UserError('Opción desconocida.');
   } catch (error) {
-    console.error('[ERROR] Comando registro-miembros:', error);
+    logger.error('Comando registro-miembros:', error);
     return safeReply(interaction, {
       embeds: [createErrorEmbed(
         'No se pudo guardar',

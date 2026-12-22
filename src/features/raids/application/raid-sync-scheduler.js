@@ -1,48 +1,42 @@
+const { createLogger } = require('../../../shared/logger');
 const raidRegistry = require('./raid-registry');
 const { syncRaidThread } = require('./raid-thread');
-const { clearRaidVoiceReference } = require('./raid-voice-reference');
 const { syncRaidVoiceChannel } = require('./raid-voice');
+const { clearRaidVoiceReference } = require('./raid-voice-reference');
 
-function scheduleThreadSync(raidId, interaction) {
+const logger = createLogger('raids');
+
+const findActiveRaid = (raidId, interaction) => {
   const runtime = raidId
     ? raidRegistry.getByRaidId(raidId)
     : raidRegistry.getByMessageId(interaction.message?.id);
+  return runtime?.raid?.status === 'active' ? runtime.raid : null;
+};
 
-  if (!runtime?.raid?.threadId || runtime.raid.status !== 'active') return;
+const runLater = (description, task) => setImmediate(async () => {
+  try {
+    await task();
+  } catch (error) {
+    logger.warn(`${description}:`, error?.message);
+  }
+});
 
-  setImmediate(async () => {
-    try {
-      await syncRaidThread(interaction.guild, runtime.raid);
-    } catch (e) {
-      console.error(`[WARN] scheduleThreadSync: raid #${runtime.raidId}:`, e?.message);
-    }
-  });
-}
+const syncVoice = async (guild, raid) => {
+  const { eventId: raidId, voiceChannelId: channelId } = raid;
+  const { reason } = await syncRaidVoiceChannel(guild, raid);
+  if (reason === 'gone') await clearRaidVoiceReference({ guildId: guild.id, raidId, channelId });
+};
 
-const voiceMembershipActions = new Set(['join', 'joinpick', 'waitpick', 'cannotgo', 'looter']);
+const scheduleThreadSync = (raidId, interaction) => {
+  const raid = findActiveRaid(raidId, interaction);
+  if (!raid?.threadId) return;
+  runLater(`No se pudo sincronizar el hilo del raid #${raid.eventId}`, () => syncRaidThread(interaction.guild, raid));
+};
 
-function scheduleRaidVoiceSync(raidId, interaction, action) {
-  if (!voiceMembershipActions.has(action)) return;
-  const runtime = raidId
-    ? raidRegistry.getByRaidId(raidId)
-    : raidRegistry.getByMessageId(interaction.message?.id);
-  if (!runtime?.raid?.voiceChannelId || runtime.raid.status !== 'active') return;
+const scheduleVoiceSync = (raidId, interaction) => {
+  const raid = findActiveRaid(raidId, interaction);
+  if (!raid?.voiceChannelId) return;
+  runLater(`No se pudo sincronizar la sala del raid #${raid.eventId}`, () => syncVoice(interaction.guild, raid));
+};
 
-  setImmediate(async () => {
-    try {
-      const channelId = runtime.raid.voiceChannelId;
-      const result = await syncRaidVoiceChannel(interaction.guild, runtime.raid);
-      if (result.reason === 'gone') {
-        await clearRaidVoiceReference({
-          guildId: interaction.guild.id,
-          raidId: runtime.raidId,
-          channelId,
-        });
-      }
-    } catch (error) {
-      console.error(`[WARN] scheduleRaidVoiceSync: raid #${runtime.raidId}:`, error?.message);
-    }
-  });
-}
-
-module.exports = { scheduleThreadSync, scheduleRaidVoiceSync };
+module.exports = { scheduleThreadSync, scheduleVoiceSync };

@@ -1,22 +1,14 @@
-const logDiscordError = (context, error) => {
-  const code = error?.code || 'unknown';
-  const message = error?.message || String(error);
-  console.error(`[DISCORD] ${context}: (${code}) ${message}`);
-};
+const { createLogger } = require('./logger');
 
-const logDatabaseError = (context, error) => {
-  const message = error?.message || String(error);
-  console.error(`[DB] ${context}: ${message}`);
-};
+const describe = (error) => error?.message || String(error);
 
-const logInteractionError = (context, error) => {
-  const code = error?.code || 'unknown';
-  const message = error?.message || String(error);
-  console.error(`[INTERACTION] ${context}: (${code}) ${message}`);
+const createErrorLogger = (scope) => {
+  const logger = createLogger(scope);
+  return (context, error) => logger.error(`${context}: (${error?.code || 'unknown'}) ${describe(error)}`);
 };
 
 module.exports = {
-  logDiscordError,
-  logDatabaseError,
-  logInteractionError,
+  logDiscordError: createErrorLogger('discord'),
+  logDatabaseError: createErrorLogger('database'),
+  logInteractionError: createErrorLogger('interaction'),
 };

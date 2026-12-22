@@ -28,7 +28,10 @@ const {
   handleThreadDeleteCancel,
 } = require('./raid-thread-handlers');
 const { ephemeralReply } = require('./raid-replies');
-const { scheduleThreadSync, scheduleRaidVoiceSync } = require('../application/raid-sync-scheduler');
+const { scheduleThreadSync, scheduleVoiceSync } = require('../application/raid-sync-scheduler');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('raids');
 
 function parseCustomId(customId) {
   if (customId.startsWith('raid:')) {
@@ -42,6 +45,8 @@ function parseCustomId(customId) {
   if (customId.startsWith('raid_looter-')) return { action: 'looter', raidId: null, extra: null };
   return null;
 }
+
+const MEMBERSHIP_ACTIONS = new Set(['join', 'joinpick', 'waitpick', 'cannotgo', 'looter']);
 
 const ignore = async () => {};
 
@@ -88,7 +93,7 @@ async function routeRaidInteraction(interaction) {
   try {
     await handle(interaction, raidId, extra);
   } catch (error) {
-    console.error(`[ERROR] routeRaidInteraction (${action}):`, error);
+    logger.error(`routeRaidInteraction (${action}):`, error);
     discardUnsavedState(raidId, interaction.message?.id);
     await ephemeralReply(
       interaction,
@@ -98,7 +103,7 @@ async function routeRaidInteraction(interaction) {
   }
 
   scheduleThreadSync(raidId, interaction);
-  scheduleRaidVoiceSync(raidId, interaction, action);
+  if (MEMBERSHIP_ACTIONS.has(action)) scheduleVoiceSync(raidId, interaction);
   return true;
 }
 

@@ -23,7 +23,7 @@ async function handleNotifyResponse(interaction) {
     const found = await NotifyEvent.findOneAndUpdate(
       { notifyId },
       { $pull: { attending: userId, not_attending: userId } },
-      { new: true },
+      { returnDocument: 'after' },
     );
     if (!found) {
       return interaction.reply({
@@ -34,7 +34,7 @@ async function handleNotifyResponse(interaction) {
     event = await NotifyEvent.findOneAndUpdate(
       { notifyId },
       { $addToSet: { [target]: userId } },
-      { new: true },
+      { returnDocument: 'after' },
     ) || found;
   } catch (e) {
     logDatabaseError(`handleNotifyResponse save #${notifyId}`, e);

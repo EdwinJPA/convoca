@@ -11,6 +11,9 @@ const { openDraft } = require('../application/raid-draft-store');
 const { isHttpUrl, shouldNotifyRolesByDefault } = require('../domain/raid-input');
 const { emptyOverrides } = require('../domain/weapon-overrides');
 const { overviewFor } = require('./raid-draft-panels');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('raids');
 
 const EVERYONE_TITLE = '@everyone No Admitido';
 
@@ -202,7 +205,7 @@ const buildDraft = async (interaction) => {
 
 const buildFailureEmbed = (error) => {
   if (error instanceof CreateRejection) return error.embed;
-  console.error('[ERROR] Error en comando raid create:', error);
+  logger.error('Error en comando raid create:', error);
   return createErrorEmbed('Error del Sistema', 'Hubo un error ejecutando el comando de raid.', buildHint({
     name: 'Solución',
     value: 'Intenta ejecutar el comando de nuevo. Si el problema persiste, contacta al soporte.',

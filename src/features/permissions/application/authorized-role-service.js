@@ -1,11 +1,14 @@
 const AuthorizedRole = require('../infrastructure/authorized-role.model');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('permissions');
 
 const getAuthorizedRoles = async (serverId) => {
   try {
     const roles = await AuthorizedRole.find({ serverId }).sort({ addedAt: -1 });
     return roles;
   } catch (error) {
-    console.error('[ERROR] Error en getAuthorizedRoles:', error);
+    logger.error('Error en getAuthorizedRoles:', error);
     throw error;
   }
 };

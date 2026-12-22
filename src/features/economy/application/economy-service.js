@@ -4,6 +4,9 @@ const mongoose = require('mongoose');
 const EconomyLogChannel = require('../infrastructure/economy-log-channel.model');
 const EconomyContext = require('../infrastructure/economy-context.model');
 const { UserError } = require('../../../shared/user-error');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('economy');
 
 const ensurePositiveAmount = (amount) => {
   if (!Number.isSafeInteger(amount) || amount <= 0) {
@@ -55,7 +58,7 @@ const runInTransaction = async (work) => {
     return result;
   } catch (error) {
     if (!isTransactionUnsupported(error)) throw error;
-    console.warn('[WARN] MongoDB no admite transacciones; se guardará el movimiento sin sesión.');
+    logger.warn('MongoDB no admite transacciones; se guardará el movimiento sin sesión.');
     return await work(null);
   } finally {
     if (session) await session.endSession();
@@ -74,7 +77,7 @@ const setLogChannel = async ({ guildId, channelId, setBy }) => {
   return await EconomyLogChannel.findOneAndUpdate(
     { guildId },
     { channelId, setBy, setAt: new Date() },
-    { upsert: true, new: true },
+    { upsert: true, returnDocument: 'after' },
   );
 };
 

@@ -1,5 +1,8 @@
 const { MessageFlags } = require('discord.js');
 const { getJoinRestrictionReason } = require('../domain/join-policy');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('raids');
 
 async function ephemeralReply(interaction, payload) {
   const data = typeof payload === 'string' ? { content: payload } : payload;
@@ -10,7 +13,7 @@ async function ephemeralReply(interaction, payload) {
     }
     return await interaction.reply(withFlag);
   } catch (e) {
-    console.error('[WARN] raidInteractions.ephemeralReply falló:', e?.message);
+    logger.warn('raidInteractions.ephemeralReply falló:', e?.message);
   }
 }
 

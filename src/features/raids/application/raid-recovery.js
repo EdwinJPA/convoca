@@ -4,6 +4,9 @@ const { migrateFromSnapshot } = require('./raid-state-migration');
 const { deleteRaidVoiceChannelIfEmpty } = require('./raid-voice');
 const { rescheduleRaidReminder } = require('./reminder-manager');
 const { buildRaidMessagePayload } = require('../rendering/raid-message');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('raids');
 
 const EXPIRATION_MS = 2 * 60 * 60 * 1000;
 const UNKNOWN_CHANNEL = 10003;
@@ -41,7 +44,7 @@ const sealRaidMessage = async (raid, client, reason) => {
     await message.edit(payload);
   } catch (error) {
     if (error?.code === UNKNOWN_CHANNEL || error?.code === UNKNOWN_MESSAGE) return;
-    console.error(`[WARN] ${reason}: no se pudieron desactivar los botones del raid #${raid.eventId}:`, error?.message);
+    logger.warn(`${reason}: no se pudieron desactivar los botones del raid #${raid.eventId}:`, error?.message);
   }
 };
 
@@ -51,7 +54,7 @@ const removeEmptyVoiceChannel = async (raid, client, reason) => {
   try {
     await deleteRaidVoiceChannelIfEmpty(guild, raid);
   } catch (error) {
-    console.error(`[WARN] ${reason}: no se pudo limpiar el canal de voz del raid #${raid.eventId}:`, error?.message);
+    logger.warn(`${reason}: no se pudo limpiar el canal de voz del raid #${raid.eventId}:`, error?.message);
   }
 };
 
@@ -73,13 +76,13 @@ const finalizeLegacyStart = async (raid, client) => {
 const migrateLegacyState = async (raid, client) => {
   const result = await migrateFromSnapshot(raid);
   if (!result.ok) {
-    console.error(`[MIGRATE] Raid #${raid.eventId}: no se pudo migrar (${result.reason}). Se cierra.`);
+    logger.error(`Raid #${raid.eventId}: no se pudo migrar (${result.reason}). Se cierra.`);
     await closeRaidAndSeal(raid, client, 'migración fallida');
     return false;
   }
   await raid.save();
   if (result.warnings?.length) {
-    console.log(`[MIGRATE] Raid #${raid.eventId}: ${result.warnings.join(' | ')}`);
+    logger.info(`Raid #${raid.eventId}: ${result.warnings.join(' | ')}`);
   }
   return true;
 };
@@ -122,7 +125,7 @@ const recoverActiveRaids = async (client) => {
     try {
       await recoverRaid(raid, client, summary);
     } catch (error) {
-      console.error(`[WARN] Raid #${raid.eventId}: no se pudo recuperar:`, error?.message);
+      logger.warn(`Raid #${raid.eventId}: no se pudo recuperar:`, error?.message);
     }
   }
   return summary;

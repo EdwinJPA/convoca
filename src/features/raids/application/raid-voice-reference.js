@@ -2,6 +2,9 @@ const RaidEvent = require('../infrastructure/raid-event.model');
 const raidRegistry = require('./raid-registry');
 const { client } = require('../../../shared/discord/client');
 const { buildRaidMessagePayload } = require('../rendering/raid-message');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('raids');
 
 const clearRaidVoiceReference = async ({ guildId, raidId, channelId }) => {
   if (!raidId) return false;
@@ -23,7 +26,7 @@ const clearRaidVoiceReference = async ({ guildId, raidId, channelId }) => {
   const raid = await RaidEvent.findOneAndUpdate(
     { eventId: raidId, guildId, voiceChannelId: channelId },
     { $set: { voiceChannelId: null, updatedAt: new Date() } },
-    { new: true },
+    { returnDocument: 'after' },
   );
   if (!raid) return false;
 
@@ -36,7 +39,7 @@ const clearRaidVoiceReference = async ({ guildId, raidId, channelId }) => {
       }
     } catch (error) {
       if (error?.code !== 10003 && error?.code !== 10008) {
-        console.error(`[WARN] No se pudo quitar del mensaje el canal de voz del raid #${raidId}:`, error?.message);
+        logger.warn(`No se pudo quitar del mensaje el canal de voz del raid #${raidId}:`, error?.message);
       }
     }
   }

@@ -1,5 +1,8 @@
 const Weapon = require('../infrastructure/weapon.model');
-const { loadWeapons, PROD_FILE, DEV_FILE } = require('../infrastructure/weapon-catalog');
+const { loadAllCatalogs, loadWeapons } = require('../infrastructure/weapon-catalog');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('weapons');
 
 const getCurrentCatalog = () => (loadWeapons()?.weapons || {});
 
@@ -24,7 +27,7 @@ const getAllWeapons = async () => {
     const weapons = await Weapon.find({ isActive: true }).sort({ category: 1, name: 1 });
     return weapons;
   } catch (error) {
-    console.error('[ERROR] Error en getAllWeapons:', error);
+    logger.error('Error en getAllWeapons:', error);
     throw error;
   }
 };
@@ -37,7 +40,7 @@ const getWeaponsByCategory = async (category) => {
       .map((weapon) => catalogWeapon(String(category), group, weapon))
       .sort((a, b) => a.name.localeCompare(b.name, 'es'));
   } catch (error) {
-    console.error('[ERROR] Error en getWeaponsByCategory:', error);
+    logger.error('Error en getWeaponsByCategory:', error);
     throw error;
   }
 };
@@ -52,7 +55,7 @@ const getWeaponCategories = async () => {
       }))
       .sort((a, b) => String(a.displayName).localeCompare(String(b.displayName), 'es'));
   } catch (error) {
-    console.error('[ERROR] Error en getWeaponCategories:', error);
+    logger.error('Error en getWeaponCategories:', error);
     throw error;
   }
 };
@@ -61,7 +64,7 @@ const getWeaponByEmojiId = async (emojiId) => {
   try {
     return flattenCurrentCatalog().find((weapon) => weapon.emojiId === String(emojiId)) || null;
   } catch (error) {
-    console.error('[ERROR] Error en getWeaponByEmojiId:', error);
+    logger.error('Error en getWeaponByEmojiId:', error);
     throw error;
   }
 };
@@ -110,36 +113,18 @@ const buildWeaponSeedOps = (catalog) => {
   return { ops, emojiIds };
 };
 
-const loadKnownEmojiIds = () => {
-  const fs = require('fs');
-  const path = require('path');
-  const conocidos = new Set();
-
-  for (const file of [PROD_FILE, DEV_FILE]) {
-    const ruta = path.join(__dirname, '../data', file);
-    try {
-      if (!fs.existsSync(ruta)) continue;
-      for (const id of buildWeaponSeedOps(JSON.parse(fs.readFileSync(ruta, 'utf8'))).emojiIds) {
-        conocidos.add(id);
-      }
-    } catch (e) {
-      console.error(`[WARN] No se pudo leer el catálogo ${file}:`, e?.message);
-    }
-  }
-
-  return conocidos;
-};
+const loadKnownEmojiIds = () => new Set(loadAllCatalogs().flatMap((catalog) => buildWeaponSeedOps(catalog).emojiIds));
 
 const seedWeaponsFromCatalog = async () => {
   const { ops, emojiIds } = buildWeaponSeedOps(loadWeapons());
 
   const res = await Weapon.bulkWrite(ops, { ordered: false });
-  const insertadas = res.upsertedCount || 0;
+  const inserted = res.upsertedCount || 0;
 
-  const conocidos = [...loadKnownEmojiIds()];
-  const [obsoletas, recuperadas] = await Promise.all([
+  const knownIds = [...loadKnownEmojiIds()];
+  const [obsolete, recovered] = await Promise.all([
     Weapon.updateMany(
-      { emojiId: { $nin: conocidos }, isActive: true },
+      { emojiId: { $nin: knownIds }, isActive: true },
       { $set: { isActive: false } },
     ),
     Weapon.updateMany(
@@ -148,21 +133,14 @@ const seedWeaponsFromCatalog = async () => {
     ),
   ]);
 
-  const desactivadas = obsoletas.modifiedCount || 0;
-  const reactivadas = recuperadas.modifiedCount || 0;
-  if (desactivadas > 0) {
-    console.log(`[INFO] ${desactivadas} arma(s) fuera del catálogo desactivadas.`);
-  }
-  if (reactivadas > 0) {
-    console.log(`[INFO] ${reactivadas} arma(s) reactivadas al volver al catálogo.`);
-  }
-
+  const deactivated = obsolete.modifiedCount || 0;
+  const reactivated = recovered.modifiedCount || 0;
   return {
     total: emojiIds.length,
-    insertadas,
-    existentes: emojiIds.length - insertadas,
-    desactivadas,
-    reactivadas,
+    inserted,
+    existing: emojiIds.length - inserted,
+    deactivated,
+    reactivated,
   };
 };
 

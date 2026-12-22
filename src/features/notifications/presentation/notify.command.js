@@ -20,6 +20,9 @@ const {
   enqueueDmBatch,
   formatRetryAfter,
 } = require('../../../shared/discord/notification-limiter');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('notifications');
 
 const NOTIFY_ID_LENGTH = 8;
 const MAX_FIELD_LENGTH = 1020;
@@ -97,7 +100,7 @@ const fetchHumans = async (guild) => {
   try {
     members = await guild.members.fetch();
   } catch (error) {
-    console.error('[WARN] notify: no se pudo obtener la lista completa de miembros:', error);
+    logger.warn('notify: no se pudo obtener la lista completa de miembros:', error);
   }
   return members.filter((member) => !member.user.bot);
 };
@@ -109,7 +112,7 @@ const publish = async (channel, event) => {
       components: [buildNotifyButtons(event.notifyId)],
     });
   } catch (error) {
-    console.error('[ERROR] notify: no se pudo publicar en el canal:', error);
+    logger.error('notify: no se pudo publicar en el canal:', error);
     throw new UserError('❌ No se pudo publicar la notificación en este canal.');
   }
 };
@@ -132,10 +135,10 @@ const sendToMembers = async (interaction, { event, recipients, messageUrl }) => 
   try {
     await enqueueDmBatch(interaction.guild.id, async () => {
       const { sent, failed } = await sendDirectMessages(recipients.values(), { embeds: [embed] });
-      console.log(`[INFO] notify #${event.notifyId}: ${sent} DM enviados, ${failed} fallidos`);
+      logger.info(`notify #${event.notifyId}: ${sent} DM enviados, ${failed} fallidos`);
     });
   } catch (error) {
-    console.error(`[ERROR] notify #${event.notifyId}: no se pudieron enviar los DM:`, error);
+    logger.error(`notify #${event.notifyId}: no se pudieron enviar los DM:`, error);
   }
 };
 

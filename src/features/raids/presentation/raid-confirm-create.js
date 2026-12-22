@@ -16,6 +16,9 @@ const { emptyOverrides, getTotalCapacity } = require('../domain/weapon-overrides
 const { buildRaidMessagePayload } = require('../rendering/raid-message');
 const { acknowledgeConfirmation, formatWarnings, safeInteractionUpdate } = require('./raid-confirm-helpers');
 const { overviewFor } = require('./raid-draft-panels');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('raids');
 
 const CUSTOM_ID_PREFIX = 'raid_confirm_create-';
 
@@ -69,7 +72,7 @@ const saveOrRollback = async (raid, message, thread) => {
     await raidRegistry.saveRaid(raid.eventId);
     return true;
   } catch (error) {
-    console.error(`[ERROR] No se pudo guardar el raid #${raid.eventId}:`, error);
+    logger.error(`No se pudo guardar el raid #${raid.eventId}:`, error);
   }
   raidRegistry.unregister(raid.eventId);
   if (thread) await discardThread(thread, raid);

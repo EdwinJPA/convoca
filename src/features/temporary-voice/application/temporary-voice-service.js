@@ -2,6 +2,9 @@ const { ChannelType, PermissionFlagsBits } = require('discord.js');
 const TemporaryVoiceConfig = require('../infrastructure/temporary-voice-config.model');
 const TemporaryVoiceChannel = require('../infrastructure/temporary-voice-channel.model');
 const { clearRaidVoiceReference } = require('../../raids/application/raid-voice-reference');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('temporary-voice');
 
 const MAX_GENERATORS = 25;
 const creationLocks = new Map();
@@ -51,7 +54,7 @@ const setTemporaryVoiceGenerators = async ({ guild, channelIds, updatedBy }) => 
   const config = await TemporaryVoiceConfig.findOneAndUpdate(
     { guildId: guild.id },
     { guildId: guild.id, generatorChannelIds, updatedBy, updatedAt: new Date() },
-    { upsert: true, new: true, runValidators: true },
+    { upsert: true, returnDocument: 'after', runValidators: true },
   );
   generatorCache.set(guild.id, new Set(generatorChannelIds));
   return config;
@@ -128,7 +131,7 @@ const scheduleEmptyChannelCleanup = (channel, delayMs = 1500) => {
       if (current) await deleteTemporaryChannelIfEmpty(current);
       else await removeTracking(channel.guild.id, channel.id);
     } catch (error) {
-      console.error(`[ERROR] No se pudo eliminar el canal temporal ${channel.id}:`, error);
+      logger.error(`No se pudo eliminar el canal temporal ${channel.id}:`, error);
     }
   }, delayMs);
   timer.unref?.();
@@ -158,7 +161,7 @@ const createTemporaryChannelFor = async (member, generator) => {
           ownerId: member.id,
           createdAt: new Date(),
         },
-        { upsert: true, new: true, runValidators: true },
+        { upsert: true, returnDocument: 'after', runValidators: true },
       );
       await member.voice.setChannel(channel, 'Traslado a su canal de voz temporal');
       return channel;

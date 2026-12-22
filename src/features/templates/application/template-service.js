@@ -1,5 +1,8 @@
 const Template = require('../infrastructure/template.model');
 const Server = require('../../servers/infrastructure/server.model');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('templates');
 
 const TEMPLATE_TITLE_COLLATION = { locale: 'es', strength: 2 };
 
@@ -13,7 +16,7 @@ const getTemplatesByServer = async (serverId) => {
   try {
     return await Template.find({ serverId });
   } catch (error) {
-    console.error('[ERROR] Error en getTemplatesByServer:', error);
+    logger.error('Error en getTemplatesByServer:', error);
     throw error;
   }
 };
@@ -25,7 +28,7 @@ const getTemplateByName = async (templateName, serverId) => {
       serverId
     }).collation(TEMPLATE_TITLE_COLLATION);
   } catch (error) {
-    console.error('[ERROR] Error en getTemplateByName:', error);
+    logger.error('Error en getTemplateByName:', error);
     throw error;
   }
 };
@@ -33,7 +36,7 @@ const getTemplateByName = async (templateName, serverId) => {
 const createTemplate = async (templateData, serverId) => {
   try {
     if (!templateData.title) {
-      console.log('[ERROR] createTemplate - Title es null o undefined:', templateData.title);
+      logger.error('createTemplate - Title es null o undefined:', templateData.title);
       throw new Error('Title es requerido y no puede ser null');
     }
 
@@ -52,7 +55,7 @@ const createTemplate = async (templateData, serverId) => {
 
     return savedTemplate;
   } catch (error) {
-    console.error('[ERROR] Error en createTemplate:', error);
+    logger.error('Error en createTemplate:', error);
     if (error?.code === 11000) throw duplicateTitleError(templateData?.title);
     throw error;
   }
@@ -86,11 +89,11 @@ const updateTemplate = async (templateId, changes, serverId, expectedUpdatedAt =
     const template = await Template.findOneAndUpdate(
       { _id: templateId, serverId, ...versionFilter },
       buildUpdate(changes),
-      { new: true, runValidators: true },
+      { returnDocument: 'after', runValidators: true },
     );
     if (template) return template;
   } catch (error) {
-    console.error('[ERROR] Error en updateTemplate:', error);
+    logger.error('Error en updateTemplate:', error);
     throw error?.code === 11000 ? duplicateTitleError(changes?.title) : error;
   }
   throw new Error(versionFilter.updatedAt
@@ -116,20 +119,20 @@ const deleteTemplate = async (templateId, serverId) => {
 
     return deletedTemplate;
   } catch (error) {
-    console.error('[ERROR] Error en deleteTemplate:', error);
+    logger.error('Error en deleteTemplate:', error);
     throw error;
   }
 };
 
-const escapeRegex = (texto) => String(texto).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escapeRegex = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const getTemplateNames = async (serverId, query = '') => {
   try {
-    const filtro = { serverId };
-    const texto = String(query || '').trim();
-    if (texto) filtro.title = { $regex: escapeRegex(texto), $options: 'i' };
+    const filter = { serverId };
+    const text = String(query || '').trim();
+    if (text) filter.title = { $regex: escapeRegex(text), $options: 'i' };
 
-    const templates = await Template.find(filtro, 'title')
+    const templates = await Template.find(filter, 'title')
       .sort({ title: 1 })
       .limit(25)
       .lean()
@@ -140,7 +143,7 @@ const getTemplateNames = async (serverId, query = '') => {
       value: template.title
     }));
   } catch (error) {
-    console.error('[ERROR] Error en getTemplateNames:', error);
+    logger.error('Error en getTemplateNames:', error);
 
     return [];
   }

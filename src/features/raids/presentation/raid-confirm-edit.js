@@ -15,6 +15,9 @@ const { canManageRaid, hasEnrollment } = require('../domain/raid-state');
 const { getTotalCapacity } = require('../domain/weapon-overrides');
 const { acknowledgeConfirmation, formatWarnings, safeInteractionUpdate } = require('./raid-confirm-helpers');
 const { overviewFor } = require('./raid-draft-panels');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('raids');
 
 const CUSTOM_ID_PREFIX = 'raid_confirm_edit-';
 const CONFLICT = Object.freeze({ inactive: 'inactive', looters: 'looters', weapons: 'weapons' });
@@ -137,7 +140,7 @@ async function handleConfirmRaidEdit(interaction) {
   try {
     result = await saveEdit(raid, draft, roles);
   } catch (error) {
-    console.error(`[ERROR] No se pudo confirmar la edición del raid #${draft.raidId}:`, error);
+    logger.error(`No se pudo confirmar la edición del raid #${draft.raidId}:`, error);
     raidRegistry.unregister(draft.raidId);
     await keepEditing(interaction, draftId, '❌ No se pudo completar la actualización. La sesión sigue abierta para comprobar los datos y reintentar.');
     return;

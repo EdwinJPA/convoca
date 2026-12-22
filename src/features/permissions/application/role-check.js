@@ -1,4 +1,7 @@
 const { getAuthorizedRoles } = require('./authorized-role-service');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('permissions');
 
 const checkAuthorizedRole = async (interaction) => {
   try {
@@ -20,7 +23,7 @@ const checkAuthorizedRole = async (interaction) => {
 
     return hasAuthorizedRole;
   } catch (error) {
-    console.error('[ERROR] Error en checkAuthorizedRole:', error);
+    logger.error('Error en checkAuthorizedRole:', error);
     return false;
   }
 };
@@ -42,7 +45,7 @@ const checkAuthorizedAccess = async (interaction) => {
 
     return false;
   } catch (error) {
-    console.error('[ERROR] Error en checkAuthorizedAccess:', error);
+    logger.error('Error en checkAuthorizedAccess:', error);
     return false;
   }
 };

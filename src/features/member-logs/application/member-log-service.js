@@ -1,6 +1,9 @@
 const { EmbedBuilder, escapeMarkdown } = require('discord.js');
 const MemberLogConfig = require('../infrastructure/member-log-config.model');
 const MemberIdentity = require('../infrastructure/member-identity.model');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('member-logs');
 
 const getMemberLogConfig = (guildId) => MemberLogConfig.findOne({ guildId });
 
@@ -8,7 +11,7 @@ const setMemberLogConfig = ({ guildId, welcomeChannelId, farewellChannelId, upda
   MemberLogConfig.findOneAndUpdate(
     { guildId },
     { guildId, welcomeChannelId, farewellChannelId, updatedBy, updatedAt: new Date() },
-    { upsert: true, new: true, runValidators: true },
+    { upsert: true, returnDocument: 'after', runValidators: true },
   )
 );
 
@@ -37,7 +40,7 @@ const saveMemberIdentity = (member) => {
   return MemberIdentity.findOneAndUpdate(
     { guildId: identity.guildId, userId: identity.userId },
     identity,
-    { upsert: true, new: true, runValidators: true },
+    { upsert: true, returnDocument: 'after', runValidators: true },
   );
 };
 
@@ -68,7 +71,7 @@ const syncConfiguredGuildMembers = async (client) => {
     try {
       synced += await syncGuildMembers(guild);
     } catch (error) {
-      console.error(`[WARN] No se pudieron sincronizar los nombres de ${guild.name}:`, error.message);
+      logger.warn(`No se pudieron sincronizar los nombres de ${guild.name}:`, error.message);
     }
   }
   return synced;
@@ -109,7 +112,7 @@ const sendConfiguredLog = async ({ member, channelId, embed }) => {
   const channel = member.guild.channels.cache.get(channelId)
     || await member.guild.channels.fetch(channelId).catch(() => null);
   if (!channel?.isTextBased?.() || typeof channel.send !== 'function') {
-    console.warn(`[WARN] Canal de registro de miembros no disponible en ${member.guild.name}: ${channelId}`);
+    logger.warn(`Canal de registro de miembros no disponible en ${member.guild.name}: ${channelId}`);
     return false;
   }
   await channel.send({ embeds: [embed], allowedMentions: { parse: [] } });

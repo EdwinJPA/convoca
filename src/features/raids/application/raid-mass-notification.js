@@ -5,6 +5,9 @@ const {
   formatRetryAfter,
 } = require('../../../shared/discord/notification-limiter');
 const { createMassNotificationEmbed } = require('../rendering/raid-embeds');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('raids');
 
 const wantsMassNotification = (draft, roleIds) => Boolean(draft.shouldSendMassDm) && roleIds.length > 0;
 
@@ -27,10 +30,10 @@ const notifyRoleMembers = async ({ guild, raid, roleIds, author }) => {
         `https://discord.com/channels/${guild.id}/${raid.channelId}/${raid.messageId}`,
       );
       const { sent, failed } = await sendDirectMessages(recipients.values(), notification);
-      console.log(`[INFO] Aviso del raid #${raid.eventId}: ${sent} DM enviados, ${failed} fallidos`);
+      logger.info(`Aviso del raid #${raid.eventId}: ${sent} DM enviados, ${failed} fallidos`);
     });
   } catch (error) {
-    console.error(`[ERROR] No se pudo avisar a los roles del raid #${raid.eventId}:`, error);
+    logger.error(`No se pudo avisar a los roles del raid #${raid.eventId}:`, error);
   }
 };
 

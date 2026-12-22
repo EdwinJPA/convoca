@@ -1,6 +1,9 @@
 const { logDiscordError } = require('../../../shared/logging');
 const raidRegistry = require('./raid-registry');
 const { createRaidThread, describeThreadFailure, syncRaidThread } = require('./raid-thread');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('raids');
 
 const SYNC_WARNING = 'el hilo se creó, pero su acceso no pudo sincronizarse por completo';
 const LINK_WARNING = 'el hilo se creó, pero el mensaje todavía no pudo mostrar el enlace';
@@ -12,7 +15,7 @@ const syncAccess = async (guild, raid) => {
     const { ok } = await syncRaidThread(guild, raid);
     return ok ? [] : [SYNC_WARNING];
   } catch (error) {
-    console.error(`[ERROR] No se pudo sincronizar el hilo del raid #${raid.eventId}:`, error);
+    logger.error(`No se pudo sincronizar el hilo del raid #${raid.eventId}:`, error);
     return [SYNC_WARNING];
   }
 };
@@ -22,7 +25,7 @@ const showThreadLink = async (raid) => {
     const rendered = await raidRegistry.renderAndEdit(raid.eventId);
     return rendered ? [] : [LINK_WARNING];
   } catch (error) {
-    console.error(`[ERROR] No se pudo mostrar el hilo del raid #${raid.eventId}:`, error);
+    logger.error(`No se pudo mostrar el hilo del raid #${raid.eventId}:`, error);
     return [LINK_WARNING];
   }
 };
@@ -51,7 +54,7 @@ const linkNewThread = async (guild, raid) => {
   try {
     await raidRegistry.saveRaid(raid.eventId);
   } catch (error) {
-    console.error(`[ERROR] No se pudo guardar el hilo del raid #${raid.eventId}:`, error);
+    logger.error(`No se pudo guardar el hilo del raid #${raid.eventId}:`, error);
     Object.assign(raid, { threadId: null, threadEnabled: false });
     await discardThread(result.thread, raid);
     return [SAVE_WARNING];
@@ -66,7 +69,7 @@ const ensureThread = async (guild, raid) => {
       async () => (raid.threadId ? [] : linkNewThread(guild, raid)),
     );
   } catch (error) {
-    console.error(`[ERROR] Fallo inesperado creando el hilo del raid #${raid.eventId}:`, error);
+    logger.error(`Fallo inesperado creando el hilo del raid #${raid.eventId}:`, error);
     return [UNEXPECTED_WARNING];
   }
 };

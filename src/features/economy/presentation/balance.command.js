@@ -5,6 +5,9 @@ const economy = require('../application/economy-service');
 const contexts = require('../application/economy-context-service');
 const { hasConfiguredEconomyRole } = require('../application/economy-role-service');
 const { UserError, isUserError } = require('../../../shared/user-error');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('economy');
 
 const contextOption = (option) => option.setName('contexto')
   .setDescription('Categoría a la que pertenece la deuda')
@@ -87,7 +90,7 @@ const publishAudit = async (channel, embed) => {
     await channel.send({ embeds: [embed.setTimestamp()], allowedMentions: { parse: [] } });
     return true;
   } catch (error) {
-    console.error('[ERROR] No se pudo publicar en la auditoría de balance:', error);
+    logger.error('No se pudo publicar en la auditoría de balance:', error);
     return false;
   }
 };
@@ -303,7 +306,7 @@ const execute = async (interaction) => {
     return await runAction(interaction);
   } catch (error) {
     if (isUserError(error)) return reply(interaction, `❌ ${error.message}`);
-    console.error('[ERROR] Comando balance:', error);
+    logger.error('Comando balance:', error);
     return reply(interaction, '❌ No se pudo completar la operación de balance.');
   }
 };
@@ -317,7 +320,7 @@ const autocomplete = async (interaction) => {
     const available = await contexts.searchContexts(interaction.guildId, interaction.options.getFocused());
     return interaction.respond(available.map((context) => ({ name: context.name, value: context.slug })));
   } catch (error) {
-    console.error('[ERROR] Autocompletado balance:', error);
+    logger.error('Autocompletado balance:', error);
     return interaction.respond([]);
   }
 };
