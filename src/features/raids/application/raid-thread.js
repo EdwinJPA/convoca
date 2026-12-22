@@ -188,7 +188,6 @@ function describeThreadFailure(result) {
 }
 
 module.exports = {
-  AUTO_ARCHIVE_MINUTES,
   THREAD_NAME_MAX,
   collectAllowedMemberIds,
   buildThreadName,

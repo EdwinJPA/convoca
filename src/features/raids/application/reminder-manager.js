@@ -169,9 +169,8 @@ const clearAllReminders = () => {
 
 module.exports = {
   createReminder,
-  addInterestedUser,
   cancelReminder,
   rescheduleRaidReminder,
   getActiveReminders,
-  clearAllReminders
+  clearAllReminders,
 };

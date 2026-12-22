@@ -56,16 +56,4 @@ const chestEmojis = {
   'Verde': '🟢',
 };
 
-const chestPriority = {
-  'Doble dorado': 4,
-  'Morado': 3,
-  'Azul': 2,
-  'Verde': 1,
-};
-
-module.exports = {
-  bosses,
-  colorMap,
-  chestEmojis,
-  chestPriority
-};
+module.exports = { bosses, colorMap, chestEmojis };

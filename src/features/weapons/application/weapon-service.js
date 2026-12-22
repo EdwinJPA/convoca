@@ -66,70 +66,6 @@ const getWeaponByEmojiId = async (emojiId) => {
   }
 };
 
-const getWeaponsByEmojiIds = async (emojiIds) => {
-  try {
-    const requested = new Set((emojiIds || []).map(String));
-    return flattenCurrentCatalog().filter((weapon) => requested.has(weapon.emojiId));
-  } catch (error) {
-    console.error('[ERROR] Error en getWeaponsByEmojiIds:', error);
-    throw error;
-  }
-};
-
-const createWeapon = async (weaponData) => {
-  try {
-    const weapon = new Weapon(weaponData);
-    const savedWeapon = await weapon.save();
-    return savedWeapon;
-  } catch (error) {
-    console.error('[ERROR] Error en createWeapon:', error);
-    throw error;
-  }
-};
-
-const updateWeapon = async (emojiId, updateData) => {
-  try {
-    const weapon = await Weapon.findOneAndUpdate(
-      { emojiId },
-      { ...updateData, updatedAt: Date.now() },
-      { new: true }
-    );
-    return weapon;
-  } catch (error) {
-    console.error('[ERROR] Error en updateWeapon:', error);
-    throw error;
-  }
-};
-
-const deleteWeapon = async (emojiId) => {
-  try {
-    const weapon = await Weapon.findOneAndUpdate(
-      { emojiId },
-      { isActive: false, updatedAt: Date.now() },
-      { new: true }
-    );
-    return weapon;
-  } catch (error) {
-    console.error('[ERROR] Error en deleteWeapon:', error);
-    throw error;
-  }
-};
-
-const escapeRegex = (texto) => String(texto).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-const searchWeapons = async (searchTerm) => {
-  try {
-    const weapons = await Weapon.find({
-      name: { $regex: escapeRegex(searchTerm), $options: 'i' },
-      isActive: true
-    }).sort({ category: 1, name: 1 });
-    return weapons;
-  } catch (error) {
-    console.error('[ERROR] Error en searchWeapons:', error);
-    throw error;
-  }
-};
-
 const buildWeaponSeedOps = (catalogo) => {
   const grupos = (catalogo && catalogo.weapons) || {};
   const ops = [];
@@ -241,11 +177,6 @@ module.exports = {
   getWeaponsByCategory,
   getWeaponCategories,
   getWeaponByEmojiId,
-  getWeaponsByEmojiIds,
-  createWeapon,
-  updateWeapon,
-  deleteWeapon,
-  searchWeapons,
   buildWeaponSeedOps,
   loadKnownEmojiIds,
   seedWeaponsFromCatalog,

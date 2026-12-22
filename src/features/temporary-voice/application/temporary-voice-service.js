@@ -222,17 +222,13 @@ const recoverTemporaryVoiceChannels = async (client) => {
 };
 
 module.exports = {
-  cancelScheduledCleanup,
   clearTemporaryVoiceGenerators,
   createTemporaryChannelFor,
   deleteTemporaryChannelIfEmpty,
-  getConfiguredGeneratorIds,
   getTemporaryVoiceStatus,
   handleChannelDelete,
   handleVoiceStateUpdate,
   recoverTemporaryVoiceChannels,
-  scheduleEmptyChannelCleanup,
   setTemporaryVoiceGenerators,
-  temporaryChannelName,
   validateGeneratorChannels,
 };

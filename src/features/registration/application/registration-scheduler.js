@@ -40,9 +40,4 @@ const stopDailyRegistrationCheck = () => {
   dailyJob = null;
 };
 
-module.exports = {
-  DAILY_CHECK_TIMEZONE,
-  runDailyRegistrationCheck,
-  startDailyRegistrationCheck,
-  stopDailyRegistrationCheck,
-};
+module.exports = { startDailyRegistrationCheck, stopDailyRegistrationCheck };

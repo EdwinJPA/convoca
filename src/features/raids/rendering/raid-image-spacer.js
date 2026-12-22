@@ -64,9 +64,4 @@ const createRaidImageSpacer = ({ eventId, imageUrl, embedCount }) => {
   };
 };
 
-module.exports = {
-  DEFAULT_IMAGE_WIDTH,
-  transparentPng,
-  widthFromImageUrl,
-  createRaidImageSpacer,
-};
+module.exports = { DEFAULT_IMAGE_WIDTH, createRaidImageSpacer };

@@ -107,15 +107,6 @@ async function flushAll() {
   }
 }
 
-function persistRaid(raidId) {
-  if (!byRaidId.has(raidId)) return;
-  setImmediate(() => {
-    saveRaid(raidId).catch((e) => {
-      console.error(`[WARN] raidRegistry.persistRaid: error guardando raid #${raidId}:`, e);
-    });
-  });
-}
-
 module.exports = {
   register,
   unregister,
@@ -125,6 +116,5 @@ module.exports = {
   withRaidLock,
   renderAndEdit,
   saveRaid,
-  persistRaid,
   flushAll,
 };

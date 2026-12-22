@@ -21,4 +21,4 @@ const parseId = (customId) => {
   };
 };
 
-module.exports = { PREFIX, buildId, parseId };
+module.exports = { buildId, parseId };

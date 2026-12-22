@@ -128,4 +128,4 @@ const execute = async (interaction) => {
   }
 };
 
-module.exports = { data, execute, isAdministrator, validateChannel };
+module.exports = { data, execute };

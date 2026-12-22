@@ -1,5 +1,3 @@
-#!/usr/bin/env node
-
 const assert = require('node:assert/strict');
 const raidState = require('../../src/features/raids/domain/raid-state');
 const raidRegistry = require('../../src/features/raids/application/raid-registry');

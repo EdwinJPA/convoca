@@ -30,15 +30,6 @@ const getTemplateByName = async (templateName, serverId) => {
   }
 };
 
-const getTemplateById = async (templateId, serverId) => {
-  try {
-    return await Template.findOne({ _id: templateId, serverId });
-  } catch (error) {
-    console.error('[ERROR] Error en getTemplateById:', error.message);
-    return null;
-  }
-};
-
 const createTemplate = async (templateData, serverId) => {
   try {
     if (!templateData.title) {
@@ -178,12 +169,10 @@ const getTemplateNames = async (serverId, query = '') => {
 };
 
 module.exports = {
-  TEMPLATE_TITLE_COLLATION,
   getTemplatesByServer,
   getTemplateByName,
-  getTemplateById,
   createTemplate,
   updateTemplate,
   deleteTemplate,
-  getTemplateNames
+  getTemplateNames,
 };

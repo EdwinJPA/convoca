@@ -40,11 +40,4 @@ function resetForTests() {
   guildQueues.clear();
 }
 
-module.exports = {
-  consumeNotificationPermit,
-  enqueueDmBatch,
-  formatRetryAfter,
-  resetForTests,
-  USER_COOLDOWN_MS,
-  GUILD_COOLDOWN_MS,
-};
+module.exports = { consumeNotificationPermit, enqueueDmBatch, formatRetryAfter, resetForTests };

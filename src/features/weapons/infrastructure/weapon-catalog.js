@@ -24,4 +24,4 @@ const getWeaponsPath = () => {
 
 const loadWeapons = () => JSON.parse(fs.readFileSync(getWeaponsPath(), 'utf8'));
 
-module.exports = { getWeaponsPath, loadWeapons, isProd, PROD_FILE, DEV_FILE };
+module.exports = { getWeaponsPath, loadWeapons, PROD_FILE, DEV_FILE };

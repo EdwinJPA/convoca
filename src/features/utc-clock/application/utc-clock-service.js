@@ -157,12 +157,8 @@ const stopUtcClockUpdater = () => {
 
 module.exports = {
   UTC_CHANNEL_NAME,
-  UPDATE_INTERVAL_MS,
-  clearUtcClockConfig,
   clearUtcClockConfigByChannel,
   formatUtcTime,
-  getUtcClockConfig,
-  setVoiceChannelStatus,
   setupUtcClock,
   startUtcClockUpdater,
   stopUtcClockUpdater,

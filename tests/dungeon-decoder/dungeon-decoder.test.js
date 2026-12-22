@@ -1,5 +1,3 @@
-#!/usr/bin/env node
-
 const assert = require('node:assert');
 
 const DungeonDecoder = require('../../src/features/dungeon-decoder/domain/dungeon-decoder');

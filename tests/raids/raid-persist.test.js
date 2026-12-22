@@ -48,13 +48,6 @@ function registerFake(raidId, doc) {
   return doc;
 }
 
-const drain = async (rondas = 6) => {
-  for (let i = 0; i < rondas; i++) {
-    await new Promise((r) => setImmediate(r));
-    await new Promise((r) => setTimeout(r, 10));
-  }
-};
-
 (async () => {
   console.log('\n— Guardado serializado —');
 
@@ -132,26 +125,6 @@ const drain = async (rondas = 6) => {
     assert.strictEqual(doc.closedBy, null);
     assert.strictEqual(doc.closedAt, null);
     raidRegistry.unregister('CLOSEFAIL');
-  });
-
-  console.log('\n— persistRaid (no bloqueante) —');
-
-  await test('persistRaid acaba guardando sin solaparse', async () => {
-    const doc = registerFake('P5', fakeDoc());
-    doc.value = 1;
-    raidRegistry.persistRaid('P5');
-    doc.value = 2;
-    raidRegistry.persistRaid('P5');
-    doc.value = 3;
-    raidRegistry.persistRaid('P5');
-    await drain();
-    assert.strictEqual(doc.saved[doc.saved.length - 1], 3, `guardados: ${doc.saved}`);
-    raidRegistry.unregister('P5');
-  });
-
-  await test('persistRaid no lanza si el raid ya no está registrado', async () => {
-    raidRegistry.persistRaid('TAMPOCO-EXISTE');
-    await drain(2);
   });
 
   await test('un guardado en vuelo termina aunque se desregistre el raid', async () => {

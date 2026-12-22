@@ -30,12 +30,6 @@ const run = async () => {
   const sword = categories.find((category) => category.key === 'sword');
   assert.equal(sword.defaultEmoji, String(dev.weapons.sword.defaultEmoji));
 
-  const selected = await weaponService.getWeaponsByEmojiIds([
-    devWeapons[0].emojiId,
-    prodWeapons[0].emojiId,
-  ]);
-  assert.deepEqual(selected.map((weapon) => weapon.emojiId), [devWeapons[0].emojiId]);
-
   const sessionId = sessions.createDraftSession({
     userId: 'user-1',
     guildId: 'guild-1',

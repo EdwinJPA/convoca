@@ -71,11 +71,4 @@ function applyEmoji(builder, value) {
   return builder;
 }
 
-module.exports = {
-  CUSTOM_EMOJI_NAME,
-  isCustomEmojiId,
-  parseCustomEmoji,
-  formatEmoji,
-  toComponentEmoji,
-  applyEmoji,
-};
+module.exports = { isCustomEmojiId, parseCustomEmoji, formatEmoji, toComponentEmoji, applyEmoji };

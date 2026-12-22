@@ -36,21 +36,6 @@ const objectSession = {
   },
 };
 assert.equal(editor.getWeaponGroupFromSession(objectSession, 0).displayName, 'Tanques');
-assert.equal(editor.getWeaponFromGroup(objectSession.data.weapons.tanks, 0).name, 'Maza');
-const originalWeapon = objectSession.data.weapons.tanks.data[0];
-assert.equal(editor.updateWeaponInGroup(objectSession.data.weapons.tanks, 0, { units: 3 }), true);
-assert.equal(objectSession.data.weapons.tanks.data[0].units, 3);
-assert.notEqual(objectSession.data.weapons.tanks.data[0], originalWeapon, 'la actualización conserva la semántica legacy');
-
-const categorizedGroup = {
-  categories: [
-    { weapons: [{ name: 'Arco' }] },
-    { weapons: [{ name: 'Báculo' }] },
-  ],
-};
-assert.equal(editor.getWeaponFromGroup(categorizedGroup, 1).name, 'Báculo');
-assert.equal(editor.updateWeaponInGroup(categorizedGroup, 1, { units: 4 }), true);
-assert.equal(categorizedGroup.categories[1].weapons[0].units, 4);
 
 const cleaned = editor.cleanForMongoDB({
   _id: 'mongo-id',

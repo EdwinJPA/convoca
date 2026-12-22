@@ -71,10 +71,4 @@ const wrapInteractionMethods = (interaction) => {
   return interaction;
 };
 
-module.exports = {
-  isInteractionAcknowledged,
-  normalizeEphemeralOptions,
-  normalizeEditOptions,
-  safeDeferUpdate,
-  wrapInteractionMethods,
-};
+module.exports = { safeDeferUpdate, wrapInteractionMethods };

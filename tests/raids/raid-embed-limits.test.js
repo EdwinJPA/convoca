@@ -1,5 +1,3 @@
-#!/usr/bin/env node
-
 const assert = require('node:assert');
 
 const { buildInitialState, joinSlot } = require('../../src/features/raids/domain/raid-state');

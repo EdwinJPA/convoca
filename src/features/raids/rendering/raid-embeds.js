@@ -180,6 +180,5 @@ module.exports = {
   createBuildEmbed,
   createReminderEmbed,
   createMassNotificationEmbed,
-  createGoToEventButton,
   createReminderComponents,
 };

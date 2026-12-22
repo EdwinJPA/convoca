@@ -266,4 +266,4 @@ const autocomplete = async (interaction) => {
   }
 };
 
-module.exports = { data, execute, autocomplete, auditMovement };
+module.exports = { data, execute, autocomplete };

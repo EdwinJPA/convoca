@@ -1,5 +1,3 @@
-#!/usr/bin/env node
-
 const assert = require('node:assert');
 
 const cfg = require('../../src/features/raids/domain/weapon-overrides');
@@ -285,8 +283,6 @@ const run = async (customId, options) => {
     const overrides = newSession();
     await run(`raidcfg-wtoggle-${PENDING_ID}-group_1-1`);
     assert.strictEqual(cfg.isWeaponDisabled(overrides, 'group_1', 1), true);
-    assert.strictEqual(cfg.getWeaponLimit(template, overrides, 'group_1', 1), 0);
-    assert.strictEqual(cfg.getWeaponLimit(template, overrides, 'group_1', 0), 6);
   });
 
   await test('Deshabilitar una de las tres falces deja cupo 2', async () => {
@@ -321,7 +317,6 @@ const run = async (customId, options) => {
     await run(`raidcfg-mgmax-${PENDING_ID}-group_1`, { modalValue: '3' });
     assert.strictEqual(cfg.getGroupMaxPlayers(template, overrides, 'group_1'), 3);
     assert.strictEqual(cfg.getGroupCapacity(template, overrides, 'group_1'), 3);
-    assert.strictEqual(cfg.getWeaponLimit(template, overrides, 'group_1', 0), 3);
   });
 
   await test('Un cupo de grupo vacío vuelve al valor del template', async () => {
@@ -344,14 +339,12 @@ const run = async (customId, options) => {
     await run(`raidcfg-mwunits-${PENDING_ID}-group_2-1`, { modalValue: '4' });
     assert.strictEqual(cfg.getWeaponUnits(template, overrides, 'group_2', 1), 4);
     assert.strictEqual(cfg.getGroupCapacity(template, overrides, 'group_2'), 3);
-    assert.strictEqual(cfg.getWeaponLimit(template, overrides, 'group_2', 1), 3);
   });
 
   await test('Poner 0 en el cupo de un arma la deshabilita', async () => {
     const overrides = newSession();
     await run(`raidcfg-mwunits-${PENDING_ID}-group_1-1`, { modalValue: '0' });
     assert.strictEqual(cfg.isWeaponDisabled(overrides, 'group_1', 1), true);
-    assert.strictEqual(cfg.getWeaponLimit(template, overrides, 'group_1', 1), 0);
   });
 
   await test('Un cupo de arma inválido se rechaza', async () => {

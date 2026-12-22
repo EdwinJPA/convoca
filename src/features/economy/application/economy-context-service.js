@@ -49,4 +49,4 @@ const requireContext = async (guildId, slug) => {
   return context;
 };
 
-module.exports = { createContext, listContexts, searchContexts, requireContext, slugify };
+module.exports = { createContext, listContexts, searchContexts, requireContext };

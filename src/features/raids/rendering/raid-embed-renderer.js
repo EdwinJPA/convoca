@@ -10,7 +10,6 @@ const {
 
 const WAITLIST_FIELD_NAME = '🕒 Lista de espera';
 const CANNOTGO_FIELD_NAME = '🚫 No puedo ir';
-const ATTENDANCE_CAPACITY = Number.POSITIVE_INFINITY;
 
 function safeFieldValue(value) {
   const MAX = 1024;
@@ -310,4 +309,4 @@ function renderRaidEmbed(raid, state) {
   return renderRaidEmbeds(raid, state)[0];
 }
 
-module.exports = { safeFieldValue, renderRaidEmbed, renderRaidEmbeds, ATTENDANCE_CAPACITY };
+module.exports = { renderRaidEmbed, renderRaidEmbeds };

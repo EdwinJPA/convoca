@@ -19,4 +19,4 @@ const buildSupportFields = () => {
   return ownerId ? [{ name: '👤 Soporte', value: `<@${ownerId}>`, inline: true }] : [];
 };
 
-module.exports = { BRAND, getBrandIcon, brandAuthor, brandFooter, buildSupportFields };
+module.exports = { BRAND, brandAuthor, brandFooter, buildSupportFields };

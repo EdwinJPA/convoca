@@ -259,6 +259,4 @@ const handleInteraction = async (interaction) => {
 module.exports = {
   executeEdit,
   handleInteraction,
-  showOverview: screens.showOverview,
-  showWeapons: screens.showWeapons,
 };

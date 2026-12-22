@@ -212,8 +212,6 @@ const resetBalance = async ({ guildId, contextId, userId, executorId }) => {
   });
 };
 
-const getDebtors = getLeaderboard;
-
 const getTransactions = (guildId, contextId, userId, limit = 10) => {
   ensureBalanceScope(guildId, contextId);
   ensureUserId(userId);
@@ -242,7 +240,6 @@ module.exports = {
   getLeaderboard,
   getTotalsByContext,
   getPendingBalances,
-  getDebtors,
   getTransactions,
   addMoney,
   removeMoney,

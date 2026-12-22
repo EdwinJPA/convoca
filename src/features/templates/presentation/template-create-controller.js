@@ -58,4 +58,4 @@ const handleInteraction = async (interaction) => {
   return true;
 };
 
-module.exports = { executeCreate, handleInteraction, showCreateModal };
+module.exports = { executeCreate, handleInteraction };

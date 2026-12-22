@@ -158,4 +158,4 @@ const closeExpiredRaids = async (client) => {
   return closed;
 };
 
-module.exports = { isExpired, recoverActiveRaids, closeExpiredRaids };
+module.exports = { recoverActiveRaids, closeExpiredRaids };

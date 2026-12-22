@@ -118,8 +118,6 @@ const findByName = ({ guildId, templateName }) => getTemplateByName(templateName
 const deleteTemplate = ({ guildId, templateId }) => deleteTemplateById(templateId, guildId);
 
 module.exports = {
-  allowedAttachmentHosts,
-  allowedAttachmentPathPrefixes,
   autocomplete,
   clone,
   deleteTemplate,

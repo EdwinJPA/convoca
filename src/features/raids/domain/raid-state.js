@@ -194,22 +194,12 @@ function joinSlot(state, slotId, user) {
   return { ok: true, freedSlotIds };
 }
 
-function leaveAll(state, userId) {
-  return clearMembership(state, userId);
-}
-
 function setCannotGo(state, user) {
   const already = state.cannotGo.some((c) => c.userId === user.userId);
   if (already) return { ok: false, reason: 'already' };
   const { freedSlotIds } = clearMembership(state, user.userId);
   state.cannotGo.push({ userId: user.userId, username: user.username, at: new Date() });
   return { ok: true, freedSlotIds };
-}
-
-function removeCannotGo(state, userId) {
-  const before = state.cannotGo.length;
-  state.cannotGo = state.cannotGo.filter((c) => c.userId !== userId);
-  return { ok: state.cannotGo.length !== before };
 }
 
 function toggleCannotGo(state, user) {
@@ -231,12 +221,6 @@ function addToWaitlist(state, user, slotIds = []) {
     createdAt: new Date(),
   });
   return { ok: true, freedSlotIds };
-}
-
-function removeFromWaitlist(state, userId) {
-  const before = state.waitlist.length;
-  state.waitlist = state.waitlist.filter((w) => w.userId !== userId);
-  return { ok: state.waitlist.length !== before };
 }
 
 function isRaidFull(state) {
@@ -422,17 +406,13 @@ module.exports = {
   slotOccupancy,
   groupOccupancy,
   availableSlots,
-  waitlistWeaponKey,
   waitlistWeaponChoices,
   expandWaitlistSlotIds,
   waitlistPreferenceLabels,
   joinSlot,
-  leaveAll,
   setCannotGo,
-  removeCannotGo,
   toggleCannotGo,
   addToWaitlist,
-  removeFromWaitlist,
   isRaidFull,
   joinLooter,
   leaveLooter,

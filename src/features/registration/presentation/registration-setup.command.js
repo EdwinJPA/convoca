@@ -345,4 +345,4 @@ const handleInteraction = async (interaction) => {
   }
 };
 
-module.exports = { data, execute, handleInteraction, render, embedsFor, parseId };
+module.exports = { data, execute, handleInteraction, render, parseId };

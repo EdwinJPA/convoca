@@ -206,32 +206,12 @@ const findGuildByName = async (region, guildName) => {
   };
 };
 
-const getAlliance = async (region, allianceId) => requestJson(region, `/alliances/${encodeURIComponent(allianceId)}`);
-
-const findAllianceFromPlayer = async (region, playerName) => {
-  const player = await findPlayerByName(region, playerName);
-  if (!player.allianceId) {
-    throw new AlbionApiError(`**${player.name}** no pertenece a ninguna alianza.`, 'alliance_not_found');
-  }
-  const raw = await getAlliance(region, player.allianceId).catch(() => ({}));
-  return {
-    id: player.allianceId,
-    name: String(value(raw, 'AllianceName', 'Name', 'name') || player.allianceName || player.allianceId),
-    tag: String(value(raw, 'AllianceTag', 'Tag', 'tag') || player.allianceTag || ''),
-    referencePlayer: player,
-  };
-};
-
 module.exports = {
   AlbionApiError,
   REGION_BASE_URLS,
-  findAllianceFromPlayer,
   findGuildByName,
   findPlayerByName,
-  getAlliance,
   getGuild,
   getPlayer,
-  normalizePlayer,
-  normalizeRegion,
   requestJson,
 };

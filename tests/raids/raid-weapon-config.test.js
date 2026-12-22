@@ -1,5 +1,3 @@
-#!/usr/bin/env node
-
 const assert = require('node:assert');
 
 const cfg = require('../../src/features/raids/domain/weapon-overrides');
@@ -97,7 +95,6 @@ test('Deshabilitar "Bastón ártico" deja DPS con cupo 6 y un solo slot', () => 
   const state = build(overrides);
   assert.strictEqual(groupOf(state, 'group_1').maxPlayers, 6);
   assert.deepStrictEqual(slotsOf(state, 'group_1').map((s) => s.slotId), ['group_1~0']);
-  assert.strictEqual(cfg.getWeaponLimit(template, overrides, 'group_1', 1), 0);
 });
 
 console.log('\n── Escenario: armas repetidas (Falce ×3)');

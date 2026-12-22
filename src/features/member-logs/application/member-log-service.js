@@ -151,14 +151,11 @@ const handleMemberLeave = async (member, botUser = member.client?.user) => {
 };
 
 module.exports = {
-  buildMemberEmbed,
   clearMemberLogConfig,
   getMemberLogConfig,
   handleMemberJoin,
   handleMemberLeave,
   handleMemberUpdate,
-  identityFromMember,
-  saveMemberIdentity,
   setMemberLogConfig,
   syncConfiguredGuildMembers,
   syncGuildMembers,

@@ -131,46 +131,6 @@ const getGroupCapacity = (template, overrides, groupKey) => {
   return maxPlayers === null ? enabledSum : Math.min(maxPlayers, enabledSum);
 };
 
-const isGroupVisible = (template, overrides, groupKey) =>
-  getGroupCapacity(template, overrides, groupKey) > 0;
-
-const getWeaponLimit = (template, overrides, groupKey, index) => {
-  if (isWeaponDisabled(overrides, groupKey, index)) return 0;
-  return Math.min(
-    getWeaponUnits(template, overrides, groupKey, index),
-    getGroupCapacity(template, overrides, groupKey)
-  );
-};
-
-const describeOverrides = (template, overrides) => {
-  const lines = [];
-  for (const [groupKey, group] of Object.entries(overrides?.groups || {})) {
-    const templateGroup = template?.weapons?.[groupKey];
-    if (!templateGroup) continue;
-    const groupName = templateGroup.displayName || groupKey;
-    const items = getGroupItemsFor(template, groupKey);
-
-    if (group.disabled) {
-      lines.push(`🚫 Grupo **${groupName}** deshabilitado`);
-      continue;
-    }
-    if (group.maxPlayers !== null && group.maxPlayers !== undefined) {
-      lines.push(`✏️ **${groupName}**: cupo del grupo → **${group.maxPlayers}**`);
-    }
-    for (const [index, weapon] of Object.entries(group.weapons || {})) {
-      const item = items.find((it) => it.index === Number(index));
-      if (!item) continue;
-      const name = getWeaponLabel(item);
-      if (weapon.disabled) {
-        lines.push(`🚫 **${groupName}** › ${name} deshabilitada`);
-      } else if (weapon.units !== null && weapon.units !== undefined) {
-        lines.push(`✏️ **${groupName}** › ${name}: cupo → **${weapon.units}**`);
-      }
-    }
-  }
-  return lines;
-};
-
 const getTotalCapacity = (template, overrides) =>
   Object.keys(template?.weapons || {})
     .reduce((acc, groupKey) => acc + getGroupCapacity(template, overrides, groupKey), 0);
@@ -191,9 +151,6 @@ module.exports = {
   getGroupMaxPlayers,
   getEnabledItems,
   getGroupCapacity,
-  isGroupVisible,
-  getWeaponLimit,
-  describeOverrides,
   getTotalCapacity,
   toPositiveInt,
 };

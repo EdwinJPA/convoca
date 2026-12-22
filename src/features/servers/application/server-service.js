@@ -30,21 +30,4 @@ const getServer = async (guildId) => {
   }
 };
 
-const updateServerName = async (guildId, guildName) => {
-  try {
-    return await Server.findOneAndUpdate(
-      { guildId },
-      { guildName },
-      { new: true }
-    );
-  } catch (error) {
-    console.error('[ERROR] Error en updateServerName:', error);
-    throw error;
-  }
-};
-
-module.exports = {
-  getOrCreateServer,
-  getServer,
-  updateServerName
-};
+module.exports = { getOrCreateServer, getServer };

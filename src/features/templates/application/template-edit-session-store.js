@@ -106,15 +106,11 @@ const cleanupTimer = setInterval(() => {
 cleanupTimer.unref?.();
 
 module.exports = {
-  CLEANUP_INTERVAL_MS,
   SESSION_TIMEOUT_MS,
   clearAllSessions,
-  cleanupExpiredSessions,
   createDraftSession,
   createEditSession,
   deleteOwnedSession,
   getValidSession,
-  isExpired,
   mutateOwnedSession,
-  ownsSession,
 };

@@ -227,12 +227,8 @@ const deleteRaidVoiceChannelIfEmpty = async (guild, raid) => {
 
 module.exports = {
   buildPermissionOverwrites,
-  buildRaidVoiceName,
   createRaidVoiceChannel,
   deleteRaidVoiceChannelIfEmpty,
   discardRaidVoiceChannel,
-  fetchRaidVoiceChannel,
-  resolveLiveAllowedIds,
-  resolveRaidVoiceLocation,
   syncRaidVoiceChannel,
 };

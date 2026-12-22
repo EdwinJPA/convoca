@@ -41,47 +41,4 @@ function getItemLabel(item) {
   return (item?.label && String(item.label).trim()) || item?.name || '';
 }
 
-function computeGroupMaxPlayers(group, disabledIndexes = null) {
-  const items = getGroupItems(group);
-  const enabled = disabledIndexes ? items.filter((it) => !disabledIndexes.has(it.index)) : items;
-  const sum = enabled.reduce((acc, it) => acc + (it.units || 1), 0);
-
-  const explicit = parseInt(group?.max_players, 10);
-  if (Number.isFinite(explicit) && explicit > 0) {
-    return Math.min(explicit, sum);
-  }
-  return sum;
-}
-
-function normalizeGroupToData(group) {
-  if (!group) return group;
-  const items = getGroupItems(group);
-  const data = items.map((it) => {
-    const entry = {
-      name: it.name,
-      units: it.units,
-      emoji: it.emoji,
-      url: it.url,
-      image: it.image,
-    };
-    if (it.label) entry.label = it.label;
-    return entry;
-  });
-
-  const normalized = {
-    displayName: group.displayName || group.name || '',
-    defaultEmoji: group.defaultEmoji || '⚔️',
-    data,
-  };
-  if (group.max_players !== undefined && group.max_players !== null) {
-    normalized.max_players = group.max_players;
-  }
-  return normalized;
-}
-
-module.exports = {
-  getGroupItems,
-  getItemLabel,
-  computeGroupMaxPlayers,
-  normalizeGroupToData,
-};
+module.exports = { getGroupItems, getItemLabel };

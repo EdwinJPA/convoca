@@ -80,8 +80,6 @@ const startCreate = async ({ userId, guildId, title, description, image }) => {
   });
 };
 
-const get = ({ sessionId, userId, guildId }) => requireOwned(sessionId, userId, guildId);
-
 const updateBasic = ({ sessionId, userId, guildId, title, description, image }) => mutate(
   sessionId,
   userId,
@@ -128,31 +126,6 @@ const updateRoles = ({ sessionId, userId, guildId, roleIds, guild, append = fals
         return role && role.id !== guild.id && !role.managed;
       })
     data.notifyAll = data.roles.length > 0;
-  },
-);
-
-const addGroup = ({ sessionId, userId, guildId, displayName, defaultEmoji, maxPlayers }) => mutate(
-  sessionId,
-  userId,
-  guildId,
-  (data) => domain.addGroup(data, {
-    displayName: requiredName(displayName, 'El nombre del grupo'),
-    defaultEmoji,
-    max_players: positiveInteger(maxPlayers, 'El cupo máximo'),
-    data: [],
-  }),
-);
-
-const updateGroup = ({ sessionId, userId, guildId, groupIndex, displayName, defaultEmoji, maxPlayers }) => mutate(
-  sessionId,
-  userId,
-  guildId,
-  (data) => {
-    if (!domain.updateGroup(data, groupIndex, {
-      displayName: requiredName(displayName, 'El nombre del grupo'),
-      defaultEmoji,
-      max_players: positiveInteger(maxPlayers, 'El cupo máximo'),
-    })) throw new Error('El grupo seleccionado ya no existe.');
   },
 );
 
@@ -355,14 +328,12 @@ const cancel = ({ sessionId, userId, guildId }) =>
   sessions.deleteOwnedSession(sessionId, userId, guildId);
 
 module.exports = {
-  addGroup,
   applyStagedGroupEmoji,
   cancel,
   catalogCategories,
   catalogWeapons,
   confirmCatalogWeapon,
   deleteGroup,
-  get,
   removeWeapons,
   save,
   stageCatalogWeapon,
@@ -370,7 +341,6 @@ module.exports = {
   start,
   startCreate,
   updateBasic,
-  updateGroup,
   updateRoles,
   updateSettings,
   updateWeapon,

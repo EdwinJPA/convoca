@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { Collection } = require('discord.js');
-const { buildInitialState, joinSlot, leaveAll } = require('../../src/features/raids/domain/raid-state');
+const { buildInitialState, joinSlot, kickUser } = require('../../src/features/raids/domain/raid-state');
 const { buildRaidMessagePayload } = require('../../src/features/raids/rendering/raid-message');
 const { DEFAULT_IMAGE_WIDTH } = require('../../src/features/raids/rendering/raid-image-spacer');
 const registry = require('../../src/features/raids/application/raid-registry');
@@ -76,7 +76,7 @@ function assertWidths(raid, payload, message) {
           const joined = assertWidths(raid, message.edits.at(-1), message);
           assert.equal(joined.length, original.length);
           assert.ok(joined.some((embed) => embed.fields.some((field) => field.value.includes(`<@${userId}>`))));
-          leaveAll(raid, userId);
+          kickUser(raid, userId);
           assert.equal(await registry.renderAndEdit(raid.eventId), true);
           assertWidths(raid, message.edits.at(-1), message);
         }

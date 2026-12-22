@@ -149,91 +149,6 @@ const getWeaponCollection = (weaponGroup) => {
   return [];
 };
 
-const getWeaponFromGroup = (weaponGroup, weaponIndex) => {
-  const index = Number(weaponIndex);
-  if (!Number.isInteger(index) || index < 0) return null;
-  return getWeaponCollection(weaponGroup)[index] || null;
-};
-
-const updateWeaponInGroup = (weaponGroup, weaponIndex, updatedData) => {
-  const index = Number(weaponIndex);
-  if (!weaponGroup || !Number.isInteger(index) || index < 0
-    || !updatedData || typeof updatedData !== 'object') return false;
-
-  if (Array.isArray(weaponGroup.data) && weaponGroup.data[index]) {
-    weaponGroup.data[index] = { ...weaponGroup.data[index], ...updatedData };
-    return true;
-  }
-
-  if (Array.isArray(weaponGroup.weapons) && weaponGroup.weapons[index]) {
-    weaponGroup.weapons[index] = { ...weaponGroup.weapons[index], ...updatedData };
-    return true;
-  }
-
-  if (Array.isArray(weaponGroup.categories)) {
-    let offset = 0;
-    for (const category of weaponGroup.categories) {
-      const weapons = Array.isArray(category?.weapons) ? category.weapons : [];
-      if (index >= offset && index < offset + weapons.length) {
-        const localIndex = index - offset;
-        weapons[localIndex] = { ...weapons[localIndex], ...updatedData };
-        return true;
-      }
-      offset += weapons.length;
-    }
-  }
-
-  return false;
-};
-
-const validateWeaponGroup = (session, groupIndex) => {
-  const entries = getGroupEntries(session?.data?.weapons);
-  const index = Number(groupIndex);
-  const groupNames = entries.map(([key, group], currentIndex) =>
-    `${currentIndex}: ${group?.displayName || group?.name || key}`
-  );
-
-  if (!session?.data?.weapons) {
-    return {
-      success: false,
-      error: 'No hay datos de armas en la sesión.',
-      suggestion: 'Reinicia la edición del template con /template edit.',
-    };
-  }
-
-  if (!Number.isInteger(index) || index < 0 || index >= entries.length) {
-    return {
-      success: false,
-      error: `Grupo de armas no encontrado. Índice ${groupIndex} está fuera de rango (0-${entries.length - 1}).`,
-      suggestion: `Grupos disponibles: ${groupNames.join(', ')}`,
-    };
-  }
-
-  const group = entries[index]?.[1];
-  if (!group) {
-    return {
-      success: false,
-      error: 'No se pudo obtener el grupo de armas.',
-      suggestion: 'El grupo podría estar corrupto. Reinicia la edición.',
-    };
-  }
-
-  if (!Array.isArray(group.data) && !Array.isArray(group.weapons) && !Array.isArray(group.categories)) {
-    return {
-      success: false,
-      error: 'El grupo de armas no tiene una estructura válida.',
-      suggestion: 'El grupo podría estar corrupto. Contacta al soporte.',
-    };
-  }
-
-  return {
-    success: true,
-    group,
-    totalGroups: entries.length,
-    groupName: group.displayName || group.name || `Grupo ${index}`,
-  };
-};
-
 const cleanForMongoDB = (data) => {
   if (!data) return data;
   const cleaned = JSON.parse(JSON.stringify(data));
@@ -258,17 +173,11 @@ module.exports = {
   cleanForMongoDB,
   getGroupEntries,
   getWeaponCollection,
-  getWeaponFromGroup,
   getWeaponGroupFromSession,
-  normalizeGroup,
   normalizeEmoji,
   normalizeWeapon,
   removeGroup,
   removeWeapons,
-  replaceGroupAt,
   updateGroup,
   updateWeapon,
-  updateWeaponInGroup,
-  uniqueGroupKey,
-  validateWeaponGroup,
 };
