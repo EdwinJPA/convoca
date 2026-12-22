@@ -10,7 +10,6 @@ Bot de Discord para organizar raids de Albion Online: composiciones por armas, i
 | --- | --- |
 | **Bot** | Node.js 22, discord.js 14, Express 5 |
 | **Datos** | MongoDB con Mongoose 8 |
-| **Web** | Angular 21, Tailwind CSS 4 |
 | **Calidad** | `node:test`, ESLint, GitHub Actions |
 
 ## El problema
@@ -18,7 +17,7 @@ Bot de Discord para organizar raids de Albion Online: composiciones por armas, i
 Una raid de 20 personas necesita armas concretas en cantidades concretas. Coordinarla con mensajes de chat termina en plazas duplicadas, suplentes olvidados y nadie seguro de quién asistió. Convoca convierte esa composición en un panel interactivo donde cada plaza existe, se ocupa y se libera de forma verificable.
 
 <p align="center">
-  <img src="website/public/evidencias/raid-avalon-02.png" alt="Raid finalizada con asistencia, looters y lista de espera; los nombres están ocultos" width="320">
+  <img src="docs/images/raid.png" alt="Raid finalizada con asistencia, looters y lista de espera; los nombres están ocultos" width="320">
 </p>
 
 ## Funciones
@@ -90,7 +89,6 @@ src/
 examples/templates/ composiciones listas para importar
 scripts/            publicación de comandos en Discord
 tests/              pruebas organizadas por funcionalidad
-website/            página de presentación en Angular
 ```
 
 `tests/app/architecture.test.js` hace cumplir estos límites: un dominio que importe discord.js, una capa que se salte la jerarquía o una dependencia circular hacen fallar las pruebas.
@@ -174,13 +172,11 @@ Los emojis de las armas pertenecen a la aplicación de Discord que los subió. C
 | `npm run commands:deploy` | Publica los comandos |
 | `npm run commands:clear` | Elimina los comandos registrados |
 
-GitHub Actions ejecuta ESLint y las pruebas del bot, y prueba y compila la web en cada pull request y en cada cambio de `main`.
+GitHub Actions ejecuta ESLint y las pruebas en cada pull request y en cada cambio de `main`.
 
 ## Despliegue
 
 El bot es un proceso Node.js de larga duración: configura las variables, usa `npm ci --omit=dev` para instalar y `npm start` para iniciar. `GET /health` informa del estado de la conexión con Discord. Debe ejecutarse **una sola instancia**, porque el bloqueo de cada raid vive en memoria.
-
-La web se publica como sitio estático con [`render.yaml`](render.yaml). Consulta [website/README.md](website/README.md).
 
 ## Documentación
 
@@ -191,6 +187,6 @@ La web se publica como sitio estático con [`render.yaml`](render.yaml). Consult
 
 ## Licencia
 
-[MIT](LICENSE) © Edwin J. Páez. Los componentes de `website/src/app/ui` provienen de [spartan/ui](https://www.spartan.ng), también con licencia MIT.
+[MIT](LICENSE) © Edwin J. Páez.
 
 Proyecto de la comunidad, sin relación con Sandbox Interactive GmbH. Albion Online es una marca de su propietario.
