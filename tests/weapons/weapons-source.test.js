@@ -40,7 +40,7 @@ for (const guild of [undefined, '', '   ']) {
     withGuild(guild, (s) => assert.strictEqual(path.basename(s.getWeaponsPath()), 'weapons.json'));
   });
 }
-for (const guild of ['000000000000000000', '123']) {
+for (const guild of ['100000000000000000', '123']) {
   test(`GUILD_ID=${JSON.stringify(guild)} usa weapons_dev.json`, () => {
     withGuild(guild, (s) => assert.strictEqual(path.basename(s.getWeaponsPath()), 'weapons_dev.json'));
   });
@@ -49,7 +49,7 @@ test('IS_PROD ya no influye en la selección', () => {
   const previo = process.env.IS_PROD;
   process.env.IS_PROD = 'TRUE';
   try {
-    withGuild('000000000000000000', (s) => assert.strictEqual(path.basename(s.getWeaponsPath()), 'weapons_dev.json'));
+    withGuild('100000000000000000', (s) => assert.strictEqual(path.basename(s.getWeaponsPath()), 'weapons_dev.json'));
   } finally {
     if (previo === undefined) delete process.env.IS_PROD;
     else process.env.IS_PROD = previo;
@@ -98,7 +98,7 @@ test('Sin weapons_dev.json, desarrollo cae a producción sin romper', () => {
   const { existsSync } = fs;
   fs.existsSync = (file) => path.resolve(file) !== path.resolve(devPath) && existsSync(file);
   try {
-    withGuild('000000000000000000', (s) => assert.strictEqual(path.basename(s.getWeaponsPath()), 'weapons.json'));
+    withGuild('100000000000000000', (s) => assert.strictEqual(path.basename(s.getWeaponsPath()), 'weapons.json'));
   } finally {
     fs.existsSync = existsSync;
   }
