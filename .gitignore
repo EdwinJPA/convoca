@@ -1,4 +1,7 @@
-node_modules
+node_modules/
 .env
-# Copias de seguridad de templates (scripts/remap-template-emojis.js)
+.env.*
+!.env.example
 .template-backup-*.json
+coverage/
+*.log

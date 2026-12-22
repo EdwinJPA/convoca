@@ -158,7 +158,7 @@ const createGoToEventButton = (channelId, guildId = null) => {
   }
 
   if (!finalGuildId) {
-    finalGuildId = process.env.GUILD_ID || 'YOUR_GUILD_ID';
+    finalGuildId = process.env.GUILD_ID || '@me';
   }
 
   const row = new ActionRowBuilder()
