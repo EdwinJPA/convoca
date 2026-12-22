@@ -1,8 +1,5 @@
 const Server = require('../database/models/Server');
 
-/**
- * Obtiene o crea un servidor en la base de datos
- */
 const getOrCreateServer = async (guildId, guildName) => {
   try {
     let server = await Server.findOne({ guildId });
@@ -24,9 +21,6 @@ const getOrCreateServer = async (guildId, guildName) => {
   }
 };
 
-/**
- * Obtiene un servidor por su ID
- */
 const getServer = async (guildId) => {
   try {
     return await Server.findOne({ guildId }).populate('templates');
@@ -36,9 +30,6 @@ const getServer = async (guildId) => {
   }
 };
 
-/**
- * Actualiza el nombre del servidor
- */
 const updateServerName = async (guildId, guildName) => {
   try {
     return await Server.findOneAndUpdate(

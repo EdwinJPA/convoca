@@ -1,18 +1,6 @@
 const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 const { parseCustomEmoji } = require("./emoji");
 
-/**
- * Helpers de embeds que NO forman parte del ciclo de vida de un raid
- * (ese vive en src/utils/raidRender.js): builds de arma, notificaciones
- * masivas y recordatorios.
- *
- * Crea un embed atractivo para mostrar la build de un arma
- * @param {string} weaponCategory - Categoría del arma (ej: "Maza íncubo")
- * @param {string} weaponUrl - URL de la build
- * @param {string} emojiId - ID del emoji del arma
- * @param {string} templateName - Nombre del template
- * @returns {EmbedBuilder} - Embed de la build
- */
 const createBuildEmbed = (weaponCategory, weaponUrl, emojiId, templateName) => {
   const embed = new EmbedBuilder()
     .setTitle(`🔗 Build para ${weaponCategory}`)
@@ -29,8 +17,6 @@ const createBuildEmbed = (weaponCategory, weaponUrl, emojiId, templateName) => {
       url: "https://github.com/M8-Babbage/avalon-raid-helper",
     });
 
-  // Solo los emojis personalizados existen en el CDN; un emoji Unicode
-  // produciria una URL inexistente y un thumbnail roto.
   const customEmoji = parseCustomEmoji(emojiId);
   if (customEmoji) {
     embed.setThumbnail(`https://cdn.discordapp.com/emojis/${customEmoji.id}.${customEmoji.animated ? "gif" : "png"}`);
@@ -51,12 +37,6 @@ const createBuildEmbed = (weaponCategory, weaponUrl, emojiId, templateName) => {
   return embed;
 };
 
-/**
- * Crea un embed para cuando no hay build específica configurada
- * @param {string} weaponCategory - Categoría del arma
- * @param {string} templateName - Nombre del template
- * @returns {EmbedBuilder} - Embed informativo
- */
 const createNoBuildEmbed = (weaponCategory, templateName) => {
   const embed = new EmbedBuilder()
     .setTitle(`⚠️ ${weaponCategory}`)
@@ -82,20 +62,11 @@ const createNoBuildEmbed = (weaponCategory, templateName) => {
   return embed;
 };
 
-/**
- * Crea un embed sutil para notificaciones masivas de actividad
- * @param {string} activityTitle - Título de la actividad
- * @param {string} serverName - Nombre del servidor
- * @param {string} timeRemaining - Tiempo restante formateado
- * @param {string} leaderName - Nombre del líder
- * @param {string} messageUrl - URL del mensaje del raid (opcional)
- * @returns {Object} - Objeto con embed y componentes
- */
 const createMassNotificationEmbed = (activityTitle, serverName, timeRemaining, leaderName, messageUrl = null) => {
   const embed = new EmbedBuilder()
     .setTitle(`🔔 Nueva Actividad - ${activityTitle}`)
     .setDescription(`Se ha creado una nueva actividad en **${serverName}**`)
-    .setColor("#7289DA") // Color sutil de Discord
+    .setColor("#7289DA")
     .setTimestamp()
     .setFooter({
       text: "Chuny BOT - Notificación",
@@ -139,7 +110,6 @@ const createMassNotificationEmbed = (activityTitle, serverName, timeRemaining, l
     inline: false,
   });
 
-  // Crear componentes si hay messageUrl
   let components = [];
   if (messageUrl) {
     const row = new ActionRowBuilder()
@@ -158,20 +128,11 @@ const createMassNotificationEmbed = (activityTitle, serverName, timeRemaining, l
   };
 };
 
-/**
- * Crea un embed atractivo para recordatorios de actividad
- * @param {string} activityTitle - Título de la actividad
- * @param {string} templateName - Nombre del template
- * @param {string} timeRemaining - Tiempo restante formateado
- * @param {Array} participants - Lista de participantes
- * @param {string} channelId - ID del canal donde se creó la actividad
- * @returns {EmbedBuilder} - Embed del recordatorio
- */
 const createReminderEmbed = (activityTitle, templateName, timeRemaining, participants = [], channelId = null) => {
   const embed = new EmbedBuilder()
     .setTitle(`🔔 Recordatorio de Actividad`)
     .setDescription(`¡La actividad comenzará pronto! Prepárate para unirse.`)
-    .setColor("#FFD700") // Color dorado para recordatorios
+    .setColor("#FFD700")
     .setTimestamp()
     .setFooter({
       text: "Chuny BOT - Recordatorio",
@@ -227,12 +188,6 @@ const createReminderEmbed = (activityTitle, templateName, timeRemaining, partici
   return embed;
 };
 
-/**
- * Crea un botón "Ir al Evento" que redirige al canal donde se creó la actividad
- * @param {string} channelId - ID del canal donde se creó la actividad
- * @param {string} guildId - ID del servidor (opcional, se detectará automáticamente)
- * @returns {ActionRowBuilder} - Fila de botones
- */
 const createGoToEventButton = (channelId, guildId = null) => {
   let finalGuildId = guildId;
   if (!finalGuildId) {
@@ -262,22 +217,10 @@ const createGoToEventButton = (channelId, guildId = null) => {
   return row;
 };
 
-/**
- * Crea componentes (botones) para notificaciones masivas
- * @param {string} channelId - ID del canal donde se creó la actividad
- * @param {string} guildId - ID del servidor (opcional)
- * @returns {Array} - Array de componentes
- */
 const createMassNotificationComponents = (channelId, guildId = null) => {
   return [createGoToEventButton(channelId, guildId)];
 };
 
-/**
- * Crea componentes (botones) para recordatorios
- * @param {string} channelId - ID del canal donde se creó la actividad
- * @param {string} guildId - ID del servidor (opcional)
- * @returns {Array} - Array de componentes
- */
 const createReminderComponents = (channelId, guildId = null) => {
   return [createGoToEventButton(channelId, guildId)];
 };

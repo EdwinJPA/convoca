@@ -99,9 +99,6 @@ const clearLinkedRaid = async (tracked) => {
 const removeTracking = async (guildId, channelId, knownTracking = null) => {
   const tracked = knownTracking
     || await TemporaryVoiceChannel.findOne({ guildId, channelId });
-  // Si el canal pertenece a un raid, primero suelta la referencia persistida.
-  // Ante un fallo de Mongo conservamos el seguimiento para volver a intentarlo
-  // durante la recuperación del siguiente arranque.
   await clearLinkedRaid(tracked);
   await TemporaryVoiceChannel.deleteOne({ guildId, channelId });
 };
@@ -151,8 +148,6 @@ const createTemporaryChannelFor = async (member, generator) => {
         parent: generator.parentId,
         reason: `Canal temporal solicitado por ${member.user?.tag || member.id}`,
       });
-      // Copia exactamente las sobrescrituras de la categoría y mantiene el
-      // canal sincronizado con futuros cambios de permisos de esa categoría.
       await channel.lockPermissions();
       await TemporaryVoiceChannel.findOneAndUpdate(
         { channelId: channel.id },
@@ -187,8 +182,6 @@ const createTemporaryChannelFor = async (member, generator) => {
 const handleVoiceStateUpdate = async (oldState, newState) => {
   if (newState.channelId) cancelScheduledCleanup(newState.channelId);
 
-  // La limpieza no depende de poder leer la configuración: si MongoDB falla
-  // mientras alguien sale, la sala anterior aun debe intentar eliminarse.
   if (oldState.channelId && oldState.channelId !== newState.channelId && oldState.channel) {
     scheduleEmptyChannelCleanup(oldState.channel);
   }

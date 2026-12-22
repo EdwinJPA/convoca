@@ -24,16 +24,14 @@ const pngChunk = (type, data) => {
   return Buffer.concat([length, typeBuffer, data, checksum]);
 };
 
-/** Crea un PNG RGBA transparente de un píxel de alto. */
 const transparentPng = (width) => {
   const safeWidth = Math.min(MAX_IMAGE_WIDTH, Math.max(1, Math.trunc(Number(width) || DEFAULT_IMAGE_WIDTH)));
   const header = Buffer.alloc(13);
   header.writeUInt32BE(safeWidth, 0);
   header.writeUInt32BE(1, 4);
-  header[8] = 8; // profundidad de color
-  header[9] = 6; // RGBA
+  header[8] = 8;
+  header[9] = 6;
 
-  // Byte de filtro + una fila de píxeles RGBA transparentes.
   const row = Buffer.alloc(1 + safeWidth * 4);
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]),
@@ -43,12 +41,6 @@ const transparentPng = (width) => {
   ]);
 };
 
-/**
- * Discord CDN conserva el ancho original en `width`; aceptamos también `w`
- * para URLs que usan el parámetro habitual de CDNs. No descargamos la URL:
- * evita convertir una imagen configurada por un usuario en una petición del
- * servidor a un host arbitrario.
- */
 const widthFromImageUrl = (imageUrl) => {
   try {
     const url = new URL(imageUrl);
@@ -56,15 +48,10 @@ const widthFromImageUrl = (imageUrl) => {
     const width = Number.parseInt(candidate, 10);
     if (Number.isFinite(width) && width > 0) return Math.min(width, MAX_IMAGE_WIDTH);
   } catch (_) {
-    // La validación de la URL se hace en el flujo de creación/edición del raid.
   }
   return DEFAULT_IMAGE_WIDTH;
 };
 
-/**
- * Prepara el adjunto transparente que mantiene el ancho de todos los embeds
- * cuando un raid debe paginarse, también cuando no tiene banner.
- */
 const createRaidImageSpacer = ({ eventId, imageUrl, embedCount }) => {
   if (embedCount <= 1) return null;
   const width = widthFromImageUrl(imageUrl);

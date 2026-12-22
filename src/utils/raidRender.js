@@ -1,11 +1,3 @@
-/**
- * Renderiza el embed y los componentes (select + botones) de un raid a partir
- * de su estado estructurado (`raidState`). Sustituye a la generación/mutación
- * de texto que hacía src/utils/embed.js + src/utils/select.js.
- *
- * El embed NUNCA se muta: se reconstruye completo en cada interacción a partir
- * del estado, así que no hay líneas fantasma ni contadores desincronizados.
- */
 const {
   EmbedBuilder,
   ActionRowBuilder,
@@ -34,15 +26,9 @@ const CANNOTGO_FIELD_NAME = '🚫 No puedo ir';
 const MAX_OPTIONS_PER_SELECT = 25;
 const MAX_ROWS = 5;
 
-/** Jugadores por página del selector de asistencia (límite de Discord). */
 const ATTENDANCE_PAGE_SIZE = MAX_OPTIONS_PER_SELECT;
-/** Conservado por compatibilidad: la asistencia ahora se pagina sin tope global. */
 const ATTENDANCE_CAPACITY = Number.POSITIVE_INFINITY;
 
-/**
- * Trunca el valor de un campo embed para no superar el límite de 1024 chars de Discord.
- * @param {string} value
- */
 function safeFieldValue(value) {
   const MAX = 1024;
   if (typeof value !== 'string') return '​';
@@ -56,7 +42,6 @@ function safeFieldValue(value) {
   return result + '\n*(truncado)*';
 }
 
-/** Formatea una fecha como hora UTC para los registros del raid. */
 function formatUtcTime(value) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
@@ -71,9 +56,6 @@ function groupDisplayName(state, groupKey) {
   return g ? g.displayName : groupKey;
 }
 
-/**
- * Construye los fields de grupo, uno por grupo, en el orden congelado en `state.groups`.
- */
 function buildGroupFields(state) {
   const fields = [];
   const sortedGroups = [...state.groups].sort((a, b) => a.order - b.order);
@@ -106,15 +88,6 @@ function buildGroupFields(state) {
   return fields;
 }
 
-/**
- * Reparte una lista de líneas en tantos campos como haga falta para no pasar de
- * los 1024 caracteres por campo. Los campos de continuación llevan un nombre
- * invisible (ZWSP), que es lo único que Discord acepta como "sin nombre".
- * @param {Array} target array de campos al que añadir
- * @param {string} name nombre del primer campo
- * @param {string[]} lines
- * @param {string} emptyText valor cuando no hay líneas
- */
 function pushLineFields(target, name, lines, emptyText) {
   if (lines.length === 0) {
     target.push({ name, value: emptyText, inline: false });
@@ -140,7 +113,6 @@ function pushLineFields(target, name, lines, emptyText) {
   });
 }
 
-/** Línea de un jugador en el informe de asistencia: arma que llevaba + mención. */
 function rosterLine(entry) {
   const emoji = formatEmoji(entry.emoji);
   const crown = entry.isLooter ? '👑 ' : '';
@@ -148,12 +120,6 @@ function rosterLine(entry) {
   return `${emoji ? `${emoji} ` : ''}${crown}${label} <@${entry.userId}>`.trim();
 }
 
-/**
- * Informe de asistencia de un raid finalizado: sustituye a los bloques de grupo.
- *
- * Quien participó y no está marcado como ausente cuenta como asistente, así que
- * nada más cerrar el raid el informe ya sale completo con todos presentes.
- */
 function buildAttendanceFields(state) {
   const { attended, absent } = attendanceReport(state);
   const fields = [];
@@ -162,12 +128,10 @@ function buildAttendanceFields(state) {
   return fields;
 }
 
-/** Límites de un embed en Discord. */
 const MAX_EMBED_FIELDS = 25;
 const MAX_EMBED_CHARS = 6000;
 const MAX_MESSAGE_EMBEDS = 10;
 
-/** Caracteres que Discord cuenta para el límite de 6000 de un embed. */
 function embedSize(embed, fields) {
   const json = embed.toJSON();
   return (
@@ -192,10 +156,6 @@ const avisoAsistencia = (ocultos) => ({
     'La asistencia sí quedó registrada; solo falta espacio para listarla entera.',
 });
 
-/**
- * Construye la carátula del raid. La imagen se asigna al último embed durante
- * el paginado, para que no quede separada de la parte final del anuncio.
- */
 function buildRaidEmbedShell(raid, isClosed) {
   const embed = new EmbedBuilder();
   const baseTitle = raid.title || '(sin título)';
@@ -216,13 +176,6 @@ function buildContinuationEmbed(raid, isClosed, page) {
     .setColor(isClosed ? '#808080' : raid.color || '#00FFFF');
 }
 
-/**
- * Divide los campos entre varios embeds, conservando su orden.
- *
- * Se llena cada embed hasta el máximo permitido antes de crear el siguiente:
- * el primer mensaje siempre aprovecha toda la capacidad disponible. Los
- * embeds de continuación no repiten título y la imagen se deja al final.
- */
 function paginateRaidFields(raid, isClosed, fields) {
   const chunks = [];
   for (let index = 0; index < fields.length; index += MAX_EMBED_FIELDS) {
@@ -254,11 +207,6 @@ const embedsFitDiscord = (embeds) => (
   && totalEmbedsSize(embeds) <= MAX_EMBED_CHARS
 );
 
-/**
- * Reparte todos los grupos entre embeds de continuación. Solo recorta el
- * bloque variable si el mensaje completo supera los límites globales de
- * Discord (10 embeds y 6000 caracteres entre todos).
- */
 function fitRaidEmbeds(raid, isClosed, fields, blockStart, blockLength, warningFactory) {
   const withVisibleBlock = (visible) => {
     const hidden = blockLength - visible;
@@ -294,14 +242,7 @@ function buildSocialFields() {
   ];
 }
 
-/**
- * Construye el EmbedBuilder completo del raid a partir de su estado.
- * @param {Object} raid - Documento RaidEvent (o plano con la misma forma)
- * @param {Object} state - Estado estructurado (mismo raid, o el objeto de migración)
- */
 function renderRaidEmbeds(raid, state) {
-  // `started` solo puede existir como compatibilidad transitoria con la versión
-  // anterior: visualmente y funcionalmente ya cuenta como finalizado.
   const isClosed = raid.status !== 'active';
 
   const fields = [];
@@ -330,8 +271,6 @@ function renderRaidEmbeds(raid, state) {
     });
   }
 
-  // El hilo sobrevive al cierre del raid (solo se borra si alguien lo pide),
-  // así que el enlace sigue siendo válido en un raid finalizado.
   if (raid.threadId) {
     fields.push({
       name: '💬 Hilo privado:',
@@ -348,9 +287,6 @@ function renderRaidEmbeds(raid, state) {
     });
   }
 
-  // Al iniciar el evento se cierran las inscripciones y comienza la fase de
-  // asistencia. Desde entonces el roster queda congelado y el bloque de grupos
-  // se sustituye por el informe de asistentes / ausentes.
   const useAttendance = isClosed;
   const blockFields = useAttendance ? buildAttendanceFields(state) : buildGroupFields(state);
   const inicioGrupos = fields.length;
@@ -408,7 +344,6 @@ function renderRaidEmbeds(raid, state) {
   );
 }
 
-/** Compatibilidad para paneles y pruebas que solo necesitan la carátula. */
 function renderRaidEmbed(raid, state) {
   return renderRaidEmbeds(raid, state)[0];
 }
@@ -418,9 +353,6 @@ function optionFromSlot(state, slot) {
   const groupName = groupDisplayName(state, slot.groupKey);
   const label = slot.label || slot.weaponName || 'Arma';
 
-  // Un grupo puede repetir la misma arma en varios slots (cada uno con su propio
-  // cupo). Con etiquetas idénticas el usuario no sabría cuál está eligiendo, así
-  // que se numeran las repetidas por su orden dentro del grupo.
   const sameLabel = state.slots.filter(
     (s) => s.groupKey === slot.groupKey && (s.label || s.weaponName || 'Arma') === label
   );
@@ -436,7 +368,6 @@ function optionFromSlot(state, slot) {
   return opt;
 }
 
-/** Reparte slots disponibles en selects de <=25 opciones, sin partir un grupo salvo que lo exceda solo. */
 function binPackSlotsByGroup(slots) {
   const byGroup = new Map();
   for (const slot of slots) {
@@ -463,8 +394,6 @@ function buildJoinSelectRows(raid, state, availableRoomForRows) {
   const avail = availableSlots(state);
   if (avail.length === 0) return [];
 
-  // Demasiadas opciones para listarlas todas: abre un navegador privado por
-  // jugador. Cambiar de página nunca modifica el mensaje público del raid.
   if (avail.length > 100) {
     return [new ActionRowBuilder().addComponents(
       new ButtonBuilder()
@@ -487,7 +416,6 @@ function buildJoinSelectRows(raid, state, availableRoomForRows) {
   });
 }
 
-/** Grupos con al menos una plaza libre, conservando el orden del raid. */
 function availableGroupKeys(state) {
   const available = new Set(availableSlots(state).map((slot) => slot.groupKey));
   return (state.groups || [])
@@ -495,10 +423,6 @@ function availableGroupKeys(state) {
     .filter((groupKey) => available.has(groupKey));
 }
 
-/**
- * Navegador efímero de grupos. Los resultados de búsqueda se limitan a una
- * página y avisan si hace falta refinar; el listado completo sí es paginable.
- */
 function renderGroupBrowser(raid, state, requestedPage = 0, filteredGroupKeys = null) {
   const allAvailable = availableGroupKeys(state);
   const available = new Set(allAvailable);
@@ -600,7 +524,6 @@ function buildButtonRow(raid, state) {
   return new ActionRowBuilder().addComponents(buttons);
 }
 
-/** Botón que dispara el borrado (con confirmación) del hilo privado. */
 function buildThreadDeleteButton(raid) {
   return new ButtonBuilder()
     .setCustomId(`raid:thdel:${raid.eventId}`)
@@ -609,22 +532,11 @@ function buildThreadDeleteButton(raid) {
     .setEmoji('🗑️');
 }
 
-/**
- * Fila con el botón de borrar el hilo, para colgarla de un panel efímero
- * (el de asistencia). null si el raid ya no tiene hilo que borrar.
- * @returns {ActionRowBuilder|null}
- */
 function renderThreadDeleteRow(raid) {
   if (!raid?.threadId) return null;
   return new ActionRowBuilder().addComponents(buildThreadDeleteButton(raid));
 }
 
-/**
- * Acciones que quedan en un raid finalizado: corregir quién no apareció y,
- * si el hilo privado sigue vivo, borrarlo. El borrado nunca es automático, así
- * que este botón es la única vía para quitarlo de en medio.
- * @returns {ActionRowBuilder[]} vacío si no queda ninguna acción
- */
 function buildClosedRaidRows(raid, state) {
   const buttons = [];
 
@@ -653,12 +565,6 @@ function buildClosedRaidRows(raid, state) {
   return buttons.length > 0 ? [new ActionRowBuilder().addComponents(buttons)] : [];
 }
 
-/**
- * Construye los componentes (selects + botones) del mensaje del raid.
- *
- * Un raid iniciado ya no admite inscripciones y muestra la fase de asistencia.
- * Al finalizar conserva el acceso a esa asistencia y al borrado manual del hilo.
- */
 function renderRaidComponents(raid, state) {
   if (raid.status !== 'active') return buildClosedRaidRows(raid, state);
 
@@ -681,7 +587,6 @@ function renderRaidComponents(raid, state) {
   return rows.slice(0, MAX_ROWS);
 }
 
-/** Panel paginado de armas dentro del grupo elegido. */
 function renderGroupPickPanel(raid, state, groupKey, requestedPage = 0) {
   const available = availableSlots(state).filter((slot) => slot.groupKey === groupKey);
   if (available.length === 0) return null;
@@ -717,18 +622,10 @@ function renderGroupPickPanel(raid, state, groupKey, requestedPage = 0) {
   return { rows, page, pageCount, total: available.length };
 }
 
-/** Compatibilidad con consumidores que solo necesitan la primera fila. */
 function renderGroupPickSelect(raid, state, groupKey) {
   return renderGroupPickPanel(raid, state, groupKey)?.rows[0] || null;
 }
 
-/**
- * Panel efímero paginado para elegir armas únicas de la lista de espera.
- * Una misma arma repetida en varios grupos se presenta una sola vez. Cada
- * página usa como máximo 25 opciones y la navegación permite recorrerlas todas
- * sin depender del límite de cinco filas de Discord.
- * @returns {ActionRowBuilder[]}
- */
 function renderWaitlistSelect(raid, state, requestedPage = 0) {
   const weapons = waitlistWeaponChoices(state);
   if (weapons.length === 0) return [];
@@ -740,8 +637,6 @@ function renderWaitlistSelect(raid, state, requestedPage = 0) {
     const groups = weapon.groupKeys.length;
     const option = new StringSelectMenuOptionBuilder()
       .setLabel(String(weapon.label || 'Arma').slice(0, 100))
-      // El primer slot identifica el arma; el handler lo expande a todos los
-      // slots equivalentes antes de guardar la preferencia.
       .setValue(weapon.slotIds[0])
       .setDescription(
         `${groups} grupo${groups === 1 ? '' : 's'} · ${weapon.occupied}/${weapon.capacity} plazas`.slice(0, 100)
@@ -781,19 +676,6 @@ function renderWaitlistSelect(raid, state, requestedPage = 0) {
   return rows;
 }
 
-/**
- * Panel efímero de asistencia: el líder marca a quienes NO aparecieron.
- *
- * Los ya marcados vienen preseleccionados (`setDefault`), así que el selector
- * funciona como un interruptor: deseleccionar a alguien lo devuelve a
- * "asistió". Cada página se guarda por su cuenta contra la BD, sin estado
- * intermedio en memoria, así que el panel se puede reabrir cuando sea.
- *
- * @param {Object} raid
- * @param {Array} roster salida de raidState.raidRoster
- * @param {Set<string>} absentIds
- * @returns {ActionRowBuilder[]} selectores + la fila del botón "Listo"
- */
 function renderAttendanceRows(raid, roster, absentIds, requestedPage = 0) {
   if (roster.length === 0) return [];
   const pageCount = Math.max(1, Math.ceil(roster.length / ATTENDANCE_PAGE_SIZE));

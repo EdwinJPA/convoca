@@ -7,8 +7,6 @@ const economyTransactionSchema = new mongoose.Schema({
     index: true,
   },
   channelId: { type: String },
-  // Mantener la misma regla que EconomyBalance: todo movimiento debe indicar
-  // explícitamente el contexto al que pertenece.
   contextId: { type: String, required: true },
   type: {
     type: String,

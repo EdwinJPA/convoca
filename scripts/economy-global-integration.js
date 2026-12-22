@@ -1,5 +1,3 @@
-// Requiere MONGODB_URI. Crea y elimina exclusivamente una base temporal propia.
-// Ejecutar: node --env-file=.env scripts/economy-global-integration.js
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 const mongoose = require('mongoose');
@@ -70,7 +68,6 @@ const dbName = `codex_economy_test_${randomUUID().replaceAll('-', '')}`;
   await economy.setLogChannel({ guildId: 'guild', channelId: 'new-logs', setBy: 'admin' });
   assert.equal(await economy.getLogChannel('guild'), 'new-logs');
 
-  // Las validaciones forman parte de la escritura atómica, también sin sesiones.
   const limitScope = { ...scope, contextId: 'limits', executorId: 'admin' };
   await economy.addMoney({ ...limitScope, amount: Number.MAX_SAFE_INTEGER });
   await assert.rejects(economy.addMoney({ ...limitScope, amount: 1 }), /deuda excede el límite/);
@@ -98,7 +95,6 @@ const dbName = `codex_economy_test_${randomUUID().replaceAll('-', '')}`;
   await assert.rejects(economy.addMoney({ ...limitScope, contextId: 'old-negative', amount: 10 }), /importe negativo/);
   assert.equal((await Balance.collection.findOne({ contextId: 'old-negative' })).balance, -5);
 
-  // Simular caída después de borrar duplicados y antes de escribir el total.
   await Balance.collection.dropIndex('guildId_1_contextId_1_userId_1');
   await Balance.collection.insertMany([
     { ...scope, contextId: 'resume', channelId: 'a', balance: 20 },

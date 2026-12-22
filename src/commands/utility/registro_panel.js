@@ -52,7 +52,6 @@ const execute = async (interaction) => {
 
 const handleInteraction = async (interaction) => {
   if (interaction.customId === 'albion-register:open' && interaction.isButton?.()) {
-    // Abrir el modal es la respuesta inicial; la configuración se valida al enviarlo.
     const modal = new ModalBuilder().setCustomId('albion-register:submit').setTitle('Registro de Albion Online');
     modal.addComponents(new ActionRowBuilder().addComponents(new TextInputBuilder()
       .setCustomId('player-name').setLabel('Nombre exacto de tu personaje')

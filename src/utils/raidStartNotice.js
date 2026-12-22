@@ -1,4 +1,3 @@
-/** Avisa solo a los miembros con acceso al canal al iniciar el evento. */
 async function sendRaidStartNotice(textChannel, raidId, voiceChannelId, memberIds) {
   const ids = [...new Set(memberIds || [])].filter((id) => /^\d{17,20}$/.test(id));
   const prefix = `🔊 Raid **#${raidId}** iniciado. Ir al evento: <#${voiceChannelId}>\n`;

@@ -1,7 +1,6 @@
 const { createErrorEmbed, safeReply } = require('./errorEmbeds');
 const { evaluatePolicy, formatPolicyRequirement } = require('../middleware/permissionPolicy');
 
-// Política dinámica: ['a','b'] = a AND b; [['a','b']] = a OR b
 const permissionsConfig = {
   raid: [['admin', 'authorizedroles']],
   template: { default: [['admin', 'authorizedroles']] },
@@ -27,7 +26,6 @@ const filterCommand = async (interaction) => {
 
     commandName = interaction.commandName;
 
-    // Evaluación dinámica basada en configuración
     let policy = permissionsConfig[commandName];
     let subcommand = null;
     try { subcommand = interaction.options.getSubcommand(); } catch (_) {}
@@ -55,11 +53,6 @@ const filterCommand = async (interaction) => {
     return true;
   } catch (error) {
     console.error('[FILTER] Error en filterCommand:', error);
-    // Fail-closed en los comandos con política: si no se ha podido comprobar el
-    // permiso, no se ejecuta. Antes se devolvía `true` siempre, con lo que
-    // cualquier fallo (BD caída, error leyendo roles) se convertía en un bypass
-    // de la política. Los comandos sin política siguen permitidos: son públicos
-    // y bloquearlos aquí solo rompería el bot sin ganar nada.
     if (commandName && permissionsConfig[commandName]) {
       try {
         const embed = createErrorEmbed(
@@ -67,7 +60,7 @@ const filterCommand = async (interaction) => {
           'No se pudieron verificar tus permisos para este comando. Inténtalo de nuevo en unos segundos.'
         );
         await safeReply(interaction, { embeds: [embed], ephemeral: true });
-      } catch (_) { /* la interacción puede haber expirado */ }
+      } catch (_) { }
       return false;
     }
     return true;

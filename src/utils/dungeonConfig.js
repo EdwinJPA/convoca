@@ -1,6 +1,3 @@
-/**
- * Configuración de bosses de Avalon para decoder
- */
 const bosses = {
   construct: {
     name: 'Constructor',
@@ -45,19 +42,13 @@ const bosses = {
   },
 };
 
-/**
- * Mapeo de colores de cofres a colores de embed de Discord
- */
 const colorMap = {
-  'Doble dorado': '#FFD700', // Dorado
-  'Morado': '#8A2BE2',       // Morado
-  'Azul': '#0066FF',         // Azul
-  'Verde': '#00FF00',        // Verde
+  'Doble dorado': '#FFD700',
+  'Morado': '#8A2BE2',
+  'Azul': '#0066FF',
+  'Verde': '#00FF00',
 };
 
-/**
- * Emojis para cada tipo de cofre
- */
 const chestEmojis = {
   'Doble dorado': '💰',
   'Morado': '🟣',
@@ -65,9 +56,6 @@ const chestEmojis = {
   'Verde': '🟢',
 };
 
-/**
- * Prioridad de cofres (mayor número = mayor prioridad)
- */
 const chestPriority = {
   'Doble dorado': 4,
   'Morado': 3,
@@ -75,9 +63,6 @@ const chestPriority = {
   'Verde': 1,
 };
 
-/**
- * Imágenes de fondo aleatorias de Albion Online
- */
 const albionBackgrounds = [
   'https://example.com/image.png'
 ];

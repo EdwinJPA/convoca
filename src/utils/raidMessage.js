@@ -1,12 +1,6 @@
 const { renderRaidEmbeds, renderRaidComponents } = require('./raidRender');
 const { createRaidImageSpacer } = require('./raidImageSpacer');
 
-/**
- * Payload común para publicar y actualizar raids. Cada página lleva una imagen
- * que fija su ancho; el banner, si existe, sigue estando solo en la última.
- * Reutilizamos el adjunto del mensaje por nombre, sin depender de URLs CDN
- * guardadas. Los raids antiguos reciben el separador en su siguiente edición.
- */
 function buildRaidMessagePayload(raid, state = raid, message = null) {
   const embeds = renderRaidEmbeds(raid, state);
   const payload = { embeds, components: renderRaidComponents(raid, state) };
@@ -26,8 +20,6 @@ function buildRaidMessagePayload(raid, state = raid, message = null) {
     && attachment.width === spacer.width && attachment.height === 1);
   if (!existing) {
     payload.files = [{ attachment: spacer.attachment, name: spacer.name }];
-    // Al enviar archivos nuevos, Discord requiere indicar los adjuntos previos
-    // que se conservan. Sustituir el separador no debe borrar otros archivos.
     if (message) {
       payload.attachments = attachments
         .filter((attachment) => attachment.name !== spacer.name)

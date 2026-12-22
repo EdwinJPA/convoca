@@ -1,13 +1,4 @@
 #!/usr/bin/env node
-/**
- * Smoke test del registro de asistencia real de un raid finalizado.
- *
- * Regla del negocio: el líder marca SOLO a quienes no aparecieron; todo el que
- * ocupó plaza y no queda marcado cuenta como asistente. Por eso un raid recién
- * cerrado ya muestra el informe completo con todos presentes.
- *
- * No necesita BD ni bot. Uso: node scripts/raid-attendance-smoke.js
- */
 
 const assert = require('node:assert');
 
@@ -75,7 +66,6 @@ const autoClosedRaid = {
   startedAt: new Date(),
 };
 
-/** Estado con `n` plazas ocupadas por usuarios u0..u(n-1). */
 const stateWith = (grupos, armas = 1, cupo = 1, lootersMax = 0) => {
   const state = buildInitialState({
     template: makeTemplate(grupos, armas, cupo),
@@ -128,8 +118,6 @@ test('un looter sin plaza entra al roster marcado como looter', () => {
 });
 
 test('un raid antiguo con plaza y looter a la vez no duplica al jugador', () => {
-  // Los estados ya son excluyentes, pero en BD quedan raids guardados antes de
-  // esa regla: el roster tiene que seguir dedupando.
   const state = stateWith(1, 1, 1, 2);
   state.looters.users.push({ userId: 'u0', username: 'Jugador 0', at: new Date() });
   const roster = raidRoster(state);
@@ -201,7 +189,6 @@ test('guardar una página no toca a los ausentes de otra', () => {
   applyAbsenceSelection(state, { pageUserIds: pagina2, selectedUserIds: [pagina2[3]] });
   assert.deepStrictEqual([...getAbsentIds(state)].sort(), [pagina1[0], pagina2[3]].sort());
 
-  // Vaciar la página 2 no debe resucitar ni borrar el ausente de la página 1.
   applyAbsenceSelection(state, { pageUserIds: pagina2, selectedUserIds: [] });
   assert.deepStrictEqual([...getAbsentIds(state)], [pagina1[0]]);
 });
@@ -352,7 +339,6 @@ test('una lista larga se reparte en varios campos, no se trunca', () => {
   const json = renderRaidEmbed(closedRaid, stateWith(40, 1)).toJSON();
   const inicio = json.fields.findIndex((f) => f.name.startsWith('✅ Asistieron'));
   assert.ok(inicio !== -1, 'falta el bloque de asistentes');
-  // El bloque de asistentes ocupa su campo más los de continuación (nombre ZWSP).
   const continuacion = json.fields.slice(inicio + 1).filter((f) => f.name === '​').length;
   assert.ok(continuacion >= 1, 'no se repartió en varios campos');
   assert.ok(!json.fields.some((f) => f.value.includes('(truncado)')), 'se truncó la lista');

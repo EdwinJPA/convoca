@@ -2,7 +2,6 @@ const { shouldShowAdminCommand } = require('./commandVisibility');
 const { checkAuthorizedRole } = require('./roleCheck');
 const { hasConfiguredEconomyRole } = require('../services/economy/economyRoleService');
 
-// Checkers por política estándar
 const policyCheckers = {
   admin: async (interaction) => {
     try { return await shouldShowAdminCommand(interaction); } catch (_) { return false; }
@@ -16,7 +15,6 @@ const policyCheckers = {
   all: async () => true,
 };
 
-// Evalúa una política: strings = AND; arrays anidadas = OR
 const evaluatePolicy = async (interaction, policyDef) => {
   if (!policyDef) return true;
 
@@ -45,7 +43,6 @@ const evaluatePolicy = async (interaction, policyDef) => {
   return true;
 };
 
-// Etiquetas legibles
 const labels = {
   admin: 'Administradores del servidor',
   authorizedroles: 'Creadores de contenido',

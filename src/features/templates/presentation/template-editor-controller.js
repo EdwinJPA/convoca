@@ -21,9 +21,6 @@ const field = (interaction, name) => interaction.fields.getTextInputValue(name);
 const groupIndexFromToken = (token) => (token === 'new' ? null : Number(token));
 
 const executeEdit = async (interaction) => {
-  // Discord exige reconocer el slash command en pocos segundos. La
-  // comprobación de roles puede consultar Mongo, así que se difiere antes de
-  // ella; de otro modo un servidor lento deja el comando sin panel visible.
   if (!interaction.deferred && !interaction.replied) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   }
@@ -229,8 +226,6 @@ const handleInteraction = async (interaction) => {
     } else if (action === 'basic-submit') await handleBasicSubmit(interaction, sessionId);
     else if (action === 'settings-submit') await handleSettingsSubmit(interaction, sessionId);
     else if (action === 'save') {
-      // Guardar consulta y escribe en Mongo; responder al botón antes evita
-      // que Discord venza su token y deje el guardado sin confirmación visible.
       if (!interaction.deferred && !interaction.replied) {
         await interaction.deferUpdate();
       }

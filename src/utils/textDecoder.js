@@ -1,6 +1,3 @@
-/**
- * Convierte un string hexadecimal a texto
- */
 function hexToStr(hex) {
   try {
     let str = '';
@@ -13,9 +10,6 @@ function hexToStr(hex) {
   }
 }
 
-/**
- * Limpia el texto de caracteres especiales
- */
 function cleanText(text) {
   return text.replace(/[^a-zA-Z0-9]/g, '');
 }

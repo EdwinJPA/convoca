@@ -11,7 +11,6 @@ const economyBalanceSchema = new mongoose.Schema({
     required: true,
     index: true,
   },
-  // Cada usuario tiene un saldo por categoría y servidor.
   contextId: { type: String, required: true },
   balance: {
     type: Number,

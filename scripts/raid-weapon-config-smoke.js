@@ -1,18 +1,4 @@
 #!/usr/bin/env node
-/**
- * Smoke test de la configuración de armas por raid.
- *
- * Comprueba los cupos resultantes tanto en el modelo de overrides como en el estado
- * que realmente se publica (`raidState.buildInitialState`: groups[].maxPlayers y
- * slots[].units), que es la fuente de verdad del raid una vez creado.
- *
- * Escenarios cubiertos:
- *   - Grupo con máximo 6 y dos armas de 6 cupos → deshabilitar una arma.
- *   - Grupo con máximo 3 y armas de 6 → el cupo del grupo manda.
- *   - Grupo con tres entradas repetidas del mismo arma → deshabilitar una deja dos.
- *
- * Uso: node scripts/raid-weapon-config-smoke.js
- */
 
 const assert = require('node:assert');
 
@@ -39,28 +25,24 @@ const template = {
   description: 'Template para el smoke test',
   image: '',
   weapons: {
-    // Grupo con máximo 6 y dos armas de 6 cupos cada una
     group_1: {
       displayName: 'DPS',
       defaultEmoji: '1286453830292344942',
       max_players: 6,
       data: [weapon('Falce de cristal', 6), weapon('Bastón ártico', 6)],
     },
-    // Grupo con máximo 3 aunque sus armas sumen 12
     group_2: {
       displayName: 'Tanques',
       defaultEmoji: '1286453824827031552',
       max_players: 3,
       data: [weapon('Martillo', 6), weapon('Maza pesada', 6)],
     },
-    // Tres entradas repetidas del mismo arma, 1 cupo cada una
     group_3: {
       displayName: 'Falces',
       defaultEmoji: '1286454706578657382',
       max_players: 3,
       data: [weapon('Falce de cristal', 1), weapon('Falce de cristal', 1), weapon('Falce de cristal', 1)],
     },
-    // Sin max_players: la capacidad es la suma de las armas
     group_4: {
       displayName: 'Healers',
       defaultEmoji: '1286453963209707572',
@@ -69,7 +51,6 @@ const template = {
   },
 };
 
-/** Estado publicado con una configuración dada. */
 const build = (overrides) =>
   raidState.buildInitialState({ template, weaponOverrides: overrides, lootersMax: 0, leaderId: '1' });
 
@@ -86,7 +67,6 @@ test('DPS: min(max_players 6, suma 12) = 6', () => {
 test('Tanques: el cupo del grupo (3) manda sobre las armas (12)', () => {
   const state = build(cfg.emptyOverrides());
   assert.strictEqual(groupOf(state, 'group_2').maxPlayers, 3);
-  // Ningún slot puede admitir más que el grupo
   for (const slot of slotsOf(state, 'group_2')) assert.strictEqual(slot.units, 3);
 });
 
@@ -144,7 +124,6 @@ test('Bajar el cupo del grupo recorta también los slots', () => {
 
   const state = build(overrides);
   assert.strictEqual(groupOf(state, 'group_1').maxPlayers, 3);
-  // El arma declara 6 pero el grupo manda
   for (const slot of slotsOf(state, 'group_1')) assert.strictEqual(slot.units, 3);
 });
 
@@ -156,7 +135,7 @@ test('Subir el cupo del grupo no supera la suma de las armas habilitadas', () =>
 
 test('Cambiar el cupo de un arma concreta recalcula el grupo y su slot', () => {
   const overrides = cfg.emptyOverrides();
-  cfg.ensureWeapon(overrides, 'group_4', 0).units = 5; // Santificador 2 → 5
+  cfg.ensureWeapon(overrides, 'group_4', 0).units = 5;
 
   const state = build(overrides);
   assert.strictEqual(groupOf(state, 'group_4').maxPlayers, 6);
@@ -310,7 +289,6 @@ test('Ningún customId del panel colisiona con otro enrutado', () => {
   ids.push(ui.buildGroupMaxModal(template, cfg.emptyOverrides(), PENDING_ID, 'group_3').data.custom_id);
   ids.push(ui.buildWeaponUnitsModal(template, cfg.emptyOverrides(), PENDING_ID, 'group_3', 1).data.custom_id);
 
-  // Prefijos que events.js/raidInteractions redirigen a otros manejadores
   const otherRoutes = [
     'raid:', 'weapons-', 'raid_waitlist-', 'raid_waitlist_weapons-', 'raid_cannotgo-', 'raid_looter-',
     'group_', 'template_', 'edit_', 'back_to_group_', 'back_to_weapons_',
@@ -340,17 +318,12 @@ test('Los modales llevan el índice del arma para distinguir repetidas', () => {
   assert.strictEqual(modal.components[0].components[0].data.value, '1');
 });
 
-
-// ─────────────────────────────────────────────────────────────────────────────
-// De la configuración a la inscripción real (raidState.joinSlot)
-// ─────────────────────────────────────────────────────────────────────────────
 console.log('\n── Inscripción con la configuración aplicada');
 
 const join = (state, userId, slotId) =>
   raidState.joinSlot(state, slotId, { userId, username: `u${userId}` });
 
 test('El cupo del grupo corta antes que el del arma', () => {
-  // Tanques: grupo máx 3, armas de 6 → sólo entran 3 jugadores en total
   const state = build(cfg.emptyOverrides());
   const results = [1, 2, 3, 4].map((i) => join(state, String(i), 'group_2~0'));
   assert.deepStrictEqual(results.slice(0, 3).map((r) => r.ok), [true, true, true]);
@@ -359,12 +332,11 @@ test('El cupo del grupo corta antes que el del arma', () => {
 
 test('Un arma con cupo reducido se llena antes que el grupo', () => {
   const overrides = cfg.emptyOverrides();
-  cfg.ensureWeapon(overrides, 'group_1', 0).units = 1; // Falce 6 → 1
+  cfg.ensureWeapon(overrides, 'group_1', 0).units = 1;
   const state = build(overrides);
 
   assert.strictEqual(join(state, '1', 'group_1~0').ok, true);
   assert.strictEqual(join(state, '2', 'group_1~0').ok, false, 'el arma ya está llena');
-  // Pero el grupo sigue teniendo hueco en la otra arma
   assert.strictEqual(join(state, '2', 'group_1~1').ok, true);
 });
 
@@ -382,7 +354,6 @@ test('Armas repetidas: cada entrada admite a su propio jugador', () => {
   assert.strictEqual(join(state, '1', 'group_3~0').ok, true);
   assert.strictEqual(join(state, '2', 'group_3~1').ok, true);
   assert.strictEqual(join(state, '3', 'group_3~2').ok, true);
-  // El grupo (máx 3) ya está lleno
   assert.strictEqual(raidState.groupOccupancy(state, 'group_3').current, 3);
 });
 

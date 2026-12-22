@@ -1,13 +1,6 @@
 const { EmbedBuilder, MessageFlags } = require('discord.js');
 const { logDiscordError } = require('./logging');
 
-/**
- * Crea un embed de error hermoso con redes sociales
- * @param {string} title - Título del error
- * @param {string} description - Descripción del error
- * @param {Array} fields - Campos adicionales (opcional)
- * @returns {EmbedBuilder} - Embed de error
- */
 const createErrorEmbed = (title, description, fields = []) => {
   const embed = new EmbedBuilder()
     .setTitle(`❌ ${title}`)
@@ -60,13 +53,6 @@ const createErrorEmbed = (title, description, fields = []) => {
   return embed;
 };
 
-/**
- * Crea un embed de warning hermoso con redes sociales
- * @param {string} title - Título del warning
- * @param {string} description - Descripción del warning
- * @param {Array} fields - Campos adicionales (opcional)
- * @returns {EmbedBuilder} - Embed de warning
- */
 const createWarningEmbed = (title, description, fields = []) => {
   const embed = new EmbedBuilder()
     .setTitle(`⚠️ ${title}`)
@@ -119,13 +105,6 @@ const createWarningEmbed = (title, description, fields = []) => {
   return embed;
 };
 
-/**
- * Crea un embed de información hermoso con redes sociales
- * @param {string} title - Título de la información
- * @param {string} description - Descripción de la información
- * @param {Array} fields - Campos adicionales (opcional)
- * @returns {EmbedBuilder} - Embed de información
- */
 const createInfoEmbed = (title, description, fields = []) => {
   const embed = new EmbedBuilder()
     .setTitle(`ℹ️ ${title}`)
@@ -178,13 +157,6 @@ const createInfoEmbed = (title, description, fields = []) => {
   return embed;
 };
 
-/**
- * Crea un embed de éxito hermoso con redes sociales
- * @param {string} title - Título del éxito
- * @param {string} description - Descripción del éxito
- * @param {Array} fields - Campos adicionales (opcional)
- * @returns {EmbedBuilder} - Embed de éxito
- */
 const createSuccessEmbed = (title, description, fields = []) => {
   const embed = new EmbedBuilder()
     .setTitle(`✅ ${title}`)
@@ -237,11 +209,6 @@ const createSuccessEmbed = (title, description, fields = []) => {
   return embed;
 };
 
-/**
- * Función helper para manejar respuestas de forma segura
- * @param {Object} interaction - La interacción de Discord
- * @param {Object} options - Opciones para la respuesta
- */
 const safeReply = async (interaction, options) => {
   const payload = options ? { ...options } : {};
   if ('ephemeral' in payload) {

@@ -127,8 +127,6 @@ const updateRoles = ({ sessionId, userId, guildId, roleIds, guild, append = fals
         const role = guild.roles.cache.get(roleId);
         return role && role.id !== guild.id && !role.managed;
       })
-    // Los roles configurados siempre se mencionan y reciben DM por defecto.
-    // El raid concreto todavía puede desactivar los DMs desde su configuración.
     data.notifyAll = data.roles.length > 0;
   },
 );
@@ -158,10 +156,6 @@ const updateGroup = ({ sessionId, userId, guildId, groupIndex, displayName, defa
   },
 );
 
-/**
- * Conserva temporalmente los datos del modal mientras el usuario elige un
- * icono del catálogo. El grupo no se modifica hasta confirmar un arma válida.
- */
 const stageGroupChange = ({ sessionId, userId, guildId, groupIndex, displayName, maxPlayers }) => {
   const normalizedIndex = groupIndex === null || groupIndex === undefined
     ? null
@@ -182,7 +176,6 @@ const stageGroupChange = ({ sessionId, userId, guildId, groupIndex, displayName,
   return valid;
 };
 
-/** Confirma el borrador usando exclusivamente un emoji del JSON activo. */
 const applyStagedGroupEmoji = async ({ sessionId, userId, guildId, mode, groupIndex, emojiId }) => {
   const weapon = await weaponService.getWeaponByEmojiId(String(emojiId || ''));
   if (!weapon) {
@@ -231,11 +224,6 @@ const deleteGroup = ({ sessionId, userId, guildId, groupIndex }) => mutate(
 const catalogCategories = () => weaponService.getWeaponCategories();
 const catalogWeapons = (category) => weaponService.getWeaponsByCategory(category);
 
-/**
- * Conserva el arma elegida hasta que el usuario confirme su configuracion en
- * el modal. No se modifica el grupo todavia: cerrar el modal no debe dejar un
- * arma añadida a medias.
- */
 const stageCatalogWeapon = async ({ sessionId, userId, guildId, groupIndex, emojiId }) => {
   const weapon = await weaponService.getWeaponByEmojiId(String(emojiId || ''));
   if (!weapon) throw new Error('No se encontró el arma seleccionada en el catálogo actual.');
@@ -261,7 +249,6 @@ const stageCatalogWeapon = async ({ sessionId, userId, guildId, groupIndex, emoj
   return valid;
 };
 
-/** Añade el arma únicamente después de confirmar su configuración inicial. */
 const confirmCatalogWeapon = ({
   sessionId,
   userId,

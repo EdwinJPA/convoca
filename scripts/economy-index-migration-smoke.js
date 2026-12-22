@@ -17,8 +17,6 @@ const models = [
   '../src/database/models/Weapon',
   '../src/database/models/NotifyEvent',
   '../src/database/models/economy/EconomyRole',
-  '../src/database/models/AuthorizedUser',
-  '../src/database/models/UserCategory',
   '../src/database/models/MemberLogConfig',
   '../src/database/models/MemberIdentity',
   '../src/database/models/TemporaryVoiceConfig',

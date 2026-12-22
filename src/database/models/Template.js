@@ -89,9 +89,6 @@ const templateSchema = new mongoose.Schema({
   }
 });
 
-// Un servidor no puede tener dos plantillas con el mismo nombre. La colación
-// evita variantes ambiguas como "Avalon" y "avalon", sin afectar a otros
-// servidores que sí pueden reutilizar ese título.
 templateSchema.index(
   { serverId: 1, title: 1 },
   {

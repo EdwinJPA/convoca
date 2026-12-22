@@ -63,14 +63,12 @@ function assertWidths(raid, payload, message) {
     for (const image of [null, 'https://example.com/banner.png?width=720']) {
       const raid = makeRaid(count, image);
       const message = fakeMessage();
-      // Publicación: todos los embeds reciben su ancho desde el primer envío.
       const initial = buildRaidMessagePayload(raid);
       await message.edit(initial);
       const original = assertWidths(raid, initial, message);
       if (count === 52) assert.equal(original.length, 3);
       registry.register({ raidId: raid.eventId, raid, message });
       try {
-        // Entrar/salir en la primera, segunda y última página no cambia el ancho.
         for (const index of [0, 25, count - 1]) {
           const userId = `user-${index}`;
           joinSlot(raid, raid.slots[index].slotId, { userId, username: userId });
@@ -84,7 +82,6 @@ function assertWidths(raid, payload, message) {
         }
         assert.equal(message.uploads, 1, 'las inscripciones no deben volver a subir el separador');
 
-        // Tras reiniciar no se necesita una URL persistida ni un archivo en memoria.
         registry.unregister(raid.eventId);
         registry.register({ raidId: raid.eventId, raid: structuredClone(raid), message });
         assert.equal(await registry.renderAndEdit(raid.eventId), true);
@@ -96,7 +93,6 @@ function assertWidths(raid, payload, message) {
     }
   }
 
-  // Raids anteriores al arreglo y reintentos de una subida fallida.
   const legacy = makeRaid();
   legacy.imageSpacerUrl = 'https://cdn.example.com/old-spacer.png?expired=true';
   const message = fakeMessage();
@@ -109,7 +105,6 @@ function assertWidths(raid, payload, message) {
   assertWidths(legacy, retry, message);
   assert.ok(message.attachments.has('banner'), 'se borró un adjunto ajeno al separador');
 
-  // Cambiar el banner reemplaza el separador sin acumular archivos del mismo nombre.
   legacy.image = 'https://example.com/banner.png?width=720';
   const changed = buildRaidMessagePayload(legacy, legacy, message);
   await message.edit(changed);
@@ -121,7 +116,6 @@ function assertWidths(raid, payload, message) {
   await message.edit(removed);
   assertWidths(legacy, removed, message);
 
-  // Pasar de una página a dos también prepara el adjunto en la actualización.
   const growing = makeRaid(18);
   const growingMessage = fakeMessage();
   const single = buildRaidMessagePayload(growing);

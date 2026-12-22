@@ -11,8 +11,6 @@ const {
 } = require('../services/temporaryVoiceService');
 const { collectAllowedMemberIds } = require('./raidThread');
 
-// Discord reemplaza la lista completa de overwrites en cada sincronización.
-// Serializar por sala impide que una respuesta REST vieja restaure permisos.
 const syncQueues = new Map();
 
 const memberPermissions = [
@@ -48,9 +46,6 @@ const buildPermissionOverwrites = (guild, allowedIds, visibilityRoleId = null) =
   const overwrites = [{
     id: guild.id,
     type: OverwriteType.Role,
-    // La sala no debe delatar que un raid está en curso. Los participantes y
-    // el bot reciben permisos explícitos debajo; el resto ni la ve ni puede
-    // conectarse.
     deny: [
       PermissionFlagsBits.ViewChannel,
       PermissionFlagsBits.Connect,
@@ -65,9 +60,6 @@ const buildPermissionOverwrites = (guild, allowedIds, visibilityRoleId = null) =
     });
   }
 
-  // Este rol puede detectar que el raid está activo, pero no entrar: Connect
-  // sigue denegado por el overwrite de @everyone. Solo los inscritos reciben
-  // Connect como permiso individual.
   if (visibilityRoleId && visibilityRoleId !== guild.id && guild.roles?.cache?.has(visibilityRoleId)) {
     overwrites.push({
       id: visibilityRoleId,
@@ -94,9 +86,6 @@ const fetchRaidVoiceChannel = async (guild, channelId) => {
 };
 
 const resolveRaidVoiceLocation = async (guild, raid) => {
-  // La categoría seleccionada en /raid create es el destino explícito de la
-  // sala. El canal de publicación solo define dónde se muestra el raid y se
-  // envían sus menciones; no necesita pertenecer a esta categoría.
   if (raid.voiceCategoryId) {
     const category = await fetchRaidVoiceChannel(guild, raid.voiceCategoryId);
     if (category?.type !== ChannelType.GuildCategory) {
@@ -108,8 +97,6 @@ const resolveRaidVoiceLocation = async (guild, raid) => {
     };
   }
 
-  // Compatibilidad con raids creados antes de que se pudiera elegir la
-  // categoría de voz: toman la categoría del canal de publicación.
   const sourceChannel = await fetchRaidVoiceChannel(guild, raid.channelId);
   if (!sourceChannel) return null;
 
@@ -117,9 +104,6 @@ const resolveRaidVoiceLocation = async (guild, raid) => {
     || (sourceChannel.parentId
       ? await fetchRaidVoiceChannel(guild, sourceChannel.parentId)
       : null);
-  // En un hilo, `parent` es el canal de texto que lo contiene. Subimos una
-  // vez más para usar su categoría; un canal de voz no puede tener un texto
-  // como padre.
   const category = parent?.type === ChannelType.GuildCategory
     ? parent
     : parent?.parent
@@ -204,9 +188,6 @@ const syncRaidVoiceChannelNow = async (guild, raid) => {
   const channel = await fetchRaidVoiceChannel(guild, raid.voiceChannelId);
   if (!channel || channel.type !== ChannelType.GuildVoice) return { ok: false, reason: 'gone' };
 
-  // Una vez iniciado el evento, la lista de acceso es una fotografía del
-  // roster en ese instante. No se vuelven a escribir permisos ni se expulsa a
-  // nadie que ya esté conectado, aunque una llamada atrasada llegue después.
   if (raid.status !== 'active') {
     return { ok: true, reason: 'frozen', channel };
   }
@@ -216,7 +197,6 @@ const syncRaidVoiceChannelNow = async (guild, raid) => {
     buildPermissionOverwrites(guild, allowedIds, raid.voiceVisibilityRoleId),
     `Sincronización de participantes del raid #${raid.eventId}`,
   );
-  // Quitar Connect no expulsa de inmediato a quien ya está conectado.
   const allowed = new Set(allowedIds);
   const unauthorized = [...(channel.members?.values() || [])]
     .filter((member) => member.id !== guild.members.me?.id && !allowed.has(member.id));
@@ -274,9 +254,6 @@ const clearRaidVoiceReference = async ({ guildId, raidId, channelId }) => {
   );
   if (!raid) return false;
 
-  // Los raids cerrados se eliminan del registro en memoria, pero su mensaje
-  // continúa visible. Si su sala temporal se borra después, quitamos también
-  // la referencia del embed para que no quede un enlace muerto.
   if (raid.channelId && raid.messageId && raid.stateVersion >= 2) {
     try {
       const { client } = require('./client');

@@ -32,17 +32,14 @@ const notifyEventSchema = new mongoose.Schema({
     type: String,
     required: true,
   },
-  /** Total de miembros no-bot al crear la notificación (para calcular "sin responder") */
   totalMembers: {
     type: Number,
     default: 0,
   },
-  /** IDs de usuarios que confirmaron asistencia */
   attending: {
     type: [String],
     default: [],
   },
-  /** IDs de usuarios que indicaron que no asistirán */
   not_attending: {
     type: [String],
     default: [],

@@ -1,13 +1,7 @@
-/**
- * Prueba de humo de src/services/raidStateMigration.js contra un snapshot
- * legacy sintético (mismo formato de texto que producía el events.js
- * pre-refactor). No requiere BD ni Discord: se stubea templateService.
- */
 const assert = require('assert');
 const path = require('path');
 const Module = require('module');
 
-// --- Stub de templateService.getTemplateByName (evita tocar la BD real) ---
 const template = {
   weapons: {
     group_1: {
@@ -43,10 +37,6 @@ const snapshot = {
     { name: 'Líder de la actividad:', value: '<@111111111111111111>' },
     { name: 'Hora de la actividad:', value: '<t:1:F>' },
     { name: 'Armas a utilizar:', value: 'Revisa la lista de armas en el mensaje anclado.' },
-    // El renderer legacy (pre-refactor) escribía siempre el nombre de catálogo
-    // ("Daga doble"), nunca la etiqueta — las etiquetas son un campo nuevo que
-    // no existía cuando se generó este snapshot. La migración debe repartir
-    // ambas líneas entre los dos slots homónimos por orden de llegada (FIFO).
     {
       name: '<:111:111> DPS (2/2):',
       value: '<:weapon:1> Daga doble <@222222222222222222>\n<:weapon:1> Daga doble <@333333333333333333>',
@@ -76,8 +66,6 @@ async function run() {
   assert.strictEqual(raidDoc.stateVersion, 2);
   assert.strictEqual(raidDoc.leaderId, '111111111111111111');
 
-  // Las dos builds de "Daga doble" deben tener EXACTAMENTE un usuario cada una,
-  // no un conteo cruzado (esto es lo que estaba roto antes del refactor).
   const slotA = raidDoc.slots.find(s => s.groupKey === 'group_1' && s.itemIndex === 0);
   const slotB = raidDoc.slots.find(s => s.groupKey === 'group_1' && s.itemIndex === 1);
   assert.strictEqual(slotA.users.length, 1);
@@ -89,8 +77,6 @@ async function run() {
   assert.strictEqual(current, 2);
   assert.strictEqual(max, 2);
 
-  // Waitlist: la línea con nombre de arma resuelve slotIds; la línea legacy
-  // (solo mención) queda como comodín (slotIds: []).
   assert.strictEqual(raidDoc.waitlist.length, 2);
   const withPref = raidDoc.waitlist.find(w => w.userId === '444444444444444444');
   const wildcard = raidDoc.waitlist.find(w => w.userId === '555555555555555555');

@@ -42,15 +42,10 @@ app.listen(PORT, () => {
   console.log(`[INFO] Servidor HTTP corriendo en puerto ${PORT}`);
 });
 
-// Red de seguridad: un fallo dentro de un manejador no puede tumbar el bot.
-// Se instala antes que nada para cubrir también el arranque.
 installProcessGuards(client);
 
 global.discordClient = client;
 
-/**
- * Función para cargar todos los comandos desde los archivos
- */
 function loadCommands() {
   const commands = [];
   const foldersPath = path.join(__dirname, 'src/commands');
@@ -78,9 +73,6 @@ function loadCommands() {
   return commands;
 }
 
-/**
- * Función para registrar comandos globalmente en Discord
- */
 async function registerGlobalCommands() {
   try {
     const commands = loadCommands();
@@ -102,9 +94,6 @@ async function registerGlobalCommands() {
   }
 }
 
-/**
- * Función para registrar comandos en un servidor específico (guild)
- */
 async function registerGuildCommands() {
   try {
     const commands = loadCommands();
@@ -132,10 +121,6 @@ async function registerGuildCommands() {
   }
 }
 
-/**
- * Función para registrar comandos según la configuración
- * Si existe GUILD_ID se registran solo en ese servidor, si no, globalmente.
- */
 async function registerCommands() {
   let registered;
   if (process.env.GUILD_ID) {
@@ -147,9 +132,6 @@ async function registerCommands() {
   }
   if (!registered) return false;
 
-  // Los comandos globales pueden tardar en aparecer en un servidor. Publicar
-  // los dos paneles también en los servidores indicados hace que estén
-  // disponibles allí de inmediato y los mantiene actualizados en cada inicio.
   const targetGuildIds = [...new Set(String(process.env.REGISTRATION_COMMAND_GUILD_IDS || '')
     .split(',').map((id) => id.trim()).filter(Boolean))];
   if (!targetGuildIds.length) return true;
@@ -181,24 +163,13 @@ async function registerCommands() {
   }
 }
 
-/**
- * Función principal para inicializar el bot
- */
 async function initializeBot() {
   try {
     await connectDB();
 
-    // Asegurar colecciones en BD (crear si no existen)
     const { ensureCollections } = require('./src/database/bootstrap');
     await ensureCollections();
 
-    // Cargar las armas del catálogo del entorno actual (weapons.json en
-    // producción, weapons_dev.json en desarrollo) que aún no estén en la BD.
-    //
-    // Solo inserta lo que falta: las armas ya existentes no se tocan. Sin esto,
-    // /show_all_weapons y /show_all_categories consultan Mongo directamente
-    // (sin fallback al JSON) y muestran "0 armas". Además desactiva las que ya
-    // no figuran en ningún catálogo (la propia función lo registra en el log).
     try {
       const { seedWeaponsFromCatalog } = require('./src/services/weaponService');
       const { getWeaponsPath } = require('./src/weapons/weaponsSource');

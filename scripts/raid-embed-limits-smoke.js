@@ -1,14 +1,4 @@
 #!/usr/bin/env node
-/**
- * Smoke test de los límites del embed del raid publicado.
- *
- * Cada grupo del template ocupa un campo del embed, y Discord solo admite 25.
- * Con 17 grupos discord.js rechazaba el embed entero ("Invalid number value"):
- * el raid no se podía publicar y un raid ya publicado tampoco se podía volver a
- * renderizar, así que se quedaba congelado al apuntarse alguien.
- *
- * No necesita BD ni bot. Uso: node scripts/raid-embed-limits-smoke.js
- */
 
 const assert = require('node:assert');
 
@@ -66,7 +56,6 @@ const raid = {
   stateVersion: 2,
 };
 
-/** Estado con todas las plazas ocupadas, que es el caso más pesado. */
 const fullState = (grupos, armas) => {
   const state = buildInitialState({ template: makeTemplate(grupos, armas), leaderId: 'L1', lootersMax: 2 });
   for (const slot of state.slots) joinSlot(state, slot.slotId, { userId: USER, username: 'u' });

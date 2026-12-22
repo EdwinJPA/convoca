@@ -1,6 +1,5 @@
 const { SlashCommandBuilder, InteractionContextType } = require('discord.js');
 
-/** Definición declarativa del comando; no contiene lógica de negocio. */
 const buildTemplateCommandDefinition = () => new SlashCommandBuilder()
   .setName('template')
   .setContexts(InteractionContextType.Guild)

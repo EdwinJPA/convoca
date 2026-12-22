@@ -1,13 +1,4 @@
 #!/usr/bin/env node
-/**
- * Smoke test del panel de configuración de armas de `/raid create`.
- *
- * Cubre el reparto de la lista en varios campos del embed. Antes se volcaba
- * entera en uno solo y se recortaba a 1024 caracteres, así que con 11 grupos los
- * últimos desaparecían del panel sin ningún aviso.
- *
- * No necesita BD ni bot. Uso: node scripts/raid-weapon-panel-smoke.js
- */
 
 const assert = require('node:assert');
 
@@ -31,7 +22,6 @@ const test = (name, fn) => {
 const EMOJI = '1543135270474620968';
 const ZWSP = '​';
 
-/** Template con `grupos` grupos de `armas` armas cada uno. */
 const makeTemplate = (grupos, armas = 1, nombre = 'Falce de cristal') => ({
   title: 'T',
   weapons: Object.fromEntries(
@@ -51,7 +41,6 @@ const makeTemplate = (grupos, armas = 1, nombre = 'Falce de cristal') => ({
   ),
 });
 
-/** Campos del embed que forman la lista (el primero y sus continuaciones). */
 const listFields = (embed, titulo) => {
   const json = embed.toJSON();
   const inicio = (json.fields || []).findIndex((f) => f.name.startsWith(titulo));
@@ -66,7 +55,6 @@ const listFields = (embed, titulo) => {
 const listLines = (embed, titulo) =>
   listFields(embed, titulo).flatMap((f) => f.value.split('\n'));
 
-/** Líneas de la lista de grupos, que vive en la descripción. */
 const overviewLines = (embed) => (embed.toJSON().description || '').split('\n');
 
 console.log('\n── Panel principal: todos los grupos salen listados');
@@ -90,8 +78,6 @@ console.log('\n── La lista se ve seguida, sin huecos');
 test('la lista de grupos va en la descripción, no repartida en campos', () => {
   const json = buildOverviewPanel(makeTemplate(11), {}, 'p1').embeds[0].toJSON();
   assert.ok(json.description.includes('**Grupos (capacidad total: 11)**'));
-  // Un campo de continuación (título de ancho cero) es justo lo que metía el
-  // hueco visible en mitad de la lista.
   assert.ok(!(json.fields || []).some((f) => f.name === ZWSP), 'hay campos de continuación');
 });
 
@@ -146,8 +132,6 @@ test('nunca se parte una etiqueta de emoji por la mitad', () => {
 console.log('\n── Cuando ni así cabe, se avisa');
 
 test('un template desmedido avisa de cuántos grupos faltan', () => {
-  // 60 grupos con armas de nombre largo no caben en los 4096 de la descripción:
-  // hay que decirlo, no callarlo.
   const template = makeTemplate(60, 4, 'Arma con un nombre bien largo para gastar sitio');
   const { description } = buildOverviewPanel(template, {}, 'p1').embeds[0].toJSON();
   assert.match(description, /…y \d+ más/);

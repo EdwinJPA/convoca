@@ -1,16 +1,10 @@
 const { SlashCommandBuilder, EmbedBuilder, MessageFlags, InteractionContextType } = require('discord.js');
 const { createErrorEmbed } = require('../../utils/errorEmbeds');
 
-/**
- * Comando para calcular división de botín entre jugadores
- */
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('split')
     .setDescription('Calcula la división de botín entre jugadores')
-    // Solo en servidor, como el resto de comandos: la política de permisos
-    // necesita el miembro y sus roles, así que en un DM el comando aparecía
-    // pero siempre respondía "Acceso Denegado".
     .setContexts(InteractionContextType.Guild)
     .addStringOption(option =>
       option
@@ -45,24 +39,19 @@ module.exports = {
 
   async execute(interaction) {
     try {
-      // Defer la respuesta para evitar timeouts
       await interaction.deferReply();
 
-      // Obtener los valores de los parámetros
       const motivo = interaction.options.getString('motivo');
       const cantidadTotal = interaction.options.getInteger('cantidad_total');
       const jugadores = interaction.options.getInteger('jugadores');
       const taxPorcentaje = interaction.options.getNumber('tax') || 0;
 
-      // Calcular el impuesto y la cantidad neta
       const impuesto = Math.floor(cantidadTotal * (taxPorcentaje / 100));
       const cantidadNeta = cantidadTotal - impuesto;
 
-      // Calcular la división
       const porJugador = Math.floor(cantidadNeta / jugadores);
       const resto = cantidadNeta % jugadores;
 
-      // Crear el embed de resultado
       const resultEmbed = new EmbedBuilder()
         .setTitle("💰 División de Botín")
         .setDescription(`**Motivo:** ${motivo}`)
@@ -91,7 +80,6 @@ module.exports = {
         })
         .setTimestamp();
 
-      // Si hay impuesto, mostrar información adicional
       if (taxPorcentaje > 0) {
         resultEmbed.addFields([
           {
@@ -112,7 +100,6 @@ module.exports = {
         ]);
       }
 
-      // Si hay resto, añadir información sobre él
       if (resto > 0) {
         resultEmbed.addFields([
           {
@@ -123,7 +110,6 @@ module.exports = {
         ]);
       }
 
-      // Añadir redes sociales
       resultEmbed.addFields([
         {
           name: "🔗 Mis Redes Sociales",
@@ -150,7 +136,6 @@ module.exports = {
       await interaction.editReply({
         embeds: [resultEmbed]
       });
-
     } catch (error) {
       console.error('[ERROR] Error en comando split:', error);
 

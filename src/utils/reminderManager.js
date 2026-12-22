@@ -2,28 +2,12 @@ const { parseMinutes, formatMinutes } = require('./time');
 const { createReminderEmbed } = require('./embed');
 const { enqueueDmBatch } = require('./notificationLimiter');
 
-/**
- * Mapa para almacenar los recordatorios activos
- * Estructura: { interactionId: { timeoutId, participants, templateName, channelId, guildId, interestedUsers } }
- */
 const activeReminders = new Map();
 
-/**
- * Crea un recordatorio para una actividad
- * @param {string} interactionId - ID único de la interacción
- * @param {string} reminderTime - Tiempo del recordatorio en minutos (ej: "10", "30")
- * @param {number} eventTimestampMs - Timestamp Unix del evento en milisegundos
- * @param {string} templateName - Nombre del template
- * @param {string} channelId - ID del canal donde se creó la actividad
- * @param {string} guildId - ID del servidor
- * @param {string} activityTitle - Título de la actividad
- * @param {Array} participants - Lista de participantes (se actualizará dinámicamente)
- */
 const createReminder = (interactionId, reminderTime, eventTimestampMs, templateName, channelId, guildId, activityTitle, participants = []) => {
   try {
     const reminderDelayMs = parseMinutes(reminderTime);
 
-    // El recordatorio se envía X minutos antes del evento
     const fireAtMs = eventTimestampMs - reminderDelayMs;
     const delayMs = fireAtMs - Date.now();
 
@@ -50,18 +34,12 @@ const createReminder = (interactionId, reminderTime, eventTimestampMs, templateN
 
     console.log(`[INFO] Recordatorio creado para "${activityTitle}" - disparo en ${Math.round(delayMs / 60000)} min`);
     return timeoutId;
-
   } catch (error) {
     console.error('[ERROR] Error creando recordatorio:', error);
     return null;
   }
 };
 
-/**
- * Actualiza la lista de participantes de un recordatorio
- * @param {string} interactionId - ID de la interacción
- * @param {Array} participants - Nueva lista de participantes
- */
 const updateReminderParticipants = (interactionId, participants) => {
   const reminder = activeReminders.get(interactionId);
   if (reminder) {
@@ -70,11 +48,6 @@ const updateReminderParticipants = (interactionId, participants) => {
   }
 };
 
-/**
- * Agrega un usuario interesado a un recordatorio
- * @param {string} interactionId - ID de la interacción
- * @param {string} userId - ID del usuario
- */
 const addInterestedUser = (interactionId, userId) => {
   const reminder = activeReminders.get(interactionId);
   if (reminder && reminder.interestedUsers) {
@@ -83,15 +56,6 @@ const addInterestedUser = (interactionId, userId) => {
   }
 };
 
-/**
- * Envía la notificación de recordatorio a todos los participantes
- * @param {string} interactionId - ID de la interacción
- * @param {string} templateName - Nombre del template
- * @param {string} channelId - ID del canal
- * @param {string} guildId - ID del servidor
- * @param {string} activityTitle - Título de la actividad
- * @param {Array} participants - Lista de participantes
- */
 const sendReminderNotification = async (interactionId, templateName, channelId, guildId, activityTitle, participants) => {
   try {
     const { client } = require('./client');
@@ -108,8 +72,6 @@ const sendReminderNotification = async (interactionId, templateName, channelId, 
     let updatedParticipants = participants || [];
     let raidDoc = null;
     try {
-      // interactionId es el raidId (ver src/commands/utility/raid.js): se lee el
-      // estado estructurado actual en vez de reconstruirlo desde el texto del embed.
       const RaidEvent = require('../database/models/RaidEvent');
       const { participantMentions } = require('../services/raidState');
       raidDoc = await RaidEvent.findOne({ eventId: interactionId, guildId });
@@ -143,8 +105,6 @@ const sendReminderNotification = async (interactionId, templateName, channelId, 
       }
     });
 
-    // Los Sets en memoria no sobreviven a un reinicio. El líder sí está
-    // persistido en RaidEvent, por lo que siempre se recupera desde allí.
     if (raidDoc?.leaderId) interestedUsers.add(raidDoc.leaderId);
 
     let successfulDMs = 0;
@@ -171,16 +131,11 @@ const sendReminderNotification = async (interactionId, templateName, channelId, 
     });
 
     console.log(`[INFO] Recordatorio enviado para ${templateName}: ${successfulDMs} DMs exitosos, ${failedDMs} DMs fallidos, ${updatedParticipants.length} participantes`);
-
   } catch (error) {
     console.error('[ERROR] Error enviando recordatorio:', error);
   }
 };
 
-/**
- * Cancela un recordatorio
- * @param {string} interactionId - ID de la interacción
- */
 const cancelReminder = (interactionId) => {
   const reminder = activeReminders.get(interactionId);
   if (reminder) {
@@ -190,7 +145,6 @@ const cancelReminder = (interactionId) => {
   }
 };
 
-/** Cancela el timeout anterior y lo reconstruye desde el estado persistido del raid. */
 const rescheduleRaidReminder = (raid) => {
   cancelReminder(raid.eventId);
   if (!raid.reminder || !raid.eventTimestamp || raid.status !== 'active') return null;
@@ -209,17 +163,10 @@ const rescheduleRaidReminder = (raid) => {
   return timeoutId;
 };
 
-/**
- * Obtiene todos los recordatorios activos
- * @returns {Map} Mapa de recordatorios activos
- */
 const getActiveReminders = () => {
   return activeReminders;
 };
 
-/**
- * Limpia todos los recordatorios (útil para shutdown)
- */
 const clearAllReminders = () => {
   for (const [interactionId, reminder] of activeReminders) {
     clearTimeout(reminder.timeoutId);

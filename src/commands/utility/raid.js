@@ -55,11 +55,6 @@ const {
   formatRetryAfter,
 } = require('../../utils/notificationLimiter');
 
-/**
- * Almacena temporalmente los parámetros de raid pendiente de publicación.
- * key: originalInteractionId, value: { ...raidParams, weaponOverrides }
- * Se limpian automáticamente a los 15 minutos (expiración del token de Discord).
- */
 const pendingRaids = new Map();
 const shouldNotifyRolesByDefault = (roleIds) => Array.isArray(roleIds) && roleIds.length > 0;
 
@@ -141,9 +136,6 @@ const validateReminder = (reminder, eventTimestamp) => {
   return reminder;
 };
 
-/**
- * Manejador del subcomando /raid kick
- */
 async function executeKickSubcommand(interaction) {
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
@@ -199,8 +191,6 @@ async function executeKickSubcommand(interaction) {
   });
 
   setImmediate(async () => {
-    // El expulsado pierde también el acceso al hilo privado, y un promovido
-    // desde la lista de espera lo gana.
     if (runtime.raid.threadId && runtime.raid.status === 'active') {
       try {
         await syncRaidThread(interaction.guild, runtime.raid);
@@ -255,11 +245,6 @@ async function executeKickSubcommand(interaction) {
   });
 }
 
-
-/**
- * Genera un ID corto único para identificar un raid (6 caracteres alfanuméricos).
- * Excluye O, I, 0, 1 para mejor legibilidad.
- */
 function generateRaidId() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let id = '';
@@ -269,9 +254,6 @@ function generateRaidId() {
   return id;
 }
 
-/**
- * Manejador del subcomando /raid edit
- */
 async function executeEditSubcommand(interaction) {
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
@@ -416,9 +398,6 @@ async function executeEditSubcommand(interaction) {
   await interaction.editReply(overviewFor(pendingRaids.get(interaction.id), interaction.id));
 }
 
-/**
- * Manejador del subcomando /raid close
- */
 async function executeCloseSubcommand(interaction) {
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
@@ -441,7 +420,6 @@ async function executeCloseSubcommand(interaction) {
     });
   }
 
-  // El cierre manual conserva el acceso directo al panel de asistencia.
   const panel = attendancePanelPayload(runtime);
   if (!panel) {
     return interaction.editReply({ content: `✅ Raid **#${raidId}** finalizado correctamente.` });
@@ -452,14 +430,6 @@ async function executeCloseSubcommand(interaction) {
   });
 }
 
-/**
- * Enrutador de todas las interacciones del panel de configuración de armas
- * de `/raid create` (customId con prefijo `raidcfg-`).
- *
- * Cubre: selección de grupo/arma, botones de deshabilitar y restablecer,
- * y los modales de cupo del grupo / cupo del arma.
- * @param {import('discord.js').Interaction} interaction
- */
 async function handleWeaponConfigInteraction(interaction) {
   const parsed = parseId(interaction.customId);
   if (!parsed) return;
@@ -479,31 +449,29 @@ async function handleWeaponConfigInteraction(interaction) {
       } else {
         await interaction.update(expired);
       }
-    } catch { /* ignored */ }
+    } catch { }
     return;
   }
 
-  // Sólo el líder que lanzó el comando puede tocar el panel
   if (pending.user?.id && interaction.user.id !== pending.user.id) {
     try {
       await interaction.reply({
         content: 'Solo quien inició esta creación o edición puede configurar el raid.',
         flags: MessageFlags.Ephemeral,
       });
-    } catch { /* ignored */ }
+    } catch { }
     return;
   }
 
   const { template } = pending;
   const overrides = pending.weaponOverrides;
 
-  // Validar que el grupo/arma referidos sigan existiendo en el template
   const actionsWithoutGroup = new Set(['home', 'gpage', 'basic', 'settings', 'mbasic', 'msettings', 'cancel', 'resetall', 'roles', 'joinroles']);
   const group = !actionsWithoutGroup.has(action) && groupKey ? template.weapons?.[groupKey] : null;
   if (!actionsWithoutGroup.has(action) && groupKey && !group) {
     try {
       await interaction.update(overviewFor(pending, pendingId));
-    } catch { /* ignored */ }
+    } catch { }
     return;
   }
 
@@ -521,7 +489,6 @@ async function handleWeaponConfigInteraction(interaction) {
 
   try {
     switch (action) {
-      // ── Navegación
       case 'home':
         return await interaction.update(overviewFor(pending, pendingId, groupKey));
 
@@ -547,8 +514,6 @@ async function handleWeaponConfigInteraction(interaction) {
             flags: MessageFlags.Ephemeral,
           });
         }
-        // Discord sólo muestra roles existentes, pero uno puede borrarse
-        // mientras el selector permanece abierto.
         const missing = selectedRoleIds.filter((roleId) => !interaction.guild.roles.cache.has(roleId));
         if (missing.length > 0) {
           return await interaction.reply({
@@ -675,7 +640,6 @@ async function handleWeaponConfigInteraction(interaction) {
         return await interaction.update(overviewFor(pending, pendingId));
       }
 
-      // ── Acciones sobre el grupo
       case 'gtoggle': {
         const entry = ensureGroup(overrides, groupKey);
         entry.disabled = !entry.disabled;
@@ -699,7 +663,6 @@ async function handleWeaponConfigInteraction(interaction) {
           buildGroupMaxModal(template, overrides, pendingId, groupKey)
         );
 
-      // ── Acciones sobre un arma
       case 'wtoggle': {
         if (!hasWeapon) {
           return await interaction.update(groupFor(pending, pendingId, groupKey));
@@ -730,13 +693,11 @@ async function handleWeaponConfigInteraction(interaction) {
         );
       }
 
-      // ── Modales
       case 'mgmax': {
         const raw = interaction.fields.getTextInputValue('value').trim();
         const entry = ensureGroup(overrides, groupKey);
 
         if (raw === '') {
-          // Vacío = volver al valor del template (auto = suma de armas)
           entry.maxPlayers = null;
         } else {
           const parsedValue = toPositiveInt(raw);
@@ -759,7 +720,6 @@ async function handleWeaponConfigInteraction(interaction) {
         const entry = ensureWeapon(overrides, groupKey, weaponIndex);
 
         if (raw === '0') {
-          // 0 equivale a deshabilitar el arma
           entry.disabled = true;
           entry.units = null;
         } else {
@@ -791,25 +751,10 @@ async function handleWeaponConfigInteraction(interaction) {
           flags: MessageFlags.Ephemeral,
         });
       }
-    } catch { /* ignored */ }
+    } catch { }
   }
 }
 
-/**
- * Manejador del botón de confirmar y publicar raid.
- * Lee los parámetros pendientes, construye el estado estructurado del raid
- * (grupos/slots congelados desde el template) y lo publica.
- * @param {import('discord.js').ButtonInteraction} interaction
- */
-/**
- * Actualiza el mensaje efímero del líder sin propagar el fallo.
- *
- * Soporta tanto una interacción aún sin reconocer como una confirmación ya
- * diferida, y nunca permite que un fallo del mensaje efímero tumbe el proceso.
- * @param {Object} interaction
- * @param {Object} payload
- * @returns {Promise<boolean>} true si se pudo actualizar.
- */
 async function safeInteractionUpdate(interaction, payload) {
   try {
     if ((interaction.deferred || interaction.replied) && typeof interaction.editReply === 'function') {
@@ -824,17 +769,6 @@ async function safeInteractionUpdate(interaction, payload) {
   }
 }
 
-/**
- * Separa los roles que todavía existen en el servidor de los que ya no.
- *
- * Entre el /raid create y la confirmación pueden pasar hasta 15 minutos: si un
- * rol se borró por el camino, Discord rechaza el mensaje completo por
- * allowed_mentions inválido. Perder el raid entero por un rol de menos no
- * compensa, así que se publican solo los que siguen vivos.
- * @param {import('discord.js').Guild} guild
- * @param {string[]} roleIds
- * @returns {{ valid: string[], missing: string[] }}
- */
 function resolveMentionableRoles(guild, roleIds) {
   const valid = [];
   const missing = [];
@@ -883,7 +817,6 @@ async function handleConfirmRaidCreate(interaction) {
 
   const weaponOverrides = pending.weaponOverrides || emptyOverrides();
 
-  // No tiene sentido publicar un raid sin ninguna plaza disponible
   if (getTotalCapacity(template, weaponOverrides) <= 0) {
     await safeInteractionUpdate(interaction, {
       content: '⚠️ No puedes publicar el raid: todas las armas están deshabilitadas. ' +
@@ -893,9 +826,6 @@ async function handleConfirmRaidCreate(interaction) {
     return;
   }
 
-  // El canal se valida al abrir el panel. Se vuelve a resolver aquí porque
-  // puede haberse borrado o el bot puede haber perdido permisos mientras el
-  // líder configuraba armas.
   const channel = interaction.guild.channels.cache.get(pending.activityChannelId)
     || await interaction.guild.channels.fetch(pending.activityChannelId).catch(() => null);
   if (!channel || typeof channel.send !== 'function') {
@@ -906,9 +836,6 @@ async function handleConfirmRaidCreate(interaction) {
     return;
   }
 
-  // Los roles se resuelven aquí y no en el /raid create: entre ambos
-  // pasos pueden mediar 15 minutos y un rol borrado hace que Discord rechace
-  // el mensaje completo por allowed_mentions inválido.
   const { valid: mentionRoles, missing: missingRoles } = resolveMentionableRoles(
     interaction.guild,
     finalNotificationRoles
@@ -949,7 +876,6 @@ async function handleConfirmRaidCreate(interaction) {
     }
   }
 
-  // Marcar como procesado para evitar dobles publicaciones
   pendingRaids.delete(originalId);
 
   const raidId = generateRaidId();
@@ -995,10 +921,8 @@ async function handleConfirmRaidCreate(interaction) {
     status: 'active',
   });
 
-  // Registrar ANTES de publicar para que los botones puedan resolverlo en cuanto exista el mensaje.
   raidRegistry.register({ raidId, raid: raidDoc, message: null, templateName });
 
-  // Publicar el raid en el canal.
   const contenidoBase = buildRaidMessagePayload(raidDoc);
   const mentionBatches = buildRoleMentionBatches(mentionRoles);
   const firstMentionBatch = mentionBatches[0];
@@ -1016,13 +940,9 @@ async function handleConfirmRaidCreate(interaction) {
   } catch (publishError) {
     logDiscordError('handleConfirmRaidCreate: fallo publicando el raid con menciones', publishError);
 
-    // Reintento sin menciones. Que falte el ping es molesto; perder el raid
-    // entero porque el bot no puede mencionar un rol lo es mucho más.
     if (firstMentionBatch) {
       try {
         raidMessage = await channel.send(contenidoBase);
-        // El raid se publicó sin la primera tanda: reintentarlo tras guardar
-        // deja el mensaje interactivo disponible incluso si falla el ping.
         pendingMentionBatches = mentionBatches;
       } catch (retryError) {
         logDiscordError('handleConfirmRaidCreate: fallo publicando el raid sin menciones', retryError);
@@ -1042,9 +962,6 @@ async function handleConfirmRaidCreate(interaction) {
   raidRegistry.setMessage(raidId, raidMessage);
   raidDoc.messageId = raidMessage.id;
 
-  // Hilo privado de coordinación: solo lo ven y escriben los anotados en el
-  // embed (participantes y looters) más el líder. Si no se puede crear, el raid
-  // ya está publicado y no se revierte: se avisa al líder y se sigue.
   let avisoHilo = null;
   let createdThread = null;
   if (threadEnabled) {
@@ -1064,9 +981,6 @@ async function handleConfirmRaidCreate(interaction) {
     }
   }
 
-  // Persistir antes de confirmar o lanzar efectos secundarios. Si la base de
-  // datos falla, se retira el mensaje recién creado para no dejar un raid
-  // interactivo que reaparezca con estado antiguo tras un reinicio.
   try {
     await raidRegistry.saveRaid(raidId);
     console.log(`[INFO] Raid #${raidId} guardado en DB (messageId: ${raidMessage.id})`);
@@ -1090,7 +1004,6 @@ async function handleConfirmRaidCreate(interaction) {
 
   if (createdThread) {
     try {
-      // El raid ya está persistido; este render añade el enlace al hilo.
       const rendered = await raidRegistry.renderAndEdit(raidId);
       if (!rendered) throw new Error('Discord no actualizó el mensaje');
     } catch (error) {
@@ -1101,8 +1014,6 @@ async function handleConfirmRaidCreate(interaction) {
     }
   }
 
-  // Discord limita el contenido y allowedMentions de cada mensaje. Las tandas
-  // restantes conservan todos los roles sin truncarlos, en mensajes separados.
   for (const batch of pendingMentionBatches) {
     try {
       await channel.send({
@@ -1115,8 +1026,6 @@ async function handleConfirmRaidCreate(interaction) {
     }
   }
 
-  // Confirmar al líder que el raid fue publicado (actualiza el mensaje ephemeral).
-  // Si esto falla el raid ya está publicado, así que no se revierte nada.
   const avisos = [];
   if (avisoHilo) {
     avisos.push(avisoHilo);
@@ -1139,7 +1048,6 @@ async function handleConfirmRaidCreate(interaction) {
     components: [],
   });
 
-  // Configurar recordatorio si aplica (clave = raidId, sobrevive a un reinicio vía migración)
   if (finalReminder) {
     try {
       require('../../utils/reminderManager').rescheduleRaidReminder(raidDoc);
@@ -1148,7 +1056,6 @@ async function handleConfirmRaidCreate(interaction) {
     }
   }
 
-  // Enviar DMs de notificación masiva (no bloqueante)
   if (shouldSendMassDm && mentionRoles.length > 0 && raidMessage) {
     enqueueDmBatch(guildId, async () => {
       try {
@@ -1169,7 +1076,7 @@ async function handleConfirmRaidCreate(interaction) {
         for (const member of targetMembers.values()) {
           try {
             await member.send({ embeds: massNotification.embeds, components: massNotification.components });
-          } catch { /* DMs cerrados, ignorar */ }
+          } catch { }
           await new Promise((r) => setTimeout(r, 250));
         }
         console.log(`[INFO] Notificación enviada a ${targetMembers.size} miembros`);
@@ -1329,13 +1236,10 @@ async function handleConfirmRaidEdit(interaction) {
         runtime.raid.weaponOverrides = pending.weaponOverrides;
       }
 
-      // Desactivar esta opción nunca borra un hilo existente: su eliminación
-      // sigue siendo una acción separada y confirmada por el líder.
       runtime.raid.threadEnabled = Boolean(runtime.raid.threadId) || Boolean(pending.threadEnabled);
       await raidRegistry.saveRaid(pending.raidId);
       messageRenderFailed = !(await raidRegistry.renderAndEdit(pending.raidId));
     });
-
   } catch (error) {
     console.error(`[ERROR] edit: no se pudo confirmar la edición de #${pending.raidId}:`, error);
     raidRegistry.unregister(pending.raidId);
@@ -1379,7 +1283,6 @@ async function handleConfirmRaidEdit(interaction) {
   if (pending.threadEnabled) {
     try {
       await raidRegistry.withRaidLock(pending.raidId, async () => {
-        // Otra sesión de edición pudo crear el hilo mientras esta esperaba el lock.
         if (runtime.raid.threadId) return;
         const raidChannel = await interaction.guild.channels.fetch(runtime.raid.channelId).catch(() => null);
         const threadResult = await createRaidThread({ channel: raidChannel, guild: interaction.guild, raid: runtime.raid });
@@ -1392,8 +1295,6 @@ async function handleConfirmRaidEdit(interaction) {
         runtime.raid.threadId = createdThread.id;
         runtime.raid.threadEnabled = true;
         try {
-          // Persistir primero evita que un fallo posterior de Discord deje un hilo
-          // funcional sin relación con el raid en la base de datos.
           await raidRegistry.saveRaid(pending.raidId);
         } catch (error) {
           runtime.raid.threadId = null;
@@ -1456,21 +1357,16 @@ async function handleConfirmRaidEdit(interaction) {
         messageUrl
       );
       for (const member of targets.values()) {
-        try { await member.send(notification); } catch { /* DMs cerrados */ }
+        try { await member.send(notification); } catch { }
         await new Promise((resolve) => setTimeout(resolve, 250));
       }
     }).catch((error) => console.error('[ERROR] edit: fallo notificando roles:', error));
   }
 }
 
-
-/**
- * Comando para crear raids usando templates del servidor
- */
 module.exports = {
   data: new SlashCommandBuilder()
     .setName("raid")
-    // Comando de servidor: sin guild no hay miembros, roles ni templates que consultar.
     .setContexts(InteractionContextType.Guild)
     .setDescription("Gestiona raids del servidor")
     .addSubcommand((sub) =>
@@ -1733,8 +1629,6 @@ module.exports = {
     const focusedOption = interaction.options.getFocused(true);
 
     if (focusedOption.name === 'roles_to_notify' || focusedOption.name === 'roles_to_join' || focusedOption.name === 'excluded_roles') {
-      // El autocompletado conserva lo ya escrito y solo completa el último
-      // tramo, de modo que cada selección va acumulando roles en el campo.
       try {
         const choices = buildRolesAutocompleteChoices(focusedOption.value, interaction.guild);
         if (!interaction.responded && !interaction.deferred && !interaction.replied) {
@@ -1758,24 +1652,20 @@ module.exports = {
     if (subcommand !== 'create') return;
 
     if (focusedOption.name === 'template') {
-      // Crear timeout para evitar interacciones que se cuelguen
       const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('Autocomplete timeout')), 2500) // 2.5 segundos
+        setTimeout(() => reject(new Error('Autocomplete timeout')), 2500)
       );
 
       try {
         const guildId = interaction.guild.id;
 
-        // El texto escrito se pasa a la consulta: filtrar aquí sobre los 25
-        // primeros dejaba inalcanzables los templates a partir del 26.
         const templates = await Promise.race([
           getTemplateNames(guildId, focusedOption.value),
           timeoutPromise
         ]);
 
-        const filtered = templates.slice(0, 25); // Discord limita a 25 opciones
+        const filtered = templates.slice(0, 25);
 
-        // Solo responder si la interacción no ha sido respondida
         if (!interaction.responded && !interaction.deferred && !interaction.replied) {
           await interaction.respond(
             filtered.map(template => ({
@@ -1787,14 +1677,12 @@ module.exports = {
       } catch (error) {
         console.error('[ERROR] Error en autocomplete:', error.message);
 
-        // Solo responder si la interacción no ha sido respondida
         try {
           if (!interaction.responded && !interaction.deferred && !interaction.replied) {
             await interaction.respond([]);
           }
         } catch (responseError) {
-          // Si falla al responder, solo loggear el código de error
-          if (responseError.code !== 40060) { // No loggear si ya fue reconocida
+          if (responseError.code !== 40060) {
             console.error('[WARN] Error respondiendo autocomplete:', responseError.code);
           }
         }
@@ -1803,7 +1691,6 @@ module.exports = {
   },
 
   async execute(interaction) {
-    // Rutear al manejador del subcomando correspondiente
     const subcommand = interaction.options.getSubcommand();
     if (subcommand === 'kick') {
       return executeKickSubcommand(interaction);
@@ -1815,11 +1702,9 @@ module.exports = {
       return executeCloseSubcommand(interaction);
     }
 
-    // Subcomando 'create' — flujo de creación de raid
     try {
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
-      // Verificar roles autorizados (authorizedroles), independiente de economy/decode
       const hasAuthorizedRole = await checkAuthorizedRole(interaction);
       const isAdministrator = interaction.member.permissions.has(PermissionFlagsBits.Administrator);
       if (!isAdministrator && !hasAuthorizedRole) {
@@ -1831,9 +1716,6 @@ module.exports = {
         return;
       }
 
-      /**
-       * Obtener los parámetros del comando slash
-       */
       const templateName = interaction.options.getString("template");
       const title = interaction.options.getString("title");
       const time = interaction.options.getString("time");
@@ -1877,14 +1759,8 @@ module.exports = {
         });
       }
 
-      /**
-       * Asegurar que el servidor existe en la base de datos
-       */
       await getOrCreateServer(guildId, interaction.guild.name);
 
-      /**
-       * Obtener la plantilla de la base de datos
-       */
       const template = await getTemplateByName(templateName, guildId);
 
       if (!template) {
@@ -1946,7 +1822,6 @@ module.exports = {
           });
         }
 
-        // El recordatorio debe dispararse antes del evento
         const msUntilEvent = eventTimestamp * 1000 - Date.now();
         if (reminderTimeMs >= msUntilEvent) {
           const warningEmbed = createWarningEmbed(
@@ -2027,13 +1902,8 @@ module.exports = {
         ? [...new Set(Array.isArray(template.roles) ? template.roles : [])]
           .filter((roleId) => String(roleId) !== guildId)
         : parsedNotificationRoles;
-      // Si hay roles seleccionados, se mencionan en el canal y sus miembros
-      // reciben DM por defecto. El panel del raid permite desactivar los DMs
-      // para esa publicación concreta.
       const shouldSendMassDm = shouldNotifyRolesByDefault(finalNotificationRoles);
 
-      // @everyone se descarta: en la lista de roles del raid no llega a ping'ar,
-      // así que aceptarlo daba la falsa impresión de haber avisado a todos.
       if (blockedEveryone) {
         const errorEmbed = createErrorEmbed(
           "@everyone No Admitido",
@@ -2050,8 +1920,6 @@ module.exports = {
         });
       }
 
-      // Si algún rol no se pudo resolver se aborta en lugar de publicar el raid
-      // sin avisar: un rol que no se menciona es gente que no se entera.
       if (unresolvedRoles.length > 0) {
         const errorEmbed = createErrorEmbed(
           "Roles No Encontrados",
@@ -2111,7 +1979,6 @@ module.exports = {
         console.log('[DEBUG RAID] No se especificaron roles para notificar');
       }
 
-      // Almacenar los parámetros del raid pendiente de confirmación
       const weaponOverrides = emptyOverrides();
       pendingRaids.set(interaction.id, {
         mode: 'create',
@@ -2138,12 +2005,9 @@ module.exports = {
         user,
         weaponOverrides,
       });
-      // Auto-limpiar tras 15 minutos (expiración del token de Discord)
       setTimeout(() => pendingRaids.delete(interaction.id), 15 * 60 * 1000);
 
-      // Mostrar el panel de configuración de armas antes de publicar
       await interaction.editReply(overviewFor(pendingRaids.get(interaction.id), interaction.id));
-
     } catch (error) {
       console.error('[ERROR] Error en comando raid create:', error);
       const errorEmbed = createErrorEmbed(
@@ -2171,4 +2035,3 @@ module.exports = {
   safeInteractionUpdate,
   shouldNotifyRolesByDefault,
 };
-

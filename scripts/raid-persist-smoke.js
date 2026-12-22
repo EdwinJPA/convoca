@@ -1,14 +1,3 @@
-/**
- * Prueba de humo del guardado de raids en `raidRegistry`.
- *
- * Cubre el fallo que se veía en producción:
- *   ParallelSaveError: Can't save() the same doc multiple times in parallel
- * Un solo click encadena varias mutaciones (apuntarse -> promover de la lista
- * de espera -> avisar de raid lleno) y cada una pedía persistir, lanzando
- * varios `save()` a la vez sobre el mismo documento de mongoose.
- *
- * No requiere BD ni conexión a Discord.
- */
 const assert = require('node:assert');
 
 let passed = 0;
@@ -27,15 +16,10 @@ async function test(name, fn) {
 const raidRegistry = require('../src/services/raidRegistry');
 const { finishRaid } = require('../src/utils/raidInteractions');
 
-/**
- * Documento falso que imita a mongoose: si se llama a `save()` mientras otro
- * `save()` sigue en vuelo, lanza igual que `ParallelSaveError`.
- * `value` simula el estado que se está persistiendo.
- */
 function fakeDoc({ failTimes = 0 } = {}) {
   const doc = {
     value: 0,
-    saved: [],       // valores efectivamente escritos, en orden
+    saved: [],
     inFlight: false,
     calls: 0,
     async save() {
@@ -64,7 +48,6 @@ function registerFake(raidId, doc) {
   return doc;
 }
 
-/** Espera a que se vacíe la cola de `setImmediate` unas cuantas veces. */
 const drain = async (rondas = 6) => {
   for (let i = 0; i < rondas; i++) {
     await new Promise((r) => setImmediate(r));
@@ -90,7 +73,7 @@ const drain = async (rondas = 6) => {
     const doc = registerFake('P2', fakeDoc());
     doc.value = 1;
     const a = raidRegistry.saveRaid('P2');
-    doc.value = 2;                      // cambia mientras el primer save está en vuelo
+    doc.value = 2;
     const b = raidRegistry.saveRaid('P2');
     await Promise.all([a, b]);
     assert.strictEqual(doc.saved[doc.saved.length - 1], 2, `último guardado: ${doc.saved}`);

@@ -3,13 +3,9 @@ const { getTemplateNames, getTemplatesByServer } = require("../../services/templ
 const { getServer } = require("../../services/serverService");
 const { createErrorEmbed, createInfoEmbed, safeReply } = require("../../utils/errorEmbeds");
 
-/**
- * Comando de status para verificar el estado de la base de datos
- */
 module.exports = {
   data: new SlashCommandBuilder()
     .setName("status")
-    // Comando de servidor: sin guild no hay miembros, roles ni templates que consultar.
     .setContexts(InteractionContextType.Guild)
     .setDescription("Información de estado del servidor y templates"),
 

@@ -1,17 +1,6 @@
-/**
- * Prueba de humo del hilo privado del raid (src/utils/raidThread.js).
- *
- * Cubre quién tiene derecho a estar dentro, el diff de membresía, los fallos de
- * permisos y el borrado (siempre manual: ninguna rutina borra hilos por su
- * cuenta). No requiere BD ni conexión a Discord: la API se sustituye por dobles
- * que registran las llamadas.
- */
 const assert = require('node:assert');
 const { PermissionFlagsBits } = require('discord.js');
 
-// Aquí no hay Mongo. El caso "raid de otro servidor" cae al respaldo en BD
-// a propósito (es el segundo cerrojo), así que se recorta la espera de
-// mongoose para no bloquear la prueba 10 segundos por un fallo esperado.
 require('mongoose').set('bufferTimeoutMS', 50);
 
 let passed = 0;
@@ -53,7 +42,6 @@ const ALL_PERMISSIONS = [
   PermissionFlagsBits.ManageThreads,
 ];
 
-/** Canal falso con los permisos indicados y un `threads.create` instrumentado. */
 function fakeChannel({ permissions = ALL_PERMISSIONS, thread = null, createError = null } = {}) {
   const granted = new Set(permissions);
   const calls = [];
@@ -70,7 +58,6 @@ function fakeChannel({ permissions = ALL_PERMISSIONS, thread = null, createError
   };
 }
 
-/** Hilo falso: expone la membresía como un Map y registra add/remove/delete. */
 function fakeThread({ id = 'T1', members = [], archived = false, failAdd = [] } = {}) {
   const state = new Map(members.map((m) => [m, { id: m }]));
   const log = { added: [], removed: [], sent: [], deleted: false, unarchived: false };
@@ -111,7 +98,6 @@ function fakeGuild(thread, { id = 'G1' } = {}) {
   };
 }
 
-/** Raid mínimo con un participante, un looter y ruido que NO debe entrar al hilo. */
 function fakeRaid(overrides = {}) {
   return {
     eventId: 'AB3K9F',
@@ -278,7 +264,6 @@ async function main() {
       syncRaidThread(fakeGuild(thread), raid),
     ]);
     assert.strictEqual(a.ok && b.ok, true);
-    // La segunda ve el resultado de la primera: nadie se añade dos veces.
     assert.deepStrictEqual([...a.added, ...b.added].sort(), ['L1', 'LEADER', 'U1', 'U2']);
   });
 
@@ -386,9 +371,6 @@ async function main() {
 
   console.log('\n— El flujo de borrado a petición —');
 
-  // Runtime completo (registro + mensaje falso) para ejercitar los handlers
-  // reales: es la única forma de comprobar que finalizar NO borra y que el
-  // botón sí lo hace.
   function montarRuntime(thread, { status = 'closed' } = {}) {
     const raid = {
       ...fakeRaid({ status, threadId: thread ? thread.id : null }),

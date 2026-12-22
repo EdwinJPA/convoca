@@ -1,9 +1,3 @@
-/**
- * Prueba de humo de src/services/raidState.js — sin Discord ni BD.
- * Ejercita el caso exacto pedido por el usuario: un grupo "DPS" con max_players
- * 3 y tres entradas de "Daga doble" (variante A: units 3/3/3, variante B: 1/1/1).
- * Uso: node scripts/raidstate-smoke.js
- */
 const assert = require('assert');
 const {
   buildInitialState,
@@ -50,7 +44,6 @@ function run(unitsPerItem, label) {
   assert.strictEqual(state.groups[0].maxPlayers, 3, 'max del grupo debe ser 3');
   assert.strictEqual(availableSlots(state).length, 3, 'las 3 opciones deben estar disponibles al inicio');
 
-  // Tres usuarios se reparten en las tres builds (cada slotId = group_1~0/1/2)
   let r = joinSlot(state, 'group_1~0', u('1'));
   assert.strictEqual(r.ok, true);
   r = joinSlot(state, 'group_1~1', u('2'));
@@ -63,16 +56,12 @@ function run(unitsPerItem, label) {
   assert.strictEqual(isRaidFull(state), true);
   assert.strictEqual(countActiveParticipants(state), 3);
 
-  // Un cuarto no puede entrar (por cupo de grupo, o de arma si además esa arma
-  // individual ya está en su propio tope, como ocurre en la variante 1/1/1)
   r = joinSlot(state, 'group_1~0', u('4'));
   assert.strictEqual(r.ok, false);
   assert.ok(['group_full', 'slot_full'].includes(r.reason), `reason inesperado: ${r.reason}`);
 
-  // Cuarto usuario entra a lista de espera pidiendo específicamente la Build B
   addToWaitlist(state, u('4'), ['group_1~1']);
 
-  // El usuario 2 (Build B) marca "no puedo ir" -> libera su slot
   const cannotGoResult = setCannotGo(state, u('2'));
   assert.strictEqual(cannotGoResult.ok, true);
   assert.deepStrictEqual(cannotGoResult.freedSlotIds, ['group_1~1']);
@@ -87,13 +76,9 @@ function run(unitsPerItem, label) {
   assert.strictEqual(joinSlot(rejoinState, 'group_1~0', u('rejoin')).ok, true, 'puede reinscribirse después de avisar');
   assert.deepStrictEqual(rejoinState.cannotGo, [], 'al reinscribirse deja la lista de bajas');
   assert.strictEqual(toggleCannotGo(rejoinState, u('rejoin')).toggled, 'added', 'un nuevo aviso registra una hora nueva');
-  // Con units=1 por arma, solo la build liberada tiene hueco propio (1 opción).
-  // Con units=3 por arma, las 3 builds tenían hueco individual y solo esperaban
-  // cupo de GRUPO, así que las 3 reaparecen al liberarse 1 cupo de grupo.
   const expectedAvailable = unitsPerItem === 1 ? 1 : 3;
   assert.strictEqual(availableSlots(state).length, expectedAvailable, 'reaparecen las opciones correctas');
 
-  // Promoción automática desde waitlist
   const promoted = promoteFromWaitlist(state, cannotGoResult.freedSlotIds);
   assert.strictEqual(promoted.length, 1);
   assert.strictEqual(promoted[0].userId, '4');
@@ -104,15 +89,9 @@ function run(unitsPerItem, label) {
   console.log('OK:', label);
 }
 
-/**
- * Un usuario ocupa un único estado a la vez: plaza, lista de espera, "no puedo
- * ir" o looter. Antes ser looter se pegaba a cualquier otro estado y quien
- * decía "no puedo ir" seguía apareciendo en la lista de looters.
- */
 function runLooterExclusivity() {
   console.log('\n=== Looter como estado excluyente ===');
 
-  /** Raid completo (3/3) con cupo para 2 looters. */
   const fullRaid = () => {
     const state = buildInitialState({
       template: makeTemplate(1),
@@ -127,7 +106,6 @@ function runLooterExclusivity() {
   };
   const looterIds = (state) => state.looters.users.map((l) => l.userId);
 
-  // Un looter que dice "no puedo ir" deja de ser looter.
   let state = fullRaid();
   assert.strictEqual(joinLooter(state, u('9')).ok, true);
   assert.deepStrictEqual(looterIds(state), ['9']);
@@ -135,22 +113,18 @@ function runLooterExclusivity() {
   assert.deepStrictEqual(looterIds(state), [], 'el looter debe salir de looters al marcar "no puedo ir"');
   assert.deepStrictEqual(state.cannotGo.map((c) => c.userId), ['9']);
 
-  // Un looter que se pasa a la lista de espera deja de ser looter.
   state = fullRaid();
   joinLooter(state, u('9'));
   addToWaitlist(state, u('9'), ['group_1~0']);
   assert.deepStrictEqual(looterIds(state), [], 'el looter debe salir de looters al pasar a lista de espera');
   assert.deepStrictEqual(state.waitlist.map((w) => w.userId), ['9']);
 
-  // Un looter que consigue plaza deja de ser looter.
   state = fullRaid();
   joinLooter(state, u('9'));
-  toggleCannotGo(state, u('2')); // libera group_1~1
+  toggleCannotGo(state, u('2'));
   assert.strictEqual(joinSlot(state, 'group_1~1', u('9')).ok, true);
   assert.deepStrictEqual(looterIds(state), [], 'el looter debe salir de looters al ocupar plaza');
 
-  // Y al revés: quien tiene plaza y se pasa a looter la suelta, y ese hueco
-  // sirve para promover a alguien de la lista de espera.
   state = fullRaid();
   addToWaitlist(state, u('4'), ['group_1~0']);
   const result = joinLooter(state, u('1'));
@@ -162,13 +136,11 @@ function runLooterExclusivity() {
   assert.strictEqual(isRaidFull(state), true, 'el raid vuelve a estar lleno tras la promoción');
   assert.deepStrictEqual(looterIds(state), ['1']);
 
-  // /raid kick sigue informando de que el expulsado era looter.
   state = fullRaid();
   joinLooter(state, u('9'));
   assert.deepStrictEqual(kickUser(state, '9'), { wasInSlot: false, freedSlotIds: [], wasLooter: true });
   assert.deepStrictEqual(looterIds(state), []);
 
-  // Raids antiguos sin sección de looters no deben romper nada.
   const sinLooters = buildInitialState({ template: makeTemplate(1), leaderId: 'leader1' });
   delete sinLooters.looters;
   assert.strictEqual(leaveLooter(sinLooters, '1').ok, false);

@@ -365,7 +365,6 @@ const saved = {
   assert.match(await run('historial', gremio), /No hay movimientos/);
   assert.match(await run('eliminar-contexto', deletion), /\*\*0\*\* registros de deuda y \*\*0\*\* movimientos/);
 
-  // El listado recorre todos los pendientes; los totales no dependen de la página.
   const pendingDefinition = command.data.toJSON().options.find(sub => sub.name === 'pendientes');
   assert.ok(pendingDefinition);
   assert.equal(pendingDefinition.options[0].name, 'contexto');

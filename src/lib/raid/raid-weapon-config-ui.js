@@ -25,21 +25,11 @@ const {
 } = require('../../utils/raidWeaponConfig');
 const { formatEmoji, toComponentEmoji, applyEmoji } = require('../../utils/emoji');
 
-/**
- * Panel de configuración de armas de `/raid create`.
- *
- * Todos los customId usan el prefijo `raidcfg-` y `-` como separador:
- *   raidcfg-<accion>-<pendingId>[-<groupKey>][-<weaponIndex>]
- *
- * El prefijo evita colisiones con el enrutado de `/template` en events.js
- * (que captura `group_`, `_group_`, `edit_`, `template_`, etc.).
- */
 const PREFIX = 'raidcfg';
 const PAGE_SIZE = 25;
 const encodePart = (value) => String(value).replace(/%/g, '%25').replace(/-/g, '%2D');
 const decodePart = (value) => String(value).replace(/%2D/gi, '-').replace(/%25/gi, '%');
 
-/** Construye un customId del panel. */
 const buildId = (action, pendingId, groupKey, weaponIndex) => {
   const parts = [PREFIX, action, pendingId];
   if (groupKey !== undefined && groupKey !== null) parts.push(encodePart(groupKey));
@@ -47,11 +37,6 @@ const buildId = (action, pendingId, groupKey, weaponIndex) => {
   return parts.join('-');
 };
 
-/**
- * Parsea un customId del panel.
- * @param {string} customId
- * @returns {{action: string, pendingId: string, groupKey: string|null, weaponIndex: number|null}|null}
- */
 const parseId = (customId) => {
   if (typeof customId !== 'string' || !customId.startsWith(`${PREFIX}-`)) return null;
   const [, action, pendingId, groupKey, weaponIndex] = customId.split('-');
@@ -64,7 +49,6 @@ const parseId = (customId) => {
   };
 };
 
-/** Recorta un texto al límite admitido por Discord. */
 const clamp = (text, max) => String(text ?? '').slice(0, max);
 
 const clampPage = (page, total) => {
@@ -101,26 +85,12 @@ const addPager = (components, { action, pendingId, groupKey = null, page, total 
   ));
 };
 
-/** Límites de caracteres de Discord en un embed. */
 const FIELD_VALUE_LIMIT = 1024;
 const DESCRIPTION_LIMIT = 4096;
 
-/** Texto de relleno cuando la lista no cabe entera. */
 const omittedNote = (omitidas) =>
   `_…y ${omitidas} más. Se configuran igual desde el selector de abajo._`;
 
-/**
- * Reparte líneas en bloques que no pasen de `limite`, cortando solo entre
- * líneas completas.
- *
- * Cortar a mitad de línea dejaba los últimos grupos fuera sin avisar y podía
- * partir una etiqueta `<:nombre:id>` por la mitad, que entonces se ve como
- * texto crudo.
- *
- * @param {string[]} lines
- * @param {number} limite
- * @returns {string[][]}
- */
 const splitIntoBlocks = (lines, limite) => {
   const bloques = [[]];
   let largo = 0;
@@ -138,28 +108,11 @@ const splitIntoBlocks = (lines, limite) => {
   return bloques;
 };
 
-/**
- * Junta cuantas líneas quepan en `limite`, en un solo bloque.
- * @returns {{ texto: string, omitidas: number }}
- */
 const packLines = (lines, limite) => {
   const [primero] = splitIntoBlocks(lines, limite);
   return { texto: primero.join('\n'), omitidas: lines.length - primero.length };
 };
 
-/**
- * Añade una lista de líneas al embed, repartida en tantos campos como haga falta.
- *
- * Discord dibuja una separación entre campos, así que esto solo se usa donde la
- * lista puede pasar de 1024 caracteres de verdad; para la lista de grupos es
- * preferible la descripción, que admite 4096 y se ve seguida.
- *
- * @param {EmbedBuilder} embed
- * @param {string} name Título del primer campo; los siguientes van sin título.
- * @param {string[]} lines
- * @param {string} vacio Texto a mostrar si no hay ninguna línea.
- * @param {number} [maxBloques] Tope de campos, para no rebasar los 6000 del embed.
- */
 const addLineFields = (embed, name, lines, vacio, maxBloques = 4) => {
   if (lines.length === 0) {
     embed.addFields({ name, value: vacio, inline: false });
@@ -169,8 +122,6 @@ const addLineFields = (embed, name, lines, vacio, maxBloques = 4) => {
   const bloques = splitIntoBlocks(lines, FIELD_VALUE_LIMIT);
 
   bloques.slice(0, maxBloques).forEach((bloque, i) => {
-    // Discord exige un nombre no vacío: en los campos de continuación va un
-    // espacio de ancho cero para que se lean como una sola lista.
     embed.addFields({ name: i === 0 ? name : '​', value: bloque.join('\n'), inline: false });
   });
 
@@ -180,16 +131,10 @@ const addLineFields = (embed, name, lines, vacio, maxBloques = 4) => {
   }
 };
 
-/** Devuelve el emoji si es un ID de emoji personalizado válido, si no undefined. */
 const customEmoji = (value) => toComponentEmoji(value);
 
-/** Formatea un emoji para mostrarlo dentro de un texto de embed. */
 const renderEmoji = (value) => formatEmoji(value, '•');
 
-/**
- * Estado textual del grupo, para las descripciones del panel.
- * @returns {string}
- */
 const describeGroupStatus = (template, overrides, groupKey) => {
   if (isGroupDisabled(overrides, groupKey)) return '🚫 Deshabilitado';
   const capacity = getGroupCapacity(template, overrides, groupKey);
@@ -201,10 +146,6 @@ const describeGroupStatus = (template, overrides, groupKey) => {
   return `✅ Cupo ${capacity}${suffix}`;
 };
 
-/**
- * Panel principal: lista de grupos + selector para configurar uno.
- * @returns {{embeds: EmbedBuilder[], components: ActionRowBuilder[]}}
- */
 const buildOverviewPanel = (template, overrides, pendingId, options = {}) => {
   const groupKeys = Object.keys(template.weapons || {});
   const page = clampPage(options.page, groupKeys.length);
@@ -222,8 +163,6 @@ const buildOverviewPanel = (template, overrides, pendingId, options = {}) => {
       : enabledItems
         .map((entry) => `${renderEmoji(entry.item.emoji)} ${entry.name} ×${entry.units}`)
         .join(', ');
-    // El emoji del grupo va junto al nombre: el icono de estado solo indica
-    // si esta habilitado, no de que grupo se trata.
     const groupEmoji = formatEmoji(group.defaultEmoji);
     const heading = groupEmoji
       ? `${icon} ${groupEmoji} **${group.displayName}**`
@@ -233,9 +172,6 @@ const buildOverviewPanel = (template, overrides, pendingId, options = {}) => {
 
   const totalCapacity = getTotalCapacity(template, overrides);
 
-  // La lista va en la descripción, no en un campo: Discord separa visualmente
-  // los campos entre sí, y partir los grupos en dos campos metía un hueco en
-  // mitad de la lista. La descripción admite 4096 caracteres y se ve seguida.
   const intro =
     'Selecciona un grupo para ajustarlo antes de publicar. Puedes cambiar el cupo del grupo, ' +
     'deshabilitarlo por completo, o ajustar/deshabilitar cada arma por separado.\n\n' +
@@ -244,7 +180,6 @@ const buildOverviewPanel = (template, overrides, pendingId, options = {}) => {
 
   let listado = '_El template no tiene grupos de armas._';
   if (lines.length > 0) {
-    // Se reserva sitio para el intro, la cabecera, los saltos y el posible aviso.
     const { texto, omitidas } = packLines(lines, DESCRIPTION_LIMIT - intro.length - cabecera.length - 120);
     listado = omitidas > 0 ? `${texto}\n${omittedNote(omitidas)}` : texto;
   }
@@ -329,8 +264,6 @@ const buildOverviewPanel = (template, overrides, pendingId, options = {}) => {
   }
 
   if (options.draft) {
-    // Este selector nativo abre la lista de roles del servidor y evita que el
-    // líder tenga que copiar nombres o IDs para notificar el raid.
     const maxRoleSelectValues = options.maxRoleSelectValues || 25;
     const joinRoles = (options.draft.finalJoinRoles || []).slice(0, maxRoleSelectValues);
 
@@ -342,9 +275,6 @@ const buildOverviewPanel = (template, overrides, pendingId, options = {}) => {
         .setMaxValues(maxRoleSelectValues)
     ));
 
-    // Un selector de roles sí conserva nombres, colores y jerarquía del
-    // servidor; en cambio, los modales de Discord solo admiten texto y
-    // terminarían mostrando IDs poco legibles.
     components.push(new ActionRowBuilder().addComponents(
       new RoleSelectMenuBuilder()
         .setCustomId(buildId('joinroles', pendingId))
@@ -402,10 +332,6 @@ const buildOverviewPanel = (template, overrides, pendingId, options = {}) => {
   return { embeds: [embed], components };
 };
 
-/**
- * Panel de un grupo: cupo del grupo, on/off del grupo y selector de armas.
- * @returns {{embeds: EmbedBuilder[], components: ActionRowBuilder[]}}
- */
 const buildGroupPanel = (template, overrides, pendingId, groupKey, page = 0, options = {}) => {
   const group = template.weapons[groupKey];
   const groupDisabled = isGroupDisabled(overrides, groupKey);
@@ -427,7 +353,6 @@ const buildGroupPanel = (template, overrides, pendingId, groupKey, page = 0, opt
     return `${icon} \`#${index}\` ${renderEmoji(item.emoji)} **${name}** ${unitsText}`;
   });
 
-  // Avisar cuando el cupo del grupo recorta la suma de las armas
   const notes = [];
   if (!groupDisabled && maxPlayers !== null && enabledSum > maxPlayers) {
     notes.push(
@@ -468,8 +393,6 @@ const buildGroupPanel = (template, overrides, pendingId, groupKey, page = 0, opt
 
   const components = [];
 
-  // Selector de armas: se listan TODAS (habilitadas y no) para poder revertir.
-  // Las repetidas conservan su índice, así se distinguen entre sí.
   const weaponOptions = items.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE).map((item) => {
     const index = item.index;
     const name = getWeaponLabel(item);
@@ -532,10 +455,6 @@ const buildGroupPanel = (template, overrides, pendingId, groupKey, page = 0, opt
   return { embeds: [embed], components };
 };
 
-/**
- * Panel de un arma concreta: cupo individual y on/off.
- * @returns {{embeds: EmbedBuilder[], components: ActionRowBuilder[]}}
- */
 const buildWeaponPanel = (template, overrides, pendingId, groupKey, weaponIndex, options = {}) => {
   const group = template.weapons[groupKey];
   const items = getGroupItemsFor(template, groupKey);
@@ -546,7 +465,6 @@ const buildWeaponPanel = (template, overrides, pendingId, groupKey, weaponIndex,
   const groupDisabled = isGroupDisabled(overrides, groupKey);
   const capacity = getGroupCapacity(template, overrides, groupKey);
 
-  // Cuántas entradas comparten este nombre dentro del grupo (armas repetidas)
   const sameName = items
     .map((candidate) => ({ candidate, index: candidate.index }))
     .filter(({ candidate }) => getWeaponLabel(candidate) === name);
@@ -687,10 +605,6 @@ const buildRaidSettingsModal = (pendingId, draft) => new ModalBuilder()
     )
   );
 
-/**
- * Modal para cambiar el cupo máximo de un grupo.
- * @returns {ModalBuilder}
- */
 const buildGroupMaxModal = (template, overrides, pendingId, groupKey) => {
   const group = template.weapons[groupKey];
   const current = getGroupMaxPlayers(template, overrides, groupKey);
@@ -711,10 +625,6 @@ const buildGroupMaxModal = (template, overrides, pendingId, groupKey) => {
     .addComponents(new ActionRowBuilder().addComponents(input));
 };
 
-/**
- * Modal para cambiar el cupo de un arma concreta.
- * @returns {ModalBuilder}
- */
 const buildWeaponUnitsModal = (template, overrides, pendingId, groupKey, weaponIndex) => {
   const item = getGroupItemsFor(template, groupKey).find((it) => it.index === Number(weaponIndex));
   const name = getWeaponLabel(item);

@@ -1,14 +1,3 @@
-/**
- * Handlers de interacción de un raid publicado (unirse, lista de espera, no
- * puedo ir, looters, finalizar). Sustituye a los bloques inline de
- * src/utils/events.js. Toda mutación de estado pasa por src/services/raidState.js
- * y termina en raidRegistry.saveRaid (guarda en BD) antes de
- * raidRegistry.renderAndEdit (regenera embed + componentes).
- *
- * Esquema de customId nuevo: "raid:<accion>:<raidId>[:<extra>]".
- * También resuelve los customId legacy (pre-refactor) por interaction.message.id,
- * como red de seguridad si algún mensaje no se llegó a re-renderizar.
- */
 const {
   MessageFlags,
   ActionRowBuilder,
@@ -41,7 +30,6 @@ const {
   syncRaidVoiceChannel,
 } = require('./raidVoice');
 
-/** Responde SIEMPRE de forma efímera, sin importar si la interacción ya fue deferida como update. */
 async function ephemeralReply(interaction, payload) {
   const data = typeof payload === 'string' ? { content: payload } : payload;
   const withFlag = { ...data, flags: MessageFlags.Ephemeral };
@@ -63,10 +51,6 @@ function replyGone(interaction) {
   return ephemeralReply(interaction, 'No se encontró el evento correspondiente. Puede que ya no exista.');
 }
 
-/**
- * Comprueba el requisito de inscripción del raid. Los raids anteriores y los
- * que no hayan elegido roles siguen abiertos para todo el servidor.
- */
 function getJoinRestrictionReason(raid, member) {
   const memberRoles = member?.roles?.cache;
   const excludedRoleIds = Array.isArray(raid?.excludedRoleIds) ? raid.excludedRoleIds.filter(Boolean) : [];
@@ -111,7 +95,6 @@ function parseCustomId(customId) {
     const parts = customId.split(':');
     return { action: parts[1], raidId: parts[2] || null, extra: parts.slice(3).join(':') || null };
   }
-  // customId legacy (pre-refactor), sin raidId embebido — se resuelve por messageId.
   if (customId.startsWith('weapons-')) return { action: 'join', raidId: null, extra: null };
   if (customId.startsWith('raid_waitlist_weapons-')) return { action: 'waitpick', raidId: null, extra: null };
   if (customId.startsWith('raid_waitlist-')) return { action: 'wait', raidId: null, extra: null };
@@ -120,21 +103,7 @@ function parseCustomId(customId) {
   return null;
 }
 
-/**
- * Resuelve (y registra bajo demanda si hace falta) el runtime de un raid.
- *
- * Todo queda acotado al servidor de la interacción. El eventId es un código de
- * 6 caracteres que va a la vista en el embed, y ni el registro en memoria ni la
- * colección de raids están particionados por gremio: sin este filtro, quien
- * viera un id en un servidor podía manejar ese raid desde otro (basta con ser
- * administrador de un servidor propio con el bot invitado, porque
- * `canManageRaid` evalúa los permisos del miembro que ejecuta, no los del
- * servidor dueño del raid). Con esto, un raid de otro gremio se comporta como
- * si no existiera.
- * @param {{raidId?:string|null, messageId?:string|null, guild:Object}} params
- */
 async function getOrLoadRuntime({ raidId, messageId, guild }) {
-  // Sin servidor no hay forma de acotar la búsqueda, así que no se busca.
   const guildId = guild?.id;
   if (!guildId) return null;
 
@@ -249,7 +218,6 @@ function markFullNotification(runtime) {
   return true;
 }
 
-/** Mantiene las confirmaciones bajo el límite de 2.000 caracteres de Discord. */
 function summarizeWeaponLabels(labels, maxLength = 1500) {
   const shown = [];
   let length = 0;
@@ -264,7 +232,6 @@ function summarizeWeaponLabels(labels, maxLength = 1500) {
   return `${shown.join(', ')}${omitted > 0 ? ` y ${omitted} más` : ''}`;
 }
 
-/** Post-procesa una unión exitosa a un slot: render, persistencia, notificaciones y promoción. */
 async function afterJoin(runtime, slotId, user, freedSlotIds, guild) {
   let promoted = [];
   if (freedSlotIds && freedSlotIds.length > 0) {
@@ -283,10 +250,6 @@ async function afterJoin(runtime, slotId, user, freedSlotIds, guild) {
   sendBuildDm(runtime, slotId, user);
 }
 
-/**
- * Select principal de armas en el mensaje público del raid.
- * customId nuevo: raid:join:<raidId>:<page> — customId legacy: weapons-{templateName}-{id}
- */
 async function handleJoin(interaction, raidId) {
   await safeDeferUpdate(interaction);
   const runtime = await getOrLoadRuntime({ raidId, messageId: interaction.message?.id, guild: interaction.guild });
@@ -312,7 +275,6 @@ async function handleJoin(interaction, raidId) {
   });
 }
 
-/** Select de grupos, modo "dos pasos" cuando hay más de 100 slots disponibles. */
 async function handleGroupPick(interaction, raidId) {
   const runtime = await getOrLoadRuntime({ raidId, messageId: interaction.message?.id, guild: interaction.guild });
   if (!runtime) return replyGone(interaction);
@@ -354,7 +316,6 @@ function groupBrowserPayload(runtime, requestedPage = 0, filteredGroupKeys = nul
   return { content: detail, components: browser.rows };
 }
 
-/** Abre o pagina el navegador privado de grupos para raids grandes. */
 async function handleGroupBrowser(interaction, raidId, requestedPage = 0) {
   const runtime = await getOrLoadRuntime({ raidId, messageId: interaction.message?.id, guild: interaction.guild });
   if (!runtime) return replyGone(interaction);
@@ -364,7 +325,6 @@ async function handleGroupBrowser(interaction, raidId, requestedPage = 0) {
   return ephemeralReply(interaction, payload);
 }
 
-/** Selecciona un grupo desde el navegador privado y muestra sus armas. */
 async function handleGroupBrowserPick(interaction, raidId) {
   const runtime = await getOrLoadRuntime({ raidId, messageId: null, guild: interaction.guild });
   if (!runtime) return interaction.update({ content: 'No se encontró el evento correspondiente.', components: [] });
@@ -378,7 +338,6 @@ async function handleGroupBrowserPick(interaction, raidId) {
   });
 }
 
-/** Pagina las armas de un grupo que por sí solo supera 25 opciones. */
 async function handleGroupWeaponPage(interaction, raidId, extra) {
   const runtime = await getOrLoadRuntime({ raidId, messageId: null, guild: interaction.guild });
   if (!runtime) return interaction.update({ content: 'No se encontró el evento correspondiente.', components: [] });
@@ -391,7 +350,6 @@ async function handleGroupWeaponPage(interaction, raidId, extra) {
   return interaction.update({ content: `Elige tu arma en **${group.displayName || group.groupKey}**:`, components: panel.rows });
 }
 
-/** Modal de búsqueda por nombre de grupo. */
 async function handleGroupSearchOpen(interaction, raidId) {
   const runtime = await getOrLoadRuntime({ raidId, messageId: null, guild: interaction.guild });
   if (!runtime) return replyGone(interaction);
@@ -411,7 +369,6 @@ async function handleGroupSearchOpen(interaction, raidId) {
     )));
 }
 
-/** Resuelve la búsqueda y abre directamente el grupo si solo hay un resultado. */
 async function handleGroupSearchSubmit(interaction, raidId) {
   const runtime = await getOrLoadRuntime({ raidId, messageId: null, guild: interaction.guild });
   if (!runtime) return interaction.update({ content: 'No se encontró el evento correspondiente.', components: [] });
@@ -437,7 +394,6 @@ async function handleGroupSearchSubmit(interaction, raidId) {
   return interaction.update(groupBrowserPayload(runtime, 0, matches, query));
 }
 
-/** Select de arma dentro de un grupo (segundo paso del modo >100 slots), en mensaje efímero. */
 async function handleJoinPick(interaction, raidId) {
   const runtime = await getOrLoadRuntime({ raidId, messageId: null, guild: interaction.guild });
   if (!runtime) return interaction.update({ content: 'No se encontró el evento correspondiente.', components: [] });
@@ -470,7 +426,6 @@ async function handleJoinPick(interaction, raidId) {
   });
 }
 
-/** Botón/paginación de "Lista de espera": muestra armas únicas del raid. */
 async function handleWaitlistOpen(interaction, raidId, requestedPage = 0) {
   const runtime = await getOrLoadRuntime({ raidId, messageId: interaction.message?.id, guild: interaction.guild });
   if (!runtime) return replyGone(interaction);
@@ -494,10 +449,6 @@ async function handleWaitlistOpen(interaction, raidId, requestedPage = 0) {
   }
 }
 
-/**
- * Select de armas de la lista de espera. Si alguna elegida tiene cupo AHORA,
- * une directo; si no, agrega a la waitlist con esas preferencias.
- */
 async function handleWaitlistPick(interaction, raidId) {
   const runtime = await getOrLoadRuntime({ raidId, messageId: null, guild: interaction.guild });
   if (!runtime) return interaction.update({ content: 'No se encontró el evento correspondiente.', components: [] });
@@ -566,7 +517,6 @@ async function handleWaitlistPick(interaction, raidId) {
   });
 }
 
-/** Botón "No puedo ir": registra la baja o actualiza la hora del aviso. */
 async function handleCannotGo(interaction, raidId) {
   await safeDeferUpdate(interaction);
   const runtime = await getOrLoadRuntime({ raidId, messageId: interaction.message?.id, guild: interaction.guild });
@@ -594,11 +544,6 @@ async function handleCannotGo(interaction, raidId) {
   });
 }
 
-/**
- * Botón "Looters": toggle, solo habilitado (a nivel de negocio) cuando el raid
- * está completo. Ser looter es excluyente con tener plaza / lista de espera /
- * "no puedo ir", así que apuntarse puede liberar un slot y disparar una promoción.
- */
 async function handleLooter(interaction, raidId) {
   await safeDeferUpdate(interaction);
   const runtime = await getOrLoadRuntime({ raidId, messageId: interaction.message?.id, guild: interaction.guild });
@@ -634,7 +579,6 @@ async function handleLooter(interaction, raidId) {
   });
 }
 
-/** Compatibilidad con mensajes antiguos que todavía tengan "Finalizar evento". */
 async function handleFinish(interaction, raidId) {
   const runtime = await getOrLoadRuntime({ raidId, messageId: interaction.message?.id, guild: interaction.guild });
   if (!runtime) return replyGone(interaction);
@@ -666,8 +610,6 @@ async function handleFinishConfirm(interaction, raidId) {
     return interaction.update({ content: msg, components: [] });
   }
 
-  // Al finalizar se conserva un último acceso directo al panel, por si el
-  // líder todavía necesita corregir la asistencia.
   const panel = attendancePanelPayload(runtime);
   if (!panel) {
     return interaction.update({ content: `🔒 Raid **#${raidId}** finalizado correctamente.`, components: [] });
@@ -682,16 +624,6 @@ async function handleFinishCancel(interaction) {
   await interaction.update({ content: 'Cancelado: el raid sigue activo.', components: [] });
 }
 
-/**
- * Cierra un raid: marca status=closed, deja el mensaje en solo lectura y saca
- * el runtime del registro. Usado por `/raid close` y botones antiguos.
- *
- * No borra el hilo privado: sobrevive al cierre y solo desaparece si alguien
- * pulsa "Eliminar hilo".
- * @param {string} raidId
- * @param {string} actorId
- * @param {import('discord.js').Guild} guild
- */
 async function finishRaid(raidId, actorId, guild) {
   const runtime = await getOrLoadRuntime({ raidId, guild });
   if (!runtime) return { ok: false, reason: 'not_found' };
@@ -708,12 +640,6 @@ async function finishRaid(raidId, actorId, guild) {
     runtime.raid.closedBy = actorId;
     runtime.raid.closedAt = new Date();
 
-    // El hilo privado se queda como está: cerrar el raid ya no lo borra. Quien
-    // quiera quitarlo usa el botón "Eliminar hilo", que sigue en el mensaje
-    // mientras `threadId` apunte a algo.
-
-    // Vía el serializador del registro: un guardado de la última interacción
-    // puede seguir en vuelo sobre este mismo documento.
     try {
       await raidRegistry.saveRaid(raidId);
     } catch (error) {
@@ -734,9 +660,6 @@ async function finishRaid(raidId, actorId, guild) {
     return { ok: true };
   });
 
-  // Una sala que nunca llegó a usarse no debe quedar abandonada al cerrar el
-  // evento. Si aún hay gente dentro, el listener de voz la elimina cuando
-  // salga la última persona.
   if (result.ok && runtime.raid.voiceChannelId) {
     try {
       await deleteRaidVoiceChannelIfEmpty(guild, runtime.raid);
@@ -747,21 +670,6 @@ async function finishRaid(raidId, actorId, guild) {
   return result;
 }
 
-// ─────────────────────────────── Asistencia ───────────────────────────────
-// Desde que inicia el raid. El líder marca a quienes NO aparecieron; todo el
-// que participó y no queda marcado cuenta como asistente, así que el informe
-// del embed ya es correcto desde el cierre y esto solo registra las excepciones.
-
-/**
- * Contenido + selectores del panel efímero, siempre reconstruidos desde el
- * estado guardado: no hay selección a medias viviendo en memoria.
- *
- * El panel se muestra nada más finalizar el raid y también desde el botón del
- * mensaje, que es la vía para volver cuando el efímero ya caducó (Discord
- * invalida sus componentes a los 15 minutos).
- *
- * @returns {{content:string, components:Array}|null} null si nadie participó
- */
 function attendancePanelPayload(runtime, requestedPage = 0) {
   const roster = raidState.raidRoster(runtime.raid);
   if (roster.length === 0) return null;
@@ -783,12 +691,6 @@ function attendancePanelPayload(runtime, requestedPage = 0) {
   };
 }
 
-/**
- * Crea el canal de voz privado y finaliza el raid en el mismo paso. El mensaje
- * queda abierto únicamente para entrar a la sala y registrar asistencia; al
- * dejar de estar `active` tampoco se recalculan permisos ni se desconecta a
- * nadie que ya haya entrado.
- */
 async function handleStartEvent(interaction, raidId) {
   const runtime = await getOrLoadRuntime({ raidId, messageId: interaction.message?.id, guild: interaction.guild });
   if (!runtime) return replyGone(interaction);
@@ -816,9 +718,6 @@ async function handleStartEvent(interaction, raidId) {
         actorId: interaction.user.id,
       });
       if (!created.ok) {
-        // createRaidVoiceChannel limpia una referencia obsoleta antes de
-        // buscar dónde crear la nueva sala. Aunque la nueva creación falle,
-        // no debemos conservar en MongoDB ni en el embed un canal inexistente.
         if (previousChannelId && !runtime.raid.voiceChannelId) {
           await raidRegistry.saveRaid(runtime.raidId);
           await raidRegistry.renderAndEdit(runtime.raidId);
@@ -887,7 +786,6 @@ async function handleStartEvent(interaction, raidId) {
   return reply;
 }
 
-/** Botón "Registrar asistencia" desde que el evento está en curso. */
 async function handleAttendanceOpen(interaction, raidId) {
   const runtime = await getOrLoadRuntime({ raidId, messageId: interaction.message?.id, guild: interaction.guild });
   if (!runtime) return replyGone(interaction);
@@ -905,11 +803,6 @@ async function handleAttendanceOpen(interaction, raidId) {
   await ephemeralReply(interaction, panel);
 }
 
-/**
- * Selector de una página del panel. La página es la unidad de guardado: los
- * ausentes de esa página pasan a ser exactamente los seleccionados, así que
- * deseleccionar a alguien lo devuelve a "asistió".
- */
 async function handleAttendancePick(interaction, raidId, extra) {
   const runtime = await getOrLoadRuntime({ raidId, messageId: null, guild: interaction.guild });
   if (!runtime) {
@@ -940,8 +833,6 @@ async function handleAttendancePick(interaction, raidId, extra) {
       actorId: interaction.user.id,
     });
 
-    // Se espera al guardado: el panel se repinta desde este mismo documento y
-    // un fallo de BD no debe quedar reflejado como si se hubiera guardado.
     await raidRegistry.saveRaid(runtime.raidId);
     await raidRegistry.renderAndEdit(runtime.raidId);
   });
@@ -952,7 +843,6 @@ async function handleAttendancePick(interaction, raidId, extra) {
   );
 }
 
-/** Cambia de página sin perder las ausencias ya guardadas. */
 async function handleAttendancePage(interaction, raidId, extra) {
   const runtime = await getOrLoadRuntime({ raidId, messageId: null, guild: interaction.guild });
   if (!runtime) return interaction.update({ content: 'No se encontró el evento correspondiente.', components: [] });
@@ -971,12 +861,6 @@ async function handleAttendancePage(interaction, raidId, extra) {
   );
 }
 
-/**
- * Botón "Listo": cierra el panel efímero. Lo registrado ya está guardado.
- *
- * Mientras el evento está en curso solo cierra el panel. Tras finalizar, ofrece
- * además borrar el hilo privado; nunca se elimina automáticamente.
- */
 async function handleAttendanceDone(interaction, raidId) {
   const runtime = await getOrLoadRuntime({ raidId, messageId: null, guild: interaction.guild });
   if (!runtime) {
@@ -1002,12 +886,6 @@ async function handleAttendanceDone(interaction, raidId) {
   });
 }
 
-// ───────────────────────── Borrado del hilo privado ─────────────────────────
-// Nunca es automático: ni al finalizar el raid, ni al expirar, ni al registrar
-// la asistencia. Siempre lo pide alguien que puede gestionar el raid, y en dos
-// pasos porque borrar un hilo se lleva por delante toda la conversación.
-
-/** Botón "Eliminar hilo": pide confirmación en dos pasos. */
 async function handleThreadDelete(interaction, raidId) {
   const runtime = await getOrLoadRuntime({ raidId, messageId: interaction.message?.id, guild: interaction.guild });
   if (!runtime) return replyGone(interaction);
@@ -1030,7 +908,6 @@ async function handleThreadDelete(interaction, raidId) {
   });
 }
 
-/** Confirmación del borrado. Es el único punto del bot que borra un hilo. */
 async function handleThreadDeleteConfirm(interaction, raidId) {
   const runtime = await getOrLoadRuntime({ raidId, messageId: null, guild: interaction.guild });
   if (!runtime) {
@@ -1058,8 +935,6 @@ async function handleThreadDeleteConfirm(interaction, raidId) {
     });
   }
 
-  // El id se suelta solo después de que Discord confirme el borrado: soltarlo
-  // antes y fallar la llamada dejaría el hilo vivo y sin botón para quitarlo.
   runtime.raid.threadId = null;
   await raidRegistry.saveRaid(runtime.raidId);
   await raidRegistry.renderAndEdit(runtime.raidId);
@@ -1074,23 +949,11 @@ async function handleThreadDeleteCancel(interaction) {
   await interaction.update({ content: 'El hilo privado se queda como está.', components: [] });
 }
 
-/**
- * Alinea la membresía del hilo privado con el embed después de una interacción.
- *
- * Se hace aquí, en el enrutador, y no en cada handler: apuntarse, salir, entrar
- * como looter o ser promovido desde la lista de espera pasan todos por aquí.
- * Va fuera del flujo de respuesta porque añadir/quitar miembros son llamadas
- * REST y la interacción no debe esperarlas.
- * @param {string|null} raidId
- * @param {import('discord.js').Interaction} interaction
- */
 function scheduleThreadSync(raidId, interaction) {
   const runtime = raidId
     ? raidRegistry.getByRaidId(raidId)
     : raidRegistry.getByMessageId(interaction.message?.id);
 
-  // Un raid finalizado conserva el hilo, pero su membresía ya no se toca: la
-  // lista queda congelada tal como estaba al cerrar.
   if (!runtime?.raid?.threadId || runtime.raid.status !== 'active') return;
 
   setImmediate(async () => {
@@ -1128,11 +991,6 @@ function scheduleRaidVoiceSync(raidId, interaction, action) {
   });
 }
 
-/**
- * Punto de entrada único llamado desde events.js para cualquier customId de
- * componente relacionado con un raid (nuevo esquema "raid:*" o legacy).
- * @returns {Promise<boolean>} true si el customId era de un raid y se manejó
- */
 async function routeRaidInteraction(interaction) {
   const parsed = parseCustomId(interaction.customId);
   if (!parsed) return false;
@@ -1216,7 +1074,7 @@ async function routeRaidInteraction(interaction) {
         await handleThreadDeleteCancel(interaction);
         break;
       case 'full':
-        break; // select decorativo/deshabilitado, no debería dispararse
+        break;
       default:
         return false;
     }

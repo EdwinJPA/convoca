@@ -1,11 +1,3 @@
-/**
- * Reglas de dominio del editor de plantillas.
- *
- * Este módulo no conoce Discord, MongoDB ni sesiones. Trabaja únicamente con
- * objetos y arrays, de modo que sus reglas se puedan probar y reutilizar sin
- * levantar el bot.
- */
-
 const getGroupEntries = (weapons) => {
   if (Array.isArray(weapons)) return weapons.map((group, index) => [String(index), group]);
   if (weapons && typeof weapons === 'object') return Object.entries(weapons);

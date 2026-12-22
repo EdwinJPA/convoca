@@ -1,10 +1,5 @@
 const { getAuthorizedRoles } = require('../services/authorizedRoleService');
 
-/**
- * Middleware para verificar si un usuario tiene alguno de los roles autorizados del servidor.
- * @param {Object} interaction - La interacción de Discord.
- * @returns {Promise<boolean>} - true si el usuario tiene roles autorizados, false si no.
- */
 const checkAuthorizedRole = async (interaction) => {
   try {
     if (!interaction.guild || !interaction.member) {
@@ -30,12 +25,6 @@ const checkAuthorizedRole = async (interaction) => {
   }
 };
 
-/**
- * Middleware para verificar si un usuario puede usar los comandos restringidos.
- * Concede acceso a administradores del servidor y a quien tenga un rol autorizado.
- * @param {Object} interaction - La interacción de Discord.
- * @returns {Promise<boolean>} - true si el usuario tiene acceso, false si no.
- */
 const checkAuthorizedAccess = async (interaction) => {
   try {
     if (!interaction.guild || !interaction.member) {

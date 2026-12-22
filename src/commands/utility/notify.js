@@ -18,9 +18,6 @@ const {
   formatRetryAfter,
 } = require('../../utils/notificationLimiter');
 
-/**
- * Genera un ID corto único para la notificación (8 caracteres alfanuméricos).
- */
 function generateNotifyId() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let id = '';
@@ -30,15 +27,6 @@ function generateNotifyId() {
   return id;
 }
 
-/**
- * Construye el embed público del canal con las listas de asistencia actuales.
- * @param {string} message   - Texto de la notificación
- * @param {string} hora      - Hora del evento (ej: "21:00")
- * @param {string} creatorId - ID del usuario que creó la notificación
- * @param {string[]} attending     - Array de userIds que asistirán
- * @param {string[]} notAttending  - Array de userIds que no asistirán
- * @param {number} totalMembers    - Total de miembros no-bot en el servidor
- */
 function buildNotifyEmbed(message, hora, creatorId, attending, notAttending, totalMembers) {
   const sinResponder = Math.max(0, totalMembers - attending.length - notAttending.length);
 
@@ -71,9 +59,6 @@ function buildNotifyEmbed(message, hora, creatorId, attending, notAttending, tot
     .setTimestamp();
 }
 
-/**
- * Construye los botones Asistiré / No asistiré.
- */
 function buildNotifyButtons(notifyId) {
   return new ActionRowBuilder().addComponents(
     new ButtonBuilder()
@@ -87,9 +72,6 @@ function buildNotifyButtons(notifyId) {
   );
 }
 
-/**
- * Construye el embed de DM para notificar a usuarios de roles específicos.
- */
 function buildDmEmbed(mensaje, hora, guildName, creatorMention, messageUrl) {
   const embed = new EmbedBuilder()
     .setTitle('📢 Nueva actividad del gremio')
@@ -116,7 +98,6 @@ function buildDmEmbed(mensaje, hora, guildName, creatorMention, messageUrl) {
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('notify')
-    // Comando de servidor: sin guild no hay miembros, roles ni templates que consultar.
     .setContexts(InteractionContextType.Guild)
     .setDescription('Crea una notificación de actividad en este canal')
     .addStringOption((opt) =>
@@ -142,10 +123,8 @@ module.exports = {
     ),
 
   async execute(interaction) {
-    // Defer immediately to prevent Unknown Interaction (10062) on slow operations
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
-    // Permission check: admin OR authorized role
     const isAdmin = interaction.member.permissions.has(PermissionFlagsBits.Administrator);
     const hasRole = await checkAuthorizedRole(interaction);
 
@@ -175,7 +154,6 @@ module.exports = {
 
     const notifyId = generateNotifyId();
 
-    // Count non-bot members for "sin responder" baseline
     let allMembers;
     try {
       allMembers = await interaction.guild.members.fetch();
@@ -188,7 +166,6 @@ module.exports = {
     const embed = buildNotifyEmbed(mensaje, hora, interaction.user.id, [], [], totalMembers);
     const buttons = buildNotifyButtons(notifyId);
 
-    // Post the embed publicly in the current channel
     let postedMessage;
     try {
       postedMessage = await interaction.channel.send({ embeds: [embed], components: [buttons] });
@@ -197,7 +174,6 @@ module.exports = {
       return interaction.editReply({ content: '❌ No se pudo publicar la notificación en este canal.' });
     }
 
-    // Persist the notification in DB
     try {
       await new NotifyEvent({
         notifyId,
@@ -213,20 +189,18 @@ module.exports = {
       }).save();
     } catch (e) {
       logDatabaseError('notify save', e);
-      try { await postedMessage.delete(); } catch { /* ya pudo ser eliminado */ }
+      try { await postedMessage.delete(); } catch { }
       return interaction.editReply({
         content: `❌ No se pudo guardar la notificación y se retiró para evitar respuestas que se perderían (ID: \`${notifyId}\`).`,
       });
     }
 
-    // If no roles specified, we're done — no DMs sent
     if (targetRoles.length === 0) {
       return interaction.editReply({
         content: `✅ Notificación publicada correctamente (ID: \`${notifyId}\`).`,
       });
     }
 
-    // Roles specified → send DMs (non-blocking)
     const targetRoleIds = targetRoles.map((r) => r.id);
     const uniqueTargets = new Map();
     for (const [, member] of allMembers) {
@@ -258,10 +232,8 @@ module.exports = {
           await member.send({ embeds: [dmEmbed] });
           sent++;
         } catch {
-          // DMs closed or blocked — silently skip
           failed++;
         }
-        // Respect Discord rate-limits
         await new Promise((r) => setTimeout(r, 250));
       }
       console.log(
@@ -270,7 +242,6 @@ module.exports = {
     });
   },
 
-  // Exported so events.js can import them for embed reconstruction
   buildNotifyEmbed,
   buildNotifyButtons,
 };

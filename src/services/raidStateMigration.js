@@ -1,36 +1,18 @@
-/**
- * Migra un RaidEvent legacy (stateVersion 1, estado como texto de embed) al
- * estado estructurado por slot (stateVersion 2). Se ejecuta una vez por raid
- * activo al arrancar el bot (ver ClientReady en src/utils/events.js).
- *
- * Nunca lanza hacia arriba: si algo no encaja, degrada (descarta líneas que no
- * parsean, crea "slots huérfanos" para armas que ya no existen en el template)
- * y reporta warnings — nunca deja el raid en un estado peor que antes.
- */
 const raidState = require('./raidState');
 const { getTemplateByName } = require('./templateService');
 
 const WAITLIST_FIELD_NAME = '🕒 Lista de espera';
 const CANNOTGO_FIELD_NAME = '🚫 No puedo ir';
 const MENTION_RE = /<@!?(\d+)>/;
-// "{emoji} {nombre del arma} {@mención}" — formato con el que el código legacy
-// escribía cada línea de un grupo (src/utils/events.js:1127, ya eliminado).
 const WEAPON_LINE_RE = /^(?:<:[^:]+:\d+>\s*)?(.+?)\s+<@!?\d+>\s*$/;
-// "{emoji} {nombre del arma} — {@mención}" — formato de línea de waitlist legacy.
 const WAITLIST_LINE_RE = /^(?:<:[^:]+:\d+>\s*)?(.+?)\s+—\s+<@!?\d+>\s*$/;
 
 function isEmptyFieldValue(value) {
   if (!value || typeof value !== 'string') return true;
-  // ​ = zero-width space, usado como placeholder de "campo vacío" en el
-  // formato legacy (Discord no admite un value realmente vacío).
   const stripped = value.replace(/​/g, '').trim();
   return stripped.length === 0;
 }
 
-/**
- * @param {Object} raidDoc - Documento mongoose de RaidEvent (stateVersion 1)
- * @returns {Promise<{ok:boolean, reason?:string, warnings?:string[], discardedLines?:number, orphanCount?:number}>}
- */
 async function migrateFromSnapshot(raidDoc) {
   const warnings = [];
 
@@ -134,7 +116,7 @@ async function migrateFromSnapshot(raidDoc) {
       const wm = line.match(WAITLIST_LINE_RE);
       const slotIds = wm
         ? initial.slots.filter((s) => s.weaponName === wm[1].trim()).map((s) => s.slotId)
-        : []; // sin match -> comodín (acepta cualquier arma liberada)
+        : [];
       waitlist.push({ userId, username: null, slotIds, createdAt: new Date() });
     }
   }

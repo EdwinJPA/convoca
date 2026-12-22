@@ -49,8 +49,6 @@ const embedsFor = (config, rules, guild) => {
       { name: 'Permisos del bot', value: permissions },
     )];
   if (!rules.length) embeds[0].addFields({ name: 'Gremios', value: 'Aún no hay gremios configurados.' });
-  // Discord limita a 6000 caracteres la suma de todos los embeds del mensaje.
-  // Los paneles grandes muestran el detalle de roles al seleccionar el gremio.
   const compact = rules.length > 4;
   for (let offset = 0; offset < rules.length; offset += 8) {
     const embed = new EmbedBuilder().setTitle(`⚔️ Gremios configurados ${offset + 1}–${Math.min(offset + 8, rules.length)} de ${rules.length}`)
@@ -75,8 +73,6 @@ const embedsFor = (config, rules, guild) => {
 };
 
 const render = ({ config, rules, guild, userId, screen = 'home', entityId = null, candidate = null, query = null, errorMessage = '', notice = '', savedGuild = false }) => {
-  // Los estados de búsqueda/error reemplazan el resumen para que la respuesta
-  // siga siendo visible incluso en servidores con el máximo de gremios.
   const embeds = ['search', 'error', 'pending'].includes(screen) ? [] : embedsFor(config, rules, guild);
   const selected = rules.find((rule) => rule.entityId === entityId);
   const components = [];
@@ -171,13 +167,10 @@ const modal = (customId, title, fields) => {
 
 const respondError = async (interaction, error, { openingModal = false, panelState = null, candidate = null, savedGuild = false } = {}) => {
   const action = parseId(interaction.customId)?.action;
-  // DiscordAPIError incluye la URL del token; registrar solo datos de diagnóstico.
   console.error('[WARN] /setup-registro:', {
     action, code: error?.code, name: error?.name,
     message: error instanceof registration.RegistrationError || error instanceof albionApi.AlbionApiError ? error.message.slice(0, 300) : undefined,
   });
-  // Un token caducado ya no permite reply ni showModal. Reintentarlo oculta
-  // el error original con una segunda respuesta fallida.
   if (error?.code === 10062 || error?.code === 10015) return;
   let message = error instanceof registration.RegistrationError || error instanceof albionApi.AlbionApiError
     ? error.message : openingModal
@@ -215,7 +208,6 @@ const handleInteraction = async (interaction) => {
   const { action, entityId } = parsed;
   if (['add', 'tag', 'unlink'].includes(action) && interaction.isButton?.()) {
     try {
-      // showModal debe ser la primera respuesta; las consultas se hacen al enviar.
       if (action === 'add') {
         pending.delete(pendingKey(interaction));
         searches.delete(pendingKey(interaction));
@@ -251,8 +243,6 @@ const handleInteraction = async (interaction) => {
     await interaction.deferUpdate();
     if (isGuildSearch) {
       logStep(interaction, 'submit-received');
-      // El modal se cierra con deferUpdate. Sustituir el panel antes de esperar
-      // la base de datos o Albion evita que parezca que no ocurrió nada.
       await interaction.editReply(render({ config: null, rules: [], guild: interaction.guild, userId: parsed.userId,
         screen: 'search', query: { name: interaction.fields.getTextInputValue('name').trim() } }));
     }
@@ -276,7 +266,6 @@ const handleInteraction = async (interaction) => {
       if (!/^[A-Z0-9]{1,12}$/.test(tag)) throw new registration.RegistrationError('La etiqueta debe tener entre 1 y 12 letras o números.');
       logStep(interaction, 'search-start', { region: state.config.region });
       const entity = await albionApi.findGuildByName(state.config.region, name);
-      // Cancelar o abrir una búsqueda nueva invalida la respuesta anterior.
       if (!currentSearch()) return true;
       logStep(interaction, 'search-success', { region: state.config.region, entityId: entity.id, elapsedMs: Date.now() - startedAt });
       if (state.rules.some((item) => item.entityId === entity.id)) throw new registration.RegistrationError('Ese gremio ya está configurado. Selecciónalo en el panel para editarlo.');

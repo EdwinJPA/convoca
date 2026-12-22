@@ -1,14 +1,4 @@
 #!/usr/bin/env node
-/**
- * Smoke test del decodificador de calabozos.
- *
- * Cubre la reescritura de `decode`, que dejó de construir un regex por jefe
- * (`jefe.*?layer(\d{1,2})`, coste cuadrático y patrón formado por concatenación)
- * y pasó a localizar el jefe con indexOf. El resultado debe ser idéntico al de
- * antes, así que aquí se compara contra la implementación original.
- *
- * No necesita BD ni bot. Uso: node scripts/dungeon-decoder-smoke.js
- */
 
 const assert = require('node:assert');
 
@@ -28,7 +18,6 @@ const test = (name, fn) => {
   }
 };
 
-/** Implementación anterior, como referencia de comportamiento. */
 const decodeLegacy = (texto) => {
   const cleanedText = cleanText(texto.toLowerCase());
   const out = [];
@@ -48,7 +37,6 @@ const decodeLegacy = (texto) => {
   return out.sort((a, b) => (a.position || 0) - (b.position || 0));
 };
 
-/** Codifica texto plano a la cadena hexadecimal que espera el decodificador. */
 const toHex = (texto) => Buffer.from(texto, 'latin1').toString('hex');
 
 console.log('\n── Equivalencia con la implementación anterior');
@@ -93,7 +81,7 @@ test('acepta una entrada hexadecimal normal', () => {
 });
 
 test('rechaza una entrada por encima del máximo', () => {
-  const gigante = 'ab'.repeat(DungeonDecoder.MAX_HEX_LENGTH); // el doble del tope
+  const gigante = 'ab'.repeat(DungeonDecoder.MAX_HEX_LENGTH);
   assert.strictEqual(DungeonDecoder.isValidHexData(gigante), false);
 });
 
@@ -105,14 +93,13 @@ test('el tope no invalida una entrada justo por debajo', () => {
 
 test('sigue rechazando lo que no es hexadecimal', () => {
   assert.strictEqual(DungeonDecoder.isValidHexData('zzzzzzzzzz'), false);
-  assert.strictEqual(DungeonDecoder.isValidHexData('abc'), false); // longitud impar
+  assert.strictEqual(DungeonDecoder.isValidHexData('abc'), false);
   assert.strictEqual(DungeonDecoder.isValidHexData(''), false);
 });
 
 console.log('\n── Coste');
 
 test('un texto largo sin capas no se dispara en tiempo', () => {
-  // El patrón antiguo recorría el texto entero desde cada aparición del jefe.
   const texto = `${'construct '.repeat(3000)}fin`;
   const inicio = Date.now();
   DungeonDecoder.decode(toHex(texto));

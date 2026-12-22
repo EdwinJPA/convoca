@@ -1,10 +1,3 @@
-/**
- * Almacén de sesiones del editor de plantillas.
- *
- * Centraliza propiedad, expiración, lectura y mutación. El Map nunca se expone:
- * los controladores deben validar usuario y servidor en cada interacción.
- */
-
 const { randomBytes } = require('node:crypto');
 
 const SESSION_TIMEOUT_MS = 12 * 60 * 60 * 1000;
@@ -16,9 +9,6 @@ const clone = (value) => JSON.parse(JSON.stringify(value));
 const createEditSession = ({ userId, guildId, template }, now = Date.now()) => {
   const sessionId = randomBytes(12).toString('hex');
   const source = template.toObject?.() || template;
-  // Mongoose aplica defaults al hidratar documentos antiguos. Si `updatedAt`
-  // no existe en Mongo, el documento recibe una fecha solo en memoria; usarla
-  // como token de concurrencia haría que el primer guardado nunca coincidiera.
   const updatedAtIsDefault = template.$isDefault?.('updatedAt') === true;
   const concurrencyToken = !updatedAtIsDefault && source.updatedAt
     ? source.updatedAt
@@ -38,8 +28,6 @@ const createEditSession = ({ userId, guildId, template }, now = Date.now()) => {
       color: template.color || '',
       url: template.url || '',
       roles: Array.isArray(template.roles) ? [...template.roles] : [],
-      // `notifyAll` se conserva por compatibilidad de datos, pero es derivado:
-      // con al menos un rol, la notificación queda activa por defecto.
       notifyAll: Array.isArray(template.roles) && template.roles.length > 0,
       reminder: template.reminder || '5m',
       weapons: clone(template.weapons || {}),

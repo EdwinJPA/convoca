@@ -1,14 +1,3 @@
-/**
- * Lógica pura del estado de un raid, por slot. Sin dependencias de discord.js.
- * Opera sobre un "state" que tiene la forma { groups, slots, waitlist, cannotGo,
- * looters, leaderId }. En producción ese "state" es el propio documento de
- * RaidEvent (stateVersion 2); en tests/migración puede ser un objeto plano con
- * la misma forma.
- *
- * Invariante: un usuario ocupa como máximo UN slot en todo el raid. Unirse a un
- * slot nuevo libera automáticamente el anterior (si lo había).
- */
-
 const { getGroupItems, getItemLabel } = require('../utils/templateShape');
 const {
   normalizeOverrides,
@@ -18,22 +7,6 @@ const {
   getWeaponUnits,
 } = require('../utils/raidWeaponConfig');
 
-/**
- * Construye el estado inicial (todos los slots vacíos) a partir de un template.
- *
- * La configuración de armas que el líder define en `/raid create` (grupos y armas
- * deshabilitados, cupo del grupo y cupos por arma) se aplica AQUÍ y sólo aquí:
- * a partir de este punto la fuente de verdad son los `groups[].maxPlayers` y
- * `slots[].units` congelados en el documento del raid.
- *
- * @param {Object} params
- * @param {Object} params.template - Template de Mongo (con .weapons)
- * @param {Object} [params.weaponOverrides] - Configuración del raid (ver raidWeaponConfig)
- * @param {string[]} [params.disabledWeapons] - Formato legacy: "group~key" / "weapon~key~i".
- *   Sólo se usa si no se pasa `weaponOverrides`.
- * @param {number} [params.lootersMax]
- * @param {string|null} [params.leaderId]
- */
 function buildInitialState({
   template,
   weaponOverrides = null,
@@ -54,7 +27,6 @@ function buildInitialState({
     const enabledItems = items.filter((it) => !isWeaponDisabled(overrides, groupKey, it.index));
     if (enabledItems.length === 0) continue;
 
-    // El cupo del grupo manda sobre la suma de las armas habilitadas
     const maxPlayers = getGroupCapacity(template, overrides, groupKey);
     if (maxPlayers <= 0) continue;
 
@@ -74,8 +46,6 @@ function buildInitialState({
         weaponName: it.name,
         label: getItemLabel(it),
         emoji: it.emoji,
-        // Cupo del arma: override del líder si lo hay, si no el del template.
-        // Nunca por encima del cupo del grupo, que es el que manda.
         units: Math.min(getWeaponUnits(template, overrides, groupKey, it.index), maxPlayers),
         url: it.url,
         disabled: false,
@@ -117,10 +87,6 @@ function groupOccupancy(state, groupKey) {
   return { current, max: group ? group.maxPlayers : 0 };
 }
 
-/**
- * Slots que se pueden ofrecer para unirse ahora mismo: no deshabilitados,
- * con hueco en el slot Y con hueco en el grupo al que pertenecen.
- */
 function availableSlots(state) {
   return state.slots.filter((slot) => {
     if (slot.disabled) return false;
@@ -135,11 +101,6 @@ function availableSlots(state) {
   });
 }
 
-/**
- * Identidad estable de un arma para la lista de espera. Se usa el nombre base,
- * no `label`, porque una misma arma puede tener builds/etiquetas distintas y
- * aparecer en varios grupos. Así "Falce de cristal" se ofrece una sola vez.
- */
 function waitlistWeaponKey(slot) {
   const name = String(slot?.weaponName || slot?.label || '')
     .normalize('NFKC')
@@ -149,10 +110,6 @@ function waitlistWeaponKey(slot) {
   return name || `slot:${slot?.slotId || ''}`;
 }
 
-/**
- * Armas únicas que se pueden elegir para esperar. Cada entrada conserva todos
- * los slotIds compatibles, incluso si el arma aparece en varios grupos.
- */
 function waitlistWeaponChoices(state) {
   const choices = new Map();
   for (const slot of state?.slots || []) {
@@ -178,11 +135,6 @@ function waitlistWeaponChoices(state) {
   return [...choices.values()];
 }
 
-/**
- * Los selects envían un slot representativo por arma. Esta función lo expande
- * a todas las posiciones equivalentes para que una sola selección pueda ser
- * promovida en cualquiera de los grupos donde exista esa arma.
- */
 function expandWaitlistSlotIds(state, selectedSlotIds = []) {
   const selectedKeys = new Set();
   for (const slotId of selectedSlotIds || []) {
@@ -194,7 +146,6 @@ function expandWaitlistSlotIds(state, selectedSlotIds = []) {
     .flatMap((choice) => choice.slotIds);
 }
 
-/** Etiquetas únicas correspondientes a una preferencia ya guardada. */
 function waitlistPreferenceLabels(state, entry) {
   if (!entry?.slotIds?.length) return [];
   const preferred = new Set(entry.slotIds);
@@ -203,11 +154,6 @@ function waitlistPreferenceLabels(state, entry) {
     .map((choice) => choice.label);
 }
 
-/**
- * Quita al usuario de TODAS sus posiciones: slot, waitlist, cannotGo y looters.
- * Un usuario solo puede estar en un estado a la vez, así que cualquier acción
- * que le dé uno nuevo pasa antes por aquí.
- */
 function clearMembership(state, userId) {
   const freedSlotIds = [];
   for (const slot of state.slots) {
@@ -223,12 +169,6 @@ function clearMembership(state, userId) {
   return { freedSlotIds, wasLooter };
 }
 
-/**
- * Intenta unir a un usuario a un slot. Valida cupo del arma y, si el usuario
- * no viene ya del mismo grupo, cupo del grupo. Si pasa, libera cualquier
- * posición anterior del usuario (slot/waitlist/cannotGo) y lo asigna.
- * @returns {{ok:boolean, reason?:string, freedSlotIds?:string[]}}
- */
 function joinSlot(state, slotId, user) {
   const slot = findSlot(state, slotId);
   if (!slot) return { ok: false, reason: 'not_found' };
@@ -274,7 +214,6 @@ function removeCannotGo(state, userId) {
 
 function toggleCannotGo(state, user) {
   const existing = state.cannotGo.find((c) => c.userId === user.userId);
-  // Un segundo clic no quita a la persona: renueva la hora del aviso.
   if (existing) {
     existing.username = user.username;
     existing.at = new Date();
@@ -306,12 +245,6 @@ function isRaidFull(state) {
   return availableSlots(state).length === 0;
 }
 
-/**
- * Apunta al usuario como looter. El cupo se comprueba ANTES de soltar su
- * posición anterior: la condición es que el raid esté completo en el momento de
- * pulsar, y si el que se pasa a looter venía de un slot, ese slot queda libre
- * (el llamador debe promover desde la lista de espera con `freedSlotIds`).
- */
 function joinLooter(state, user) {
   if (!state.looters || !state.looters.max) return { ok: false, reason: 'no_looters' };
   if (!isRaidFull(state)) return { ok: false, reason: 'raid_not_full' };
@@ -332,19 +265,11 @@ function leaveLooter(state, userId) {
   return { ok: true };
 }
 
-/** Saca al usuario de todo (slot, waitlist, cannotGo, looter). Para /raid kick. */
 function kickUser(state, userId) {
   const { freedSlotIds, wasLooter } = clearMembership(state, userId);
   return { wasInSlot: freedSlotIds.length > 0, freedSlotIds, wasLooter };
 }
 
-/**
- * Promueve candidatos de la waitlist a las plazas que acaban de abrirse, en
- * orden de llegada. También considera otras armas del mismo grupo: al liberar
- * una espada puede quedar disponible la falce que antes bloqueaba el cupo
- * global del grupo. slotIds vacío = comodín legacy.
- * @returns {Array<{userId:string, slotId:string, weaponLabel:string}>}
- */
 function promoteFromWaitlist(state, freedSlotIds) {
   const promoted = [];
   const freed = (freedSlotIds || []).map((slotId) => findSlot(state, slotId)).filter(Boolean);
@@ -389,17 +314,6 @@ function countActiveParticipants(state) {
   return state.slots.reduce((acc, s) => acc + (s.users || []).length, 0);
 }
 
-/**
- * Quiénes formaron parte del raid: los que ocuparon plaza más los looters, sin
- * duplicados y en el mismo orden en que salen en el embed (orden de grupo, luego
- * índice de arma, luego orden de llegada).
- *
- * Es la lista sobre la que se decide la asistencia: la waitlist y `cannotGo`
- * quedan fuera a propósito, porque esa gente nunca llegó a tener plaza.
- *
- * @returns {Array<{userId:string, username:string, slotId:string|null,
- *   groupKey:string|null, label:string, emoji:string, isLooter:boolean}>}
- */
 function raidRoster(state) {
   const roster = [];
   const index = new Map();
@@ -427,9 +341,6 @@ function raidRoster(state) {
     }
   }
 
-  // Hoy los estados son excluyentes, pero en raids antiguos guardados en BD
-  // alguien puede aparecer a la vez con plaza y como looter: no se duplica,
-  // solo se marca.
   for (const u of state.looters?.users || []) {
     const existing = index.get(u.userId);
     if (existing) {
@@ -452,17 +363,10 @@ function raidRoster(state) {
   return roster;
 }
 
-/** Ids marcados como ausentes. @returns {Set<string>} */
 function getAbsentIds(state) {
   return new Set((state.attendance?.absent || []).map((a) => a.userId));
 }
 
-/**
- * Informe de asistencia. Todo el que participó y no está marcado como ausente
- * cuenta como asistente, así que un raid recién cerrado empieza con todos
- * presentes sin que nadie tenga que tocar nada.
- * @returns {{attended:Array, absent:Array}} entradas de `raidRoster`
- */
 function attendanceReport(state) {
   const roster = raidRoster(state);
   const absentIds = getAbsentIds(state);
@@ -472,21 +376,6 @@ function attendanceReport(state) {
   };
 }
 
-/**
- * Aplica la selección de ausentes de UNA página del selector.
- *
- * La página es la unidad de verdad: los ausentes quedan como
- * `(ausentes actuales - página) + (seleccionados de la página)`. Así deseleccionar
- * a alguien lo devuelve a "asistió" y no hace falta guardar estado intermedio en
- * memoria: la BD es el único sitio donde vive la selección, y el panel se puede
- * reabrir o el bot reiniciarse sin perder nada.
- *
- * Se ignoran los ids que no participaron en el raid.
- *
- * @param {Object} state documento del raid
- * @param {{pageUserIds:string[], selectedUserIds:string[], actorId?:string|null}} params
- * @returns {{attended:number, absent:number}}
- */
 function applyAbsenceSelection(state, { pageUserIds = [], selectedUserIds = [], actorId = null }) {
   const roster = raidRoster(state);
   const byId = new Map(roster.map((r) => [r.userId, r]));
@@ -495,7 +384,6 @@ function applyAbsenceSelection(state, { pageUserIds = [], selectedUserIds = [], 
   const page = new Set(pageUserIds.filter((id) => byId.has(id)));
   const chosen = new Set(selectedUserIds.filter((id) => page.has(id)));
 
-  // Se conserva la marca previa (con su fecha) de quien ya estaba ausente.
   const previous = new Map((state.attendance?.absent || []).map((a) => [a.userId, a]));
   const untouched = [...previous.values()].filter((a) => !page.has(a.userId) && byId.has(a.userId));
   const fromPage = [...chosen].map(
@@ -510,7 +398,6 @@ function applyAbsenceSelection(state, { pageUserIds = [], selectedUserIds = [], 
   state.attendance.absent = absent;
   state.attendance.updatedBy = actorId;
   state.attendance.updatedAt = new Date();
-  // `attendance` es un objeto anidado: sin esto mongoose puede no ver el cambio.
   if (typeof state.markModified === 'function') state.markModified('attendance');
 
   return { attended: roster.length - absent.length, absent: absent.length };
@@ -522,7 +409,6 @@ function participantMentions(state) {
   return Array.from(ids).map((id) => `<@${id}>`);
 }
 
-/** líder del raid o Administrator. Misma regla para el botón y los comandos. */
 function canManageRaid(raid, member) {
   if (!raid || !member) return false;
   if (raid.leaderId && member.id === raid.leaderId) return true;

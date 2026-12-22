@@ -2,8 +2,6 @@ const EconomyBalance = require('../models/economy/EconomyBalance');
 const EconomyContext = require('../models/economy/EconomyContext');
 const EconomyLogChannel = require('../models/economy/EconomyLogChannel');
 
-// Se ejecuta antes de aceptar comandos. El plan persistido permite reanudar una
-// interrupción incluso en MongoDB independiente, sin volver a sumar los saldos.
 const migrateEconomyGlobalContexts = async () => {
   const journal = EconomyBalance.db.collection('economy_scope_migrations');
   const specs = [
@@ -23,7 +21,6 @@ const migrateEconomyGlobalContexts = async () => {
       await apply(plan);
     }
     const groups = await collection.aggregate([
-      // Sin categoría explícita no se inventa una: esos registros se conservan.
       { $match: Object.fromEntries(keys.map((key) => [key, { $type: 'string', $ne: '' }])) },
       { $group: {
         _id: Object.fromEntries(keys.map((key) => [key, `$${key}`])),
@@ -40,7 +37,6 @@ const migrateEconomyGlobalContexts = async () => {
       const result = { ...selected };
       delete result[removed];
       if (model === EconomyBalance) {
-        // BigInt evita perder precisión antes de validar la suma consolidada.
         let total = 0n;
         for (const doc of originals) {
           if (!Number.isSafeInteger(doc.balance)) throw new Error('Saldo inválido durante la migración de economía.');

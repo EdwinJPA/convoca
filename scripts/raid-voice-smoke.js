@@ -201,8 +201,6 @@ const raid = {
   assert.equal(syncCalls, 2);
   assert(syncedOverwrites.some((overwrite) => overwrite.id === 'user-2'));
 
-  // Al iniciar el evento, cualquier sincronización ya encolada o accidental
-  // debe respetar la fotografía original de permisos y no sacar a nadie.
   raid.status = 'started';
   disconnected = false;
   raid.slots[0].users = [{ userId: 'user-1', username: 'Uno' }];
@@ -256,8 +254,6 @@ const raid = {
   'el mensaje iniciado no debe mostrar Finalizar evento');
   raidRegistry.unregister(flowRaid.eventId);
 
-  // Si alguien confirma un arma a la vez que el líder inicia, el orden del
-  // lock manda: una inscripción que queda detrás del inicio debe rechazarse.
   const raceRaid = {
     ...raid,
     eventId: 'VOICERACE',

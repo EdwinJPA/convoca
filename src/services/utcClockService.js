@@ -33,11 +33,6 @@ const resolveConfiguredChannel = async (guild, channelId) => (
   || guild.channels.fetch(channelId)
 );
 
-/**
- * Crea el reloj del servidor o reutiliza el canal que ya estaba configurado.
- * La hora se muestra como estado del canal de voz: así puede cambiar cada
- * minuto sin depender del límite estricto de renombrados de Discord.
- */
 const setupUtcClock = async ({ guild, updatedBy, client = guild.client }) => {
   const existing = await getUtcClockConfig(guild.id);
   if (existing) {
@@ -121,7 +116,6 @@ const updateUtcClocks = async (client, date = new Date()) => {
       await setVoiceChannelStatus(client, channel.id, date);
       updated += 1;
     } catch (error) {
-      // Un fallo en un servidor no debe impedir que el resto de relojes cambie.
       console.warn(`[WARN] No se pudo actualizar el reloj UTC de ${guild.name} (${guild.id}):`, error.message);
     }
   }

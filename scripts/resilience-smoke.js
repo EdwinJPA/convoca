@@ -1,10 +1,3 @@
-/**
- * Prueba de humo de la resiliencia del bot.
- *
- * Cubre lo que antes tumbaba el proceso: un manejador que lanza, una promesa
- * rechazada que nadie captura y un rol que ya no existe al publicar el raid.
- * No requiere BD ni conexión a Discord.
- */
 const assert = require('node:assert');
 
 let passed = 0;
@@ -35,7 +28,6 @@ async function testAsync(name, fn) {
 const { resolveMentionableRoles, safeInteractionUpdate } = require('../src/commands/utility/raid');
 const { installProcessGuards } = require('../src/utils/processGuards');
 
-/** Guild falso con los roles indicados en caché. */
 const fakeGuild = (ids) => ({
   roles: { cache: new Map(ids.map((id) => [id, { id, name: `rol-${id}` }])) },
 });
@@ -117,7 +109,6 @@ async function main() {
   });
 
   await testAsync('una promesa rechazada sin capturar no termina el proceso', async () => {
-    // Sin el guarda instalado arriba, esto mataría al bot con exit code 1.
     Promise.reject(new Error('fallo simulado al crear un raid'));
     await new Promise((r) => setTimeout(r, 50));
     assert.ok(true, 'seguimos vivos');

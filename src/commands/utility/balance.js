@@ -143,7 +143,6 @@ const execute = async (interaction) => {
       }
       const leaders = await economy.getLeaderboard(interaction.guildId, context.slug, quantity);
       if (!leaders.length) return reply(interaction, `Todavía no hay deudas pendientes en **${safeText(context.name)}**.`);
-      // Dividir el listado evita superar el límite de texto de Discord.
       for (let offset = 0; offset < leaders.length; offset += 20) {
         const list = leaders.slice(offset, offset + 20)
           .map((item, index) => `${offset + index + 1}. <@${item.userId}> — ${formatAmount(item.balance)}`).join('\n');
@@ -180,8 +179,6 @@ const execute = async (interaction) => {
       return interaction.editReply({ embeds: [embed], allowedMentions: { parse: [] } });
     }
 
-    // El canal debe estar listo antes de escribir. Cada movimiento queda además
-    // en MongoDB dentro de la misma transacción que modifica la deuda.
     const logChannelId = await economy.getLogChannel(interaction.guildId);
     if (!logChannelId) {
       throw new UserError('Configura el canal de auditoría en `/setup` antes de modificar balances.');

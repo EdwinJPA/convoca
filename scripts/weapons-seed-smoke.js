@@ -1,8 +1,3 @@
-/**
- * Prueba de humo de la carga automática de armas hacia Mongo.
- *
- * Solo ejercita buildWeaponSeedOps, que es pura, así que no requiere BD ni bot.
- */
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -115,10 +110,6 @@ test('los dos catálogos no comparten ningún emojiId', () => {
 
 console.log('\n— Armas obsoletas —');
 
-// La desactivación de armas que ya no están en el catálogo se mide contra la
-// unión de TODOS los catálogos. Como los dos no comparten ningún emojiId (test
-// de arriba), medirla solo contra el del entorno actual desactivaría en cada
-// arranque todas las armas del otro entorno si comparten base de datos.
 test('la lista de emojiIds conocidos une prod y dev', () => {
   const conocidos = loadKnownEmojiIds();
   const prod = buildWeaponSeedOps(load('weapons.json')).emojiIds;

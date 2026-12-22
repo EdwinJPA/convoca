@@ -1,10 +1,5 @@
 const { createErrorEmbed, safeReply } = require('../utils/errorEmbeds');
 
-/**
- * Middleware para verificar si el usuario es el propietario del bot
- * @param {Object} interaction - La interacción de Discord
- * @returns {Promise<boolean>} - true si es el propietario, false si no
- */
 const checkOwner = async (interaction) => {
   try {
     let botOwnerId;
@@ -53,11 +48,6 @@ const checkOwner = async (interaction) => {
   }
 };
 
-/**
- * Middleware para verificar si el usuario es el propietario del bot (sin respuesta automática)
- * @param {Object} interaction - La interacción de Discord
- * @returns {Promise<boolean>} - true si es el propietario, false si no
- */
 const isOwner = async (interaction) => {
   try {
     let botOwnerId;

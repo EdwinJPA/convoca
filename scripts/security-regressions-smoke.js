@@ -36,8 +36,6 @@ const limiter = require('../src/utils/notificationLimiter');
   assert.ok(enabled.has(GatewayIntentBits.MessageContent));
   assert.ok(!enabled.has(GatewayIntentBits.GuildPresences));
 
-  assert.doesNotThrow(() => require('../src/services/authorizedUserService'));
-  assert.doesNotThrow(() => require('../src/services/userCategoryService'));
   assert.doesNotThrow(() => require('../src/features/templates/presentation/template-editor-controller'));
 
   limiter.resetForTests();

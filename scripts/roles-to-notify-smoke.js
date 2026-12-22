@@ -1,12 +1,4 @@
 #!/usr/bin/env node
-/**
- * Smoke test del parseo del campo único `roles_to_notify` de `/raid create`.
- *
- * Sustituye a las antiguas opciones role_to_notify_1/_2/_3, así que aquí se
- * cubre que un mismo campo admita menciones, IDs y nombres mezclados.
- *
- * Uso: node scripts/roles-to-notify-smoke.js
- */
 
 const assert = require('node:assert');
 
@@ -30,7 +22,6 @@ const test = (name, fn) => {
   }
 };
 
-/** Construye un guild falso con el mismo API que se usa en producción. */
 const makeGuild = (roles) => {
   const map = new Map(roles.map((r) => [r.id, r]));
   return {

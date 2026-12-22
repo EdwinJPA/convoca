@@ -1,4 +1,3 @@
-/** Prueba de humo del catálogo de armas por entorno. No requiere BD ni bot. */
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -36,7 +35,6 @@ const withGuild = (value, fn) => {
 const ids = (data) => Object.values(data.weapons).flatMap((g) => [g.defaultEmoji, ...g.data.map((d) => d.emoji)]);
 
 console.log('\n— Selección por entorno —');
-// El entorno lo decide GUILD_ID: sin él es producción, con él es desarrollo.
 for (const guild of [undefined, '', '   ']) {
   test(`GUILD_ID=${String(JSON.stringify(guild))} usa weapons.json`, () => {
     withGuild(guild, (s) => assert.strictEqual(path.basename(s.getWeaponsPath()), 'weapons.json'));

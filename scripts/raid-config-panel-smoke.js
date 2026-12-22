@@ -1,12 +1,4 @@
 #!/usr/bin/env node
-/**
- * Smoke test del flujo interactivo del panel de configuración de armas de `/raid create`.
- *
- * Simula las interacciones de Discord (selects, botones y modales) contra
- * `raid.handleWeaponConfigInteraction` y comprueba el estado resultante.
- *
- * Uso: node scripts/raid-config-panel-smoke.js
- */
 
 const assert = require('node:assert');
 
@@ -56,7 +48,6 @@ const activityChannelOption = createDefinition.options.find((option) => option.n
 assert.deepStrictEqual(activityCategoryOption.channel_types, [4]);
 assert.deepStrictEqual(activityChannelOption.channel_types, [0, 5]);
 
-/** Crea una sesión pendiente limpia y devuelve sus overrides. */
 const newSession = (customTemplate = template, extra = {}) => {
   const weaponOverrides = cfg.emptyOverrides();
   raid.pendingRaids.set(PENDING_ID, {
@@ -69,7 +60,6 @@ const newSession = (customTemplate = template, extra = {}) => {
   return weaponOverrides;
 };
 
-/** Interacción simulada; registra la última llamada a update/reply/showModal. */
 const makeInteraction = (customId, { values, modalValue, modalValues, user = LEADER, roleIds = [] } = {}) => {
   const calls = { update: null, reply: null, modal: null };
   const roles = new Map(roleIds.map((id) => [id, { id, name: id }]));
@@ -90,7 +80,6 @@ const makeInteraction = (customId, { values, modalValue, modalValues, user = LEA
   };
 };
 
-/** Ejecuta una interacción contra el handler y devuelve lo que respondió. */
 const run = async (customId, options) => {
   const interaction = makeInteraction(customId, options);
   await raid.handleWeaponConfigInteraction(interaction);
@@ -325,7 +314,6 @@ const run = async (customId, options) => {
     await run(`raidcfg-mgmax-${PENDING_ID}-group_1`, { modalValue: '3' });
     assert.strictEqual(cfg.getGroupMaxPlayers(template, overrides, 'group_1'), 3);
     assert.strictEqual(cfg.getGroupCapacity(template, overrides, 'group_1'), 3);
-    // El arma declara 6 cupos pero el grupo manda
     assert.strictEqual(cfg.getWeaponLimit(template, overrides, 'group_1', 0), 3);
   });
 
@@ -348,7 +336,6 @@ const run = async (customId, options) => {
     const overrides = newSession();
     await run(`raidcfg-mwunits-${PENDING_ID}-group_2-1`, { modalValue: '4' });
     assert.strictEqual(cfg.getWeaponUnits(template, overrides, 'group_2', 1), 4);
-    // 1 + 4 + 1 = 6, pero el grupo está limitado a 3
     assert.strictEqual(cfg.getGroupCapacity(template, overrides, 'group_2'), 3);
     assert.strictEqual(cfg.getWeaponLimit(template, overrides, 'group_2', 1), 3);
   });

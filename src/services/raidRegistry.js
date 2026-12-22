@@ -1,25 +1,9 @@
-/**
- * Registro en memoria de los raids activos. Reemplaza a `embedsMap`
- * (src/utils/embed.js). Indexa por raidId (estable, usado en los customId) y
- * por messageId (para resolver customId legacy tras un reinicio).
- *
- * Cada entrada guarda directamente el documento mongoose de `RaidEvent`, que
- * ya contiene el estado estructurado (groups/slots/waitlist/...) además de
- * los metadatos del raid — es, a la vez, el "raid" y el "state" que consumen
- * raidState.js y raidRender.js.
- */
 const { buildRaidMessagePayload } = require('../utils/raidMessage');
 
-/** @type {Map<string, {raidId:string, raid:Object, message:Object|null, templateName:string}>} */
 const byRaidId = new Map();
-/** @type {Map<string, string>} messageId -> raidId */
 const byMessageId = new Map();
-/** @type {Map<string, Promise>} raidId -> cola de mutex */
 const locks = new Map();
 
-/**
- * @param {{raidId:string, raid:Object, message:Object|null, templateName:string}} runtime
- */
 function register(runtime) {
   byRaidId.set(runtime.raidId, runtime);
   if (runtime.message?.id) byMessageId.set(runtime.message.id, runtime.raidId);
@@ -48,15 +32,6 @@ function setMessage(raidId, message) {
   if (message?.id) byMessageId.set(message.id, raidId);
 }
 
-/**
- * Serializa el acceso concurrente al estado de un mismo raid: dos
- * interacciones simultáneas (dos usuarios pulsando a la vez) se ejecutan una
- * tras otra en vez de leer/escribir el mismo estado en carrera.
- * @template T
- * @param {string} raidId
- * @param {() => Promise<T>} fn
- * @returns {Promise<T>}
- */
 function withRaidLock(raidId, fn) {
   const tail = locks.get(raidId) || Promise.resolve();
   const result = tail.then(fn, fn);
@@ -64,16 +39,6 @@ function withRaidLock(raidId, fn) {
   return result;
 }
 
-/**
- * Re-renderiza embed+componentes y edita el mensaje de Discord. Si ya hay una
- * edición en vuelo para este raid, marca "dirty" en vez de lanzar otro
- * `message.edit` en paralelo, y esa edición en vuelo vuelve a renderizar al
- * terminar — así nunca se pierden ediciones ni se dispara más de una a la vez
- * (protege del rate limit de Discord en raids muy activos).
- * @param {string} raidId
- * @returns {Promise<boolean|undefined>} true si Discord confirmó la edición,
- * false si falló y undefined si el raid no está registrado o no tiene mensaje.
- */
 async function renderAndEdit(raidId) {
   const entry = byRaidId.get(raidId);
   if (!entry || !entry.message) return;
@@ -106,18 +71,6 @@ async function renderAndEdit(raidId) {
   return run;
 }
 
-/**
- * Guarda el documento del raid en BD coalescando escrituras. Mongoose lanza
- * `ParallelSaveError` si se llama a `save()` sobre el mismo documento mientras
- * otro `save()` sigue en vuelo, y un solo click puede encadenar varias
- * mutaciones (join -> promoción desde la lista de espera -> aviso de raid
- * lleno), cada una pidiendo persistir. Mismo patrón que `renderAndEdit`: si ya
- * hay un guardado en vuelo se marca "dirty" y el guardado en curso vuelve a
- * grabar al terminar, así el último estado siempre acaba en BD sin dos `save()`
- * simultáneos.
- * @param {string} raidId
- * @returns {Promise<void>} resuelve cuando el estado actual ya está persistido
- */
 async function saveRaid(raidId) {
   const entry = byRaidId.get(raidId);
   if (!entry) return;
@@ -142,7 +95,6 @@ async function saveRaid(raidId) {
   return run;
 }
 
-/** Espera y persiste el estado actual de todos los raids registrados. */
 async function flushAll() {
   const raidIds = Array.from(byRaidId.keys());
   const results = await Promise.allSettled(raidIds.map((raidId) => saveRaid(raidId)));
@@ -155,7 +107,6 @@ async function flushAll() {
   }
 }
 
-/** Persiste el documento del raid en BD, sin bloquear al llamador. */
 function persistRaid(raidId) {
   if (!byRaidId.has(raidId)) return;
   setImmediate(() => {

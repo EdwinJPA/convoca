@@ -2,25 +2,16 @@ const { SlashCommandBuilder, EmbedBuilder, MessageFlags, InteractionContextType 
 const { getAllWeapons, getWeaponCategories } = require("../../services/weaponService");
 const { createInfoEmbed, createErrorEmbed, safeReply } = require("../../utils/errorEmbeds");
 
-/**
- * Comando para mostrar todas las armas en la base de datos
- */
 module.exports = {
   data: new SlashCommandBuilder()
     .setName("show_all_weapons")
-    // Comando de servidor: sin guild no hay miembros, roles ni templates que consultar.
     .setContexts(InteractionContextType.Guild)
     .setDescription("Lista todas las armas en la base de datos"),
 
   async execute(interaction) {
     try {
-      // JERARQUÍA DE VALIDACIONES:
-      // 1. Verificar acceso del usuario
-      // 2. Proceder con la ejecución del comando
-
       const guildId = interaction.guild.id;
 
-      // Ejecutar el comando
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
       const weapons = await getAllWeapons();

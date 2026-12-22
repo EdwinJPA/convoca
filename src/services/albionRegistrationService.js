@@ -117,8 +117,6 @@ const preserveRegisteredGuild = async (registration) => {
   }
   if (!registration.registeredGuildId && originalGuildId) {
     registration.registeredGuildId = originalGuildId;
-    // Migrar antes de actualizar lastGuildId o vaciar los roles conserva el
-    // origen también si la expulsión falla y hay que reintentar más tarde.
     await registration.save();
   }
   return originalGuildId;
@@ -178,14 +176,8 @@ const reconcileRoles = async ({ member, registration, desired, rules, removeAllM
     }
   }
   if (toRemove.length) await member.roles.remove(toRemove, 'Verificación de gremio en Albion');
-  // Guardar primero la eliminación permite reintentar si Mongo falla justo
-  // después de modificar Discord. Para altas, se reserva la propiedad del rol
-  // antes de asignarlo; si Discord falla, el siguiente ciclo puede reintentar.
   const tracked = [...desired];
   if (tracked.length !== previouslyAssigned.size || tracked.some((id) => !previouslyAssigned.has(id))) {
-    // Cada rol seleccionado en una regla queda bajo control del registro,
-    // incluso si un administrador ya lo había concedido antes del registro.
-    // Así también se retira cuando el personaje abandona el gremio.
     registration.assignedRoleIds = tracked;
     await registration.save();
   }
@@ -199,8 +191,6 @@ const applyPlayer = async ({ member, registration, player, config, rules }) => {
   const originalGuildId = await preserveRegisteredGuild(registration);
   const originalRule = rules.find((rule) => rule.entityType === 'guild' && rule.entityId === originalGuildId);
   const rule = originalRule && player.guildId === originalGuildId ? originalRule : null;
-  // Un cambio de gremio nunca concede los roles ni el apodo del nuevo gremio,
-  // aunque ambos estén configurados en este mismo servidor de Discord.
   const desired = new Set(rule ? ruleRoles(rule) : []);
   if (rule || !originalRule) clearDeparture(registration);
   const result = await reconcileRoles({
@@ -272,8 +262,6 @@ const registerPlayer = async ({ member, playerName }) => {
         registeredGuildId: player.guildId,
         status: 'active',
       });
-      // Reserva el personaje antes de conceder roles para impedir que otra
-      // cuenta se registre a la vez. Un índice único resuelve la carrera.
       await registration.save();
     }
     const result = await applyPlayer({ member, registration, player, config, rules });
@@ -334,8 +322,6 @@ const checkRegistration = async (guild, registration) => {
     const originalRule = rules.find((rule) => rule.entityType === 'guild' && rule.entityId === originalGuildId);
     const leavesRegisteredGuild = Boolean(originalRule) && player.guildId !== originalGuildId;
     if (!originalRule || !leavesRegisteredGuild) clearDeparture(registration);
-    // Un cambio de reglas con el mismo gremio es inmediato; una salida o
-    // cambio de gremio informado por la API necesita confirmaciones duraderas.
     if (!registration.departureConfirmedAt && leavesRegisteredGuild) {
       const now = new Date();
       const candidateGuildId = player.guildId || null;
@@ -363,8 +349,6 @@ const checkRegistration = async (guild, registration) => {
         await registration.save();
         return { status: 'pending_confirmation', player };
       }
-      // Persistir la confirmación antes de retirar roles mantiene pendiente
-      // la expulsión aunque Discord falle o el proceso se reinicie.
       registration.departureConfirmedAt = now;
       registration.departureGuildId = originalGuildId;
       await registration.save();
@@ -434,8 +418,6 @@ const sweepAllRegistrations = async (client, batchSize = 20) => {
   if (!Number.isSafeInteger(batchSize) || batchSize < 1) {
     throw new RangeError('El tamaño del lote debe ser un entero positivo.');
   }
-  // Una revisión diaria espera su turno aunque la revisión periódica esté
-  // activa. Los ciclos periódicos ceden mientras haya revisiones diarias.
   dailySweepsQueued += 1;
   try {
     while (sweepRunning) await sweepRunning;
@@ -450,8 +432,6 @@ const sweepAllRegistrations = async (client, batchSize = 20) => {
         if (cursor) query._id = { $gt: cursor };
         const batch = await AlbionRegistration.find(query).sort({ _id: 1 }).limit(batchSize);
         if (!batch.length) break;
-        // La validación cambia estado y próxima fecha. El cursor usa solamente
-        // el identificador estable para recorrer todos sin saltos ni repeticiones.
         cursor = batch[batch.length - 1]._id;
         checked += await checkSweepBatch(client, batch);
         if (batch.length < batchSize) break;

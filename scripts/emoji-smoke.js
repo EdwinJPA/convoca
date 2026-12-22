@@ -1,4 +1,3 @@
-/** Prueba de humo de utils/emoji.js. No requiere BD ni bot. */
 const assert = require('node:assert');
 const { StringSelectMenuOptionBuilder } = require('discord.js');
 const {
@@ -22,8 +21,8 @@ function test(name, fn) {
   }
 }
 
-const ID = '1286453402837975040';    // 19 dígitos, caso normal
-const ID20 = '12864534028379750401'; // 20 dígitos, snowflake futuro
+const ID = '1286453402837975040';
+const ID20 = '12864534028379750401';
 
 console.log('\n── Detección de IDs');
 test('Un ID de 19 dígitos es un emoji personalizado', () => {
@@ -66,15 +65,11 @@ test('Sin emoji se devuelve el fallback', () => {
   assert.strictEqual(formatEmoji(undefined, '•'), '•');
 });
 test('Una entrada no-string no revienta', () => {
-  // Antes se llamaba a .length/.match/.startsWith directamente sobre el valor.
   assert.doesNotThrow(() => formatEmoji(12345678901234567890));
   assert.doesNotThrow(() => formatEmoji([]));
 });
 
 console.log('\n── Regresión: tags con nombre de 1 carácter');
-// Discord exige \w{2,32} en el nombre del emoji. Los formatos <:w:ID> y
-// <:e:ID> que usaba el bot se mostraban literales en los embeds y hacían
-// reventar setEmoji() con "Expected the value to not be null".
 test('Un tag <:w:ID> se rescata a un tag válido', () => {
   assert.strictEqual(formatEmoji(`<:w:${ID}>`), `<:weapon:${ID}>`);
 });
@@ -109,7 +104,6 @@ test('Un ID suelto se convierte a objeto {id}', () => {
   assert.deepStrictEqual(toComponentEmoji(ID), { id: ID, animated: false });
 });
 test('Un ID de 20 dígitos no se degrada a nombre', () => {
-  // setEmoji('<20 dígitos>') lo trataba como nombre Unicode en silencio.
   assert.deepStrictEqual(toComponentEmoji(ID20), { id: ID20, animated: false });
 });
 test('Un emoji Unicode se pasa como string', () => {

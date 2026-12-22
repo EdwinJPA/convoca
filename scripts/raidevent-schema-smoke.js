@@ -1,7 +1,3 @@
-/**
- * Verifica que el shape producido por raidState.buildInitialState valida
- * correctamente contra el schema de mongoose de RaidEvent (sin tocar la BD).
- */
 const RaidEvent = require('../src/database/models/RaidEvent');
 const { buildInitialState, joinSlot } = require('../src/services/raidState');
 

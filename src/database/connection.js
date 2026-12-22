@@ -1,13 +1,6 @@
 const mongoose = require('mongoose');
 const { environmentName } = require('../config/environment');
 
-/**
- * Conecta a la base de datos MongoDB.
- *
- * Hay una sola URI, MONGODB_URI: cada entorno apunta a su propia base desde su
- * propio .env. Así el entorno no puede elegir la base equivocada, y el bot de
- * desarrollo nunca escribe en la de producción.
- */
 const connectDB = async () => {
   try {
     const mongoURI = process.env.MONGODB_URI;

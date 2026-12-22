@@ -137,15 +137,10 @@ const handleMemberLeave = async (member, botUser = member.client?.user) => {
     MemberIdentity.findOne({ guildId: member.guild.id, userId: member.id }),
   ]);
   if (!config) return false;
-  // GuildMemberRemove puede traer solo el usuario. La instantánea conserva el
-  // último apodo que el miembro tenía dentro del servidor.
   const currentIdentity = identityFromMember(member);
   const stored = storedIdentity?.toObject?.() || storedIdentity;
   const identity = stored ? {
     ...stored,
-    // El evento de salida sí incluye el User actual, aunque pueda omitir el
-    // apodo del servidor. Así se conserva el nombre asignado y se refrescan la
-    // identidad global y la foto de Discord.
     username: currentIdentity.username,
     globalName: currentIdentity.globalName,
     avatarUrl: currentIdentity.avatarUrl,

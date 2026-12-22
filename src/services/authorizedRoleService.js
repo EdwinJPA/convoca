@@ -1,8 +1,5 @@
 const AuthorizedRole = require('../database/models/AuthorizedRole');
 
-/**
- * Obtiene todos los roles autorizados para un servidor
- */
 const getAuthorizedRoles = async (serverId) => {
   try {
     const roles = await AuthorizedRole.find({ serverId }).sort({ addedAt: -1 });
@@ -13,9 +10,6 @@ const getAuthorizedRoles = async (serverId) => {
   }
 };
 
-/**
- * Verifica si un rol está autorizado para enviar notificaciones
- */
 const isRoleAuthorized = async (roleId, serverId) => {
   try {
     const role = await AuthorizedRole.findOne({ roleId, serverId });
@@ -26,9 +20,6 @@ const isRoleAuthorized = async (roleId, serverId) => {
   }
 };
 
-/**
- * Verifica si un usuario tiene algún rol autorizado
- */
 const isUserAuthorized = async (member, serverId) => {
   try {
     if (member.permissions.has('Administrator')) {
@@ -46,9 +37,6 @@ const isUserAuthorized = async (member, serverId) => {
   }
 };
 
-/**
- * Agrega un rol autorizado
- */
 const addAuthorizedRole = async (roleId, roleName, serverId, addedBy) => {
   try {
     const existingRole = await AuthorizedRole.findOne({ roleId, serverId });
@@ -71,9 +59,6 @@ const addAuthorizedRole = async (roleId, roleName, serverId, addedBy) => {
   }
 };
 
-/**
- * Elimina un rol autorizado
- */
 const removeAuthorizedRole = async (roleId, serverId) => {
   try {
     const result = await AuthorizedRole.findOneAndDelete({ roleId, serverId });
@@ -87,9 +72,6 @@ const removeAuthorizedRole = async (roleId, serverId) => {
   }
 };
 
-/**
- * Elimina todos los roles autorizados de un servidor
- */
 const clearAuthorizedRoles = async (serverId) => {
   try {
     const result = await AuthorizedRole.deleteMany({ serverId });
@@ -100,11 +82,6 @@ const clearAuthorizedRoles = async (serverId) => {
   }
 };
 
-/**
- * Reemplaza de forma idempotente la selección de roles de un servidor.
- * Se usa en interfaces multi-select, donde el estado enviado por Discord es la
- * fuente completa de verdad y no una sola operación add/remove.
- */
 const syncAuthorizedRoles = async ({ serverId, roles, addedBy }) => {
   const selected = Array.from(new Map(
     (roles || []).map((role) => [String(role.id), role])
@@ -124,8 +101,6 @@ const syncAuthorizedRoles = async ({ serverId, roles, addedBy }) => {
     })));
   }
 
-  // Elimina lo obsoleto después de asegurar lo seleccionado. Si el upsert
-  // falla, la configuración anterior permanece disponible.
   await AuthorizedRole.deleteMany({
     serverId,
     ...(roleIds.length > 0 ? { roleId: { $nin: roleIds } } : {}),

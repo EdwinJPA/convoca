@@ -1,13 +1,6 @@
 const Weapon = require('../database/models/Weapon');
 const { loadWeapons, PROD_FILE, DEV_FILE } = require('../weapons/weaponsSource');
 
-/**
- * Catálogo efectivo del proceso actual.
- *
- * Producción y desarrollo pueden compartir Mongo, pero no comparten emojis de
- * Discord. Por eso los selectores interactivos deben leer el JSON del entorno
- * y no la unión de documentos activos almacenados en la base de datos.
- */
 const getCurrentCatalog = () => (loadWeapons()?.weapons || {});
 
 const catalogWeapon = (category, group, weapon) => ({
@@ -26,9 +19,6 @@ const catalogWeapon = (category, group, weapon) => ({
 const flattenCurrentCatalog = () => Object.entries(getCurrentCatalog()).flatMap(([category, group]) =>
   (group?.data || []).map((weapon) => catalogWeapon(category, group, weapon)));
 
-/**
- * Obtiene todas las armas activas
- */
 const getAllWeapons = async () => {
   try {
     const weapons = await Weapon.find({ isActive: true }).sort({ category: 1, name: 1 });
@@ -39,9 +29,6 @@ const getAllWeapons = async () => {
   }
 };
 
-/**
- * Obtiene armas por categoría
- */
 const getWeaponsByCategory = async (category) => {
   try {
     const group = getCurrentCatalog()[String(category)];
@@ -55,11 +42,6 @@ const getWeaponsByCategory = async (category) => {
   }
 };
 
-/**
- * Obtiene las categorías del catálogo JSON activo, con su nombre y emoji.
- * Leer el archivo del entorno evita mezclar los emojis de dos aplicaciones de
- * Discord cuando desarrollo y producción utilizan la misma base de datos.
- */
 const getWeaponCategories = async () => {
   try {
     return Object.entries(getCurrentCatalog())
@@ -75,9 +57,6 @@ const getWeaponCategories = async () => {
   }
 };
 
-/**
- * Obtiene un arma por su emoji ID
- */
 const getWeaponByEmojiId = async (emojiId) => {
   try {
     return flattenCurrentCatalog().find((weapon) => weapon.emojiId === String(emojiId)) || null;
@@ -87,9 +66,6 @@ const getWeaponByEmojiId = async (emojiId) => {
   }
 };
 
-/**
- * Obtiene múltiples armas por sus emoji IDs
- */
 const getWeaponsByEmojiIds = async (emojiIds) => {
   try {
     const requested = new Set((emojiIds || []).map(String));
@@ -100,9 +76,6 @@ const getWeaponsByEmojiIds = async (emojiIds) => {
   }
 };
 
-/**
- * Crea una nueva arma
- */
 const createWeapon = async (weaponData) => {
   try {
     const weapon = new Weapon(weaponData);
@@ -114,9 +87,6 @@ const createWeapon = async (weaponData) => {
   }
 };
 
-/**
- * Actualiza un arma existente
- */
 const updateWeapon = async (emojiId, updateData) => {
   try {
     const weapon = await Weapon.findOneAndUpdate(
@@ -131,9 +101,6 @@ const updateWeapon = async (emojiId, updateData) => {
   }
 };
 
-/**
- * Elimina un arma (marca como inactiva)
- */
 const deleteWeapon = async (emojiId) => {
   try {
     const weapon = await Weapon.findOneAndUpdate(
@@ -148,17 +115,8 @@ const deleteWeapon = async (emojiId) => {
   }
 };
 
-/** Escapa los metacaracteres de expresión regular de un texto. */
 const escapeRegex = (texto) => String(texto).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/**
- * Busca armas por nombre (subcadena, sin distinguir mayúsculas).
- *
- * El término se escapa antes de construir el `$regex`: sin escapar, un texto
- * como `(a+)+$` se envía tal cual al motor de expresiones regulares de Mongo y
- * puede colgar la consulta (ReDoS), y metacaracteres como `.` convertirían la
- * búsqueda en algo distinto de lo que el usuario escribió.
- */
 const searchWeapons = async (searchTerm) => {
   try {
     const weapons = await Weapon.find({
@@ -172,24 +130,10 @@ const searchWeapons = async (searchTerm) => {
   }
 };
 
-/**
- * Aplana el catálogo JSON del entorno y construye las operaciones de inserción.
- *
- * Cada operación es un upsert cuyo update solo lleva `$setOnInsert`: si el arma
- * ya existe (mismo `emojiId`) Mongo no escribe nada. Así la carga es automática
- * en cada arranque y nunca pisa lo que se haya editado desde el bot.
- *
- * Función pura: no toca la BD, así se puede probar sin Mongo.
- *
- * @param {{weapons: Object}} catalogo
- * @returns {{ops: Array, emojiIds: string[]}}
- */
 const buildWeaponSeedOps = (catalogo) => {
   const grupos = (catalogo && catalogo.weapons) || {};
   const ops = [];
   const emojiIds = [];
-  // Set en paralelo al array: la comprobación de duplicados con `includes`
-  // recorría todo lo acumulado en cada arma (O(n²) sobre el catálogo entero).
   const vistos = new Set();
 
   for (const [categoryKey, categoryData] of Object.entries(grupos)) {
@@ -236,18 +180,6 @@ const buildWeaponSeedOps = (catalogo) => {
   return { ops, emojiIds };
 };
 
-/**
- * emojiIds de TODOS los catálogos conocidos (producción y desarrollo).
- *
- * La desactivación de armas obsoletas se mide contra esta unión, no contra el
- * catálogo del entorno actual: los dos catálogos tienen emojis distintos para
- * las mismas armas (los emojis personalizados pertenecen a la aplicación de
- * Discord que los subió), así que si ambos entornos apuntan a la misma base de
- * datos, medir solo contra el propio desactivaría en cada arranque todas las
- * armas del otro. Un archivo que no exista se ignora.
- *
- * @returns {Set<string>}
- */
 const loadKnownEmojiIds = () => {
   const fs = require('fs');
   const path = require('path');
@@ -268,23 +200,6 @@ const loadKnownEmojiIds = () => {
   return conocidos;
 };
 
-/**
- * Carga en la colección `weapons` las armas del catálogo del entorno actual
- * (weapons.json en producción, weapons_dev.json en desarrollo) que todavía no
- * estén en la base de datos. Las que ya existen se dejan intactas.
- *
- * Pensado para correr en cada arranque: es idempotente y no escribe nada si
- * la colección ya está completa.
- *
- * Las armas que ya no están en ningún catálogo se marcan `isActive: false`.
- * Antes la carga solo insertaba, así que un arma retirada del JSON seguía
- * apareciendo en los selectores para siempre. Se desactivan en vez de borrarlas:
- * todas las consultas filtran por `isActive`, es reversible (vuelven a activarse
- * si regresan al catálogo) y los templates ya creados guardan su propia copia
- * del arma, así que no se rompen.
- *
- * @returns {Promise<{total:number, insertadas:number, existentes:number, desactivadas:number, reactivadas:number}>}
- */
 const seedWeaponsFromCatalog = async () => {
   const { ops, emojiIds } = buildWeaponSeedOps(loadWeapons());
 
@@ -297,8 +212,6 @@ const seedWeaponsFromCatalog = async () => {
       { emojiId: { $nin: conocidos }, isActive: true },
       { $set: { isActive: false } },
     ),
-    // Un arma que vuelve al catálogo ya existe en BD, así que el upsert de
-    // arriba (`$setOnInsert`) no la tocaría y seguiría desactivada.
     Weapon.updateMany(
       { emojiId: { $in: emojiIds }, isActive: false },
       { $set: { isActive: true } },

@@ -1,11 +1,5 @@
 const { isOwner } = require('./ownerCheck');
 
-/**
- * Middleware para verificar si un comando debe ser visible para el usuario
- * @param {Object} interaction - La interacción de Discord
- * @param {string} commandType - Tipo de comando ('owner', 'admin')
- * @returns {Promise<boolean>} - true si el comando debe ser visible, false si no
- */
 const shouldShowCommand = async (interaction, commandType) => {
   try {
     switch (commandType) {
@@ -27,20 +21,10 @@ const shouldShowCommand = async (interaction, commandType) => {
   }
 };
 
-/**
- * Middleware para verificar si un comando de propietario debe ser visible
- * @param {Object} interaction - La interacción de Discord
- * @returns {Promise<boolean>} - true si el comando debe ser visible, false si no
- */
 const shouldShowOwnerCommand = async (interaction) => {
   return await shouldShowCommand(interaction, 'owner');
 };
 
-/**
- * Middleware para verificar si un comando de administrador debe ser visible
- * @param {Object} interaction - La interacción de Discord
- * @returns {Promise<boolean>} - true si el comando debe ser visible, false si no
- */
 const shouldShowAdminCommand = async (interaction) => {
   return await shouldShowCommand(interaction, 'admin');
 };

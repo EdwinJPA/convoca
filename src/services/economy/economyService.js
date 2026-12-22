@@ -1,4 +1,4 @@
-﻿const EconomyBalance = require('../../database/models/economy/EconomyBalance');
+const EconomyBalance = require('../../database/models/economy/EconomyBalance');
 const EconomyTransaction = require('../../database/models/economy/EconomyTransaction');
 const mongoose = require('mongoose');
 const EconomyLogChannel = require('../../database/models/economy/EconomyLogChannel');
@@ -7,7 +7,6 @@ const { UserError } = require('../../utils/userError');
 
 const ensurePositiveAmount = (amount) => {
   if (!Number.isSafeInteger(amount) || amount <= 0) {
-    // UserError: este mensaje sí está escrito para quien ejecuta el comando.
     throw new UserError('La cantidad debe ser un numero entero positivo.');
   }
 };
@@ -55,9 +54,6 @@ const runInTransaction = async (work) => {
     });
     return result;
   } catch (error) {
-    // MongoDB independiente no admite transacciones. El saldo sigue estando
-    // aislado por su clave compuesta; solo se pierde la agrupación atómica con
-    // el historial, que sí se mantiene cuando hay replica set.
     if (!isTransactionUnsupported(error)) throw error;
     console.warn('[WARN] MongoDB no admite transacciones; se guardará el movimiento sin sesión.');
     return await work(null);
@@ -153,8 +149,6 @@ const addMoney = async ({ guildId, contextId, userId, executorId, amount, descri
       },
       withSession({ upsert: true, new: false }, session),
     ).catch((error) => {
-      // Un registro fuera del rango no coincide; el índice único impide que
-      // el upsert lo duplique. No se modifica su importe ni se crea historial.
       if (error.code === 11000) throw new UserError('No se pudo agregar: la deuda excede el límite permitido o el registro antiguo tiene un importe negativo. Revisa la deuda actual.');
       throw error;
     });
@@ -233,8 +227,6 @@ const deleteContext = async ({ guildId, contextId }) => {
   return runInTransaction(async (session) => {
     const options = withSession({}, session);
     const scope = { guildId, contextId };
-    // En standalone, conservar la categoría hasta terminar permite reintentar
-    // si falla el borrado de sus datos. En replica set se confirma todo junto.
     const balances = await EconomyBalance.deleteMany(scope, options);
     const transactions = await EconomyTransaction.deleteMany(scope, options);
     await EconomyContext.deleteOne({ guildId, slug: contextId }, options);

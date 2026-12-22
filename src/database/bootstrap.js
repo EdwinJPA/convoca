@@ -9,8 +9,6 @@ const EconomyTransaction = require('../database/models/economy/EconomyTransactio
 const EconomyRole = require('../database/models/economy/EconomyRole');
 const EconomyLogChannel = require('../database/models/economy/EconomyLogChannel');
 const EconomyContext = require('../database/models/economy/EconomyContext');
-const AuthorizedUser = require('../database/models/AuthorizedUser');
-const UserCategory = require('../database/models/UserCategory');
 const MemberLogConfig = require('../database/models/MemberLogConfig');
 const MemberIdentity = require('../database/models/MemberIdentity');
 const TemporaryVoiceConfig = require('../database/models/TemporaryVoiceConfig');
@@ -21,10 +19,6 @@ const AlbionRegistration = require('../database/models/AlbionRegistration');
 const UtcClockConfig = require('../database/models/UtcClockConfig');
 const { migrateEconomyGlobalContexts } = require('./migrations/economy-global-contexts');
 
-/**
- * Crea las colecciones en MongoDB si no existen.
- * Útil para entornos nuevos y para asegurar índices iniciales.
- */
 const ensureCollections = async () => {
   const models = [
     Server,
@@ -38,8 +32,6 @@ const ensureCollections = async () => {
     EconomyRole,
     EconomyLogChannel,
     EconomyContext,
-    AuthorizedUser,
-    UserCategory,
     MemberLogConfig,
     MemberIdentity,
     TemporaryVoiceConfig,
@@ -53,17 +45,13 @@ const ensureCollections = async () => {
   for (const model of models) {
     try {
       await model.createCollection();
-      // Nota: createCollection no recrea si existe; asegura la presencia.
-      // Opcionalmente se pueden crear índices aquí si fuese necesario.
     } catch (err) {
-      // Si la colección ya existe o no se puede crear, continuar sin romper.
       if (err && err.codeName !== 'NamespaceExists') {
         console.warn(`[BOOTSTRAP] No se pudo asegurar colección ${model.collection.name}: ${err.message}`);
       }
     }
   }
 
-  // Los balances y contextos pertenecen al servidor, sin particiones por canal.
   const legacyIndexes = [
     [EconomyBalance, [['guildId', 'userId'], ['guildId', 'channelId', 'contextId', 'userId']]],
     [EconomyContext, [['guildId', 'channelId', 'slug']]],

@@ -1,9 +1,3 @@
-/**
- * Parsea una hora en formato HH:MM (UTC) y devuelve un Unix timestamp en segundos.
- * Si la hora ya pasó hoy en UTC, usa la misma hora del día siguiente.
- * @param {string} timeString - Tiempo en formato HH:MM (ej: "17:00", "21:30")
- * @returns {number} - Unix timestamp en segundos
- */
 const parseUTCTime = (timeString) => {
   if (!timeString || typeof timeString !== 'string') {
     throw new Error('Tiempo inválido: debe ser una cadena de texto en formato HH:MM');
@@ -31,19 +25,13 @@ const parseUTCTime = (timeString) => {
     hours, minutes, 0, 0
   ));
 
-  // Si la hora ya pasó hoy en UTC, programar para mañana
   if (event.getTime() <= Date.now()) {
     event.setUTCDate(event.getUTCDate() + 1);
   }
 
-  return Math.floor(event.getTime() / 1000); // Unix timestamp en segundos
+  return Math.floor(event.getTime() / 1000);
 };
 
-/**
- * Parsea minutos u horas como string y devuelve milisegundos.
- * @param {string} minuteString - Duración (ej: "30", "10m", "1h")
- * @returns {number} - Milisegundos
- */
 const parseMinutes = (minuteString) => {
   if (!minuteString || typeof minuteString !== 'string') {
     throw new Error('Tiempo inválido: debe ser una cadena de texto');
@@ -63,11 +51,6 @@ const parseMinutes = (minuteString) => {
   return minutes * 60 * 1000;
 };
 
-/**
- * Formatea milisegundos en una cadena de minutos legible (ej: "30 min")
- * @param {number} milliseconds - Tiempo en milisegundos
- * @returns {string} - Texto formateado
- */
 const formatMinutes = (milliseconds) => {
   const total = Math.floor(milliseconds / (60 * 1000));
   return `${total} min`;
