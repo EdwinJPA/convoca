@@ -1,73 +1,63 @@
+const { withTimeout } = require('../../../shared/async');
 const { buildRolesAutocompleteChoices } = require('../../../shared/discord/role-mentions');
 const { getTemplateNames } = require('../../templates/application/template-service');
 
+const SEARCH_TIMEOUT_MS = 2500;
+const MAX_CHOICES = 25;
+const ALREADY_ACKNOWLEDGED = 40060;
+const ROLE_OPTIONS = new Set(['roles_to_notify', 'roles_to_join', 'excluded_roles']);
+const COMPLETABLE_SUBCOMMANDS = new Set(['create', 'edit']);
+
+const getSubcommand = (interaction) => {
+  try {
+    return interaction.options.getSubcommand();
+  } catch {
+    return null;
+  }
+};
+
+const findRoles = async ({ value }, guild) => buildRolesAutocompleteChoices(value, guild);
+
+const findTemplates = async ({ value }, guild) => {
+  const templates = await withTimeout(
+    getTemplateNames(guild.id, value),
+    'La búsqueda de plantillas tardó demasiado.',
+    SEARCH_TIMEOUT_MS,
+  );
+  return templates.slice(0, MAX_CHOICES).map(({ name }) => ({ name, value: name }));
+};
+
+const findChoiceProvider = (subcommand, optionName) => {
+  if (ROLE_OPTIONS.has(optionName)) return findRoles;
+  return subcommand === 'create' && optionName === 'template' ? findTemplates : null;
+};
+
+const respondOnce = async (interaction, choices) => {
+  if (interaction.responded || interaction.deferred || interaction.replied) return;
+  try {
+    await interaction.respond(choices);
+  } catch (error) {
+    if (error.code !== ALREADY_ACKNOWLEDGED) {
+      console.error('[WARN] Error respondiendo autocomplete:', error.code);
+    }
+  }
+};
+
 async function autocomplete(interaction) {
-  let subcommand;
-  try { subcommand = interaction.options.getSubcommand(); } catch { subcommand = null; }
-  if (subcommand !== 'create' && subcommand !== 'edit') return;
+  const subcommand = getSubcommand(interaction);
+  if (!COMPLETABLE_SUBCOMMANDS.has(subcommand)) return;
 
-  const focusedOption = interaction.options.getFocused(true);
+  const option = interaction.options.getFocused(true);
+  const findChoices = findChoiceProvider(subcommand, option.name);
+  if (!findChoices) return;
 
-  if (focusedOption.name === 'roles_to_notify' || focusedOption.name === 'roles_to_join' || focusedOption.name === 'excluded_roles') {
-    try {
-      const choices = buildRolesAutocompleteChoices(focusedOption.value, interaction.guild);
-      if (!interaction.responded && !interaction.deferred && !interaction.replied) {
-        await interaction.respond(choices);
-      }
-    } catch (error) {
-      console.error(`[ERROR] Error en autocomplete de ${focusedOption.name}:`, error.message);
-      try {
-        if (!interaction.responded && !interaction.deferred && !interaction.replied) {
-          await interaction.respond([]);
-        }
-      } catch (responseError) {
-        if (responseError.code !== 40060) {
-          console.error('[WARN] Error respondiendo autocomplete:', responseError.code);
-        }
-      }
-    }
-    return;
+  let choices = [];
+  try {
+    choices = await findChoices(option, interaction.guild);
+  } catch (error) {
+    console.error(`[ERROR] Error en autocomplete de ${option.name}:`, error.message);
   }
-
-  if (subcommand !== 'create') return;
-
-  if (focusedOption.name === 'template') {
-    const timeoutPromise = new Promise((_, reject) =>
-      setTimeout(() => reject(new Error('Autocomplete timeout')), 2500)
-    );
-
-    try {
-      const guildId = interaction.guild.id;
-
-      const templates = await Promise.race([
-        getTemplateNames(guildId, focusedOption.value),
-        timeoutPromise
-      ]);
-
-      const filtered = templates.slice(0, 25);
-
-      if (!interaction.responded && !interaction.deferred && !interaction.replied) {
-        await interaction.respond(
-          filtered.map(template => ({
-            name: template.name,
-            value: template.name
-          }))
-        );
-      }
-    } catch (error) {
-      console.error('[ERROR] Error en autocomplete:', error.message);
-
-      try {
-        if (!interaction.responded && !interaction.deferred && !interaction.replied) {
-          await interaction.respond([]);
-        }
-      } catch (responseError) {
-        if (responseError.code !== 40060) {
-          console.error('[WARN] Error respondiendo autocomplete:', responseError.code);
-        }
-      }
-    }
-  }
+  await respondOnce(interaction, choices);
 }
 
 module.exports = { autocomplete };

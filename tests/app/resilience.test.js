@@ -25,10 +25,8 @@ async function testAsync(name, fn) {
   }
 }
 
-const {
-  resolveMentionableRoles,
-  safeInteractionUpdate,
-} = require('../../src/features/raids/presentation/raid-confirm-helpers');
+const { resolveMentionableRoles } = require('../../src/features/raids/application/raid-roles');
+const { safeInteractionUpdate } = require('../../src/features/raids/presentation/raid-confirm-helpers');
 const { installProcessGuards } = require('../../src/app/process-guards');
 
 const fakeGuild = (ids) => ({

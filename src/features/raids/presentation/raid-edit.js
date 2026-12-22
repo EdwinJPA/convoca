@@ -1,157 +1,151 @@
 const { MessageFlags } = require('discord.js');
-const { parseUTCTime } = require('../../../shared/time');
-const { isValidHex } = require('../../../shared/hex-color');
-const { emptyOverrides } = require('../domain/weapon-overrides');
 const { parseRolesToNotify } = require('../../../shared/discord/role-mentions');
+const { isValidHex } = require('../../../shared/hex-color');
+const { parseUTCTime } = require('../../../shared/time');
+const { UserError, isUserError } = require('../../../shared/user-error');
 const { getTemplateByName } = require('../../templates/application/template-service');
-const raidState = require('../domain/raid-state');
+const { openDraft } = require('../application/raid-draft-store');
 const { getOrLoadRuntime } = require('../application/raid-lifecycle');
 const { isHttpUrl, validateReminder } = require('../domain/raid-input');
-const { pendingRaids } = require('../application/raid-draft-store');
+const { canManageRaid, hasEnrollment } = require('../domain/raid-state');
+const { emptyOverrides } = require('../domain/weapon-overrides');
 const { overviewFor } = require('./raid-draft-panels');
 
-async function executeEditSubcommand(interaction) {
-  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+const ROLE_INPUTS = {
+  notify: {
+    option: 'roles_to_notify',
+    field: 'rolesToNotify',
+    everyone: '⚠️ `@everyone` no está permitido.',
+  },
+  join: {
+    option: 'roles_to_join',
+    field: 'rolesToJoin',
+    everyone: '⚠️ `@everyone` no puede usarse para restringir las inscripciones.',
+  },
+  excluded: {
+    option: 'excluded_roles',
+    field: 'excludedRoleIds',
+    everyone: '⚠️ `@everyone` no puede excluirse de un raid.',
+  },
+};
 
-  const raidId = interaction.options.getString('raid_id').toUpperCase().trim();
-  const runtime = await getOrLoadRuntime({ raidId, guild: interaction.guild });
-  if (!runtime) {
-    return interaction.editReply({ content: `No se encontró ningún raid activo con el ID **${raidId}**.` });
-  }
+const findEditableRaid = async ({ guild, member, options }) => {
+  const raidId = options.getString('raid_id').toUpperCase().trim();
+  const runtime = await getOrLoadRuntime({ raidId, guild });
+  if (!runtime) throw new UserError(`No se encontró ningún raid activo con el ID **${raidId}**.`);
   if (runtime.raid.status !== 'active') {
-    return interaction.editReply({ content: `🔒 Las inscripciones del raid **#${raidId}** ya están cerradas.` });
+    throw new UserError(`🔒 Las inscripciones del raid **#${raidId}** ya están cerradas.`);
   }
-  if (!raidState.canManageRaid(runtime.raid, interaction.member)) {
-    return interaction.editReply({ content: 'Solo el líder del raid puede editarlo.' });
-  }
+  if (!canManageRaid(runtime.raid, member)) throw new UserError('Solo el líder del raid puede editarlo.');
+  return { raidId, raid: runtime.raid };
+};
 
-  const requestedTime = interaction.options.getString('time');
-  const requestedColor = interaction.options.getString('color');
-  const requestedImage = interaction.options.getString('image');
-  const requestedReminder = interaction.options.getString('reminder');
-  const requestedRoles = interaction.options.getString('roles_to_notify');
-  const requestedJoinRoles = interaction.options.getString('roles_to_join');
-  const requestedExcludedRoles = interaction.options.getString('excluded_roles');
-
-  const time = requestedTime || runtime.raid.time;
-  let eventTimestamp = runtime.raid.eventTimestamp;
+const readTimestamp = (time, current) => {
+  if (!time) return current;
   try {
-    if (requestedTime) eventTimestamp = parseUTCTime(requestedTime);
+    return parseUTCTime(time);
   } catch (error) {
-    return interaction.editReply({ content: `Hora inválida: ${error.message}` });
+    throw new UserError(`Hora inválida: ${error.message}`);
   }
+};
 
-  const color = requestedColor ?? runtime.raid.color ?? null;
-  const image = requestedImage ?? runtime.raid.image ?? null;
-  const finalReminder = requestedReminder === null
-    ? runtime.raid.reminder || null
-    : requestedReminder.trim() === '' || requestedReminder.trim() === '0'
-      ? null
-      : requestedReminder.trim();
+const readReminder = (requested, current, eventTimestamp) => {
+  const reminder = (requested ?? current ?? '').trim();
+  if (reminder === '' || reminder === '0') return null;
   try {
-    if (color && !isValidHex(color)) throw new Error('Color inválido. Usa `#FFFFFF`.');
-    if (!isHttpUrl(image)) throw new Error('La imagen debe usar una URL http o https válida.');
-    validateReminder(finalReminder, eventTimestamp);
+    return validateReminder(reminder, eventTimestamp);
   } catch (error) {
-    return interaction.editReply({ content: `⚠️ ${error.message}` });
+    throw new UserError(`⚠️ ${error.message}`);
   }
+};
 
-  let finalNotificationRoles = Array.from(runtime.raid.rolesToNotify || []);
-  if (requestedRoles !== null) {
-    const parsed = parseRolesToNotify(requestedRoles, interaction.guild);
-    if (parsed.blockedEveryone || parsed.unresolved.length > 0) {
-      return interaction.editReply({
-        content: parsed.blockedEveryone
-          ? '⚠️ `@everyone` no está permitido.'
-          : `⚠️ No se encontraron estos roles: ${parsed.unresolved.join(', ')}`,
-      });
-    }
-    finalNotificationRoles = parsed.roleIds;
-  }
+const readColor = (requested, current) => {
+  const color = requested ?? current ?? null;
+  if (color && !isValidHex(color)) throw new UserError('⚠️ Color inválido. Usa `#FFFFFF`.');
+  return color;
+};
 
-  let finalJoinRoles = Array.from(runtime.raid.rolesToJoin || []);
-  if (requestedJoinRoles !== null) {
-    const parsed = parseRolesToNotify(requestedJoinRoles, interaction.guild);
-    if (parsed.blockedEveryone || parsed.unresolved.length > 0) {
-      return interaction.editReply({
-        content: parsed.blockedEveryone
-          ? '⚠️ `@everyone` no puede usarse para restringir las inscripciones.'
-          : `⚠️ No se encontraron estos roles: ${parsed.unresolved.join(', ')}`,
-      });
-    }
-    finalJoinRoles = parsed.roleIds;
-  }
+const readImage = (requested, current) => {
+  const image = requested ?? current ?? null;
+  if (!isHttpUrl(image)) throw new UserError('⚠️ La imagen debe usar una URL http o https válida.');
+  return image;
+};
 
-  let excludedRoleIds = Array.from(runtime.raid.excludedRoleIds || []);
-  if (requestedExcludedRoles !== null) {
-    const parsed = parseRolesToNotify(requestedExcludedRoles, interaction.guild);
-    if (parsed.blockedEveryone || parsed.unresolved.length > 0) {
-      return interaction.editReply({
-        content: parsed.blockedEveryone
-          ? '⚠️ `@everyone` no puede excluirse de un raid.'
-          : `⚠️ No se encontraron estos roles: ${parsed.unresolved.join(', ')}`,
-      });
-    }
-    excludedRoleIds = parsed.roleIds;
-  }
+const readRoles = ({ guild, options }, raid, input) => {
+  const requested = options.getString(input.option);
+  if (requested === null) return [...(raid[input.field] || [])];
+  const { roleIds, unresolved, blockedEveryone } = parseRolesToNotify(requested, guild);
+  if (blockedEveryone) throw new UserError(input.everyone);
+  if (unresolved.length > 0) throw new UserError(`⚠️ No se encontraron estos roles: ${unresolved.join(', ')}`);
+  return roleIds;
+};
 
-  let template = await getTemplateByName(runtime.raid.templateName, interaction.guild.id);
-  if (!template) {
-    const weapons = {};
-    for (const group of runtime.raid.groups || []) {
-      weapons[group.groupKey] = {
-        displayName: group.displayName,
-        defaultEmoji: group.emoji,
-        max_players: group.maxPlayers,
-        data: (runtime.raid.slots || [])
-          .filter((slot) => slot.groupKey === group.groupKey)
-          .map((slot) => ({
-            name: slot.weaponName || slot.label,
-            emoji: slot.emoji,
-            units: slot.units,
-            url: slot.url || '',
-          })),
-      };
-    }
-    template = { title: runtime.raid.title, description: runtime.raid.description, weapons };
-  }
+const buildTemplateFromRaid = (raid) => {
+  const weapons = Object.fromEntries((raid.groups || []).map((group) => [group.groupKey, {
+    displayName: group.displayName,
+    defaultEmoji: group.emoji,
+    max_players: group.maxPlayers,
+    data: (raid.slots || [])
+      .filter((slot) => slot.groupKey === group.groupKey)
+      .map((slot) => ({
+        name: slot.weaponName || slot.label,
+        emoji: slot.emoji,
+        units: slot.units,
+        url: slot.url || '',
+      })),
+  }]));
+  return { title: raid.title, description: raid.description, weapons };
+};
 
-  const hasMembers = (runtime.raid.slots || []).some((slot) => (slot.users || []).length > 0)
-    || (runtime.raid.waitlist || []).length > 0
-    || (runtime.raid.cannotGo || []).length > 0
-    || (runtime.raid.looters?.users || []).length > 0;
-  const weaponOverrides = JSON.parse(JSON.stringify(runtime.raid.weaponOverrides || emptyOverrides()));
-  const requestedLooters = interaction.options.getInteger('looters');
-  const requestedThread = interaction.options.getBoolean('thread');
+const buildDraft = async (interaction, raidId, raid) => {
+  const { guild, options, user } = interaction;
+  const eventTimestamp = readTimestamp(options.getString('time'), raid.eventTimestamp);
+  const color = readColor(options.getString('color'), raid.color);
+  const image = readImage(options.getString('image'), raid.image);
+  const finalReminder = readReminder(options.getString('reminder'), raid.reminder, eventTimestamp);
+  const finalNotificationRoles = readRoles(interaction, raid, ROLE_INPUTS.notify);
+  const finalJoinRoles = readRoles(interaction, raid, ROLE_INPUTS.join);
+  const excludedRoleIds = readRoles(interaction, raid, ROLE_INPUTS.excluded);
+  const template = await getTemplateByName(raid.templateName, guild.id) || buildTemplateFromRaid(raid);
+  const weaponOverrides = JSON.parse(JSON.stringify(raid.weaponOverrides || emptyOverrides()));
 
-  pendingRaids.set(interaction.id, {
+  return {
     mode: 'edit',
     raidId,
-    templateName: runtime.raid.templateName,
+    templateName: raid.templateName,
     template,
     eventTimestamp,
-    time,
-    title: interaction.options.getString('title') ?? runtime.raid.title,
+    time: options.getString('time') || raid.time,
+    title: options.getString('title') ?? raid.title,
     color,
     image,
-    description: interaction.options.getString('description') ?? runtime.raid.description,
+    description: options.getString('description') ?? raid.description,
     finalReminder,
     finalNotificationRoles,
     finalJoinRoles,
     excludedRoleIds,
     shouldSendMassDm: false,
-    looters: requestedLooters ?? runtime.raid.looters?.max ?? 0,
-    currentLooterCount: (runtime.raid.looters?.users || []).length,
-    threadEnabled: requestedThread ?? runtime.raid.threadEnabled ?? false,
-    guildId: interaction.guild.id,
-    user: interaction.user,
+    looters: options.getInteger('looters') ?? raid.looters?.max ?? 0,
+    currentLooterCount: (raid.looters?.users || []).length,
+    threadEnabled: options.getBoolean('thread') ?? raid.threadEnabled ?? false,
+    guildId: guild.id,
+    user,
     weaponOverrides,
     originalWeaponOverrides: JSON.stringify(weaponOverrides),
-    weaponsLocked: hasMembers,
-  });
-  setTimeout(() => pendingRaids.delete(interaction.id), 15 * 60 * 1000);
+    weaponsLocked: hasEnrollment(raid),
+  };
+};
 
-  await interaction.editReply(overviewFor(pendingRaids.get(interaction.id), interaction.id));
+async function executeEditSubcommand(interaction) {
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  try {
+    const { raidId, raid } = await findEditableRaid(interaction);
+    const draft = openDraft(interaction.id, await buildDraft(interaction, raidId, raid));
+    await interaction.editReply(overviewFor(draft, interaction.id));
+  } catch (error) {
+    if (!isUserError(error)) throw error;
+    await interaction.editReply({ content: error.message });
+  }
 }
 
 module.exports = { executeEditSubcommand };

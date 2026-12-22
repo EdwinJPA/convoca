@@ -1,3 +1,5 @@
+const { wait } = require('../../../shared/async');
+
 const REGION_BASE_URLS = Object.freeze({
   americas: 'https://gameinfo.albiononline.com/api/gameinfo',
   europe: 'https://gameinfo-ams.albiononline.com/api/gameinfo',
@@ -17,7 +19,6 @@ const normalizeRegion = (region) => (
   Object.hasOwn(REGION_BASE_URLS, region) ? region : 'americas'
 );
 
-const wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 const inFlight = new Map();
 const cache = new Map();
 const queue = [];

@@ -393,6 +393,13 @@ function participantMentions(state) {
   return Array.from(ids).map((id) => `<@${id}>`);
 }
 
+function hasEnrollment(state) {
+  return (state.slots || []).some((slot) => (slot.users || []).length > 0)
+    || (state.waitlist || []).length > 0
+    || (state.cannotGo || []).length > 0
+    || (state.looters?.users || []).length > 0;
+}
+
 function canManageRaid(raid, member) {
   if (!raid || !member) return false;
   if (raid.leaderId && member.id === raid.leaderId) return true;
@@ -420,6 +427,7 @@ module.exports = {
   promoteFromWaitlist,
   countActiveParticipants,
   participantMentions,
+  hasEnrollment,
   canManageRaid,
   raidRoster,
   getAbsentIds,

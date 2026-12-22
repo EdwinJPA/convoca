@@ -1,8 +1,10 @@
 const { logDiscordError } = require('../../../shared/logging');
 
-async function safeInteractionUpdate(interaction, payload) {
+const isAcknowledged = (interaction) => Boolean(interaction.deferred || interaction.replied);
+
+const safeInteractionUpdate = async (interaction, payload) => {
   try {
-    if ((interaction.deferred || interaction.replied) && typeof interaction.editReply === 'function') {
+    if (isAcknowledged(interaction) && typeof interaction.editReply === 'function') {
       await interaction.editReply(payload);
     } else {
       await interaction.update(payload);
@@ -12,18 +14,19 @@ async function safeInteractionUpdate(interaction, payload) {
     logDiscordError('raid: no se pudo actualizar el mensaje privado del líder', error);
     return false;
   }
-}
+};
 
-function resolveMentionableRoles(guild, roleIds) {
-  const valid = [];
-  const missing = [];
-
-  for (const roleId of Array.isArray(roleIds) ? roleIds : []) {
-    if (guild?.roles?.cache?.get(roleId)) valid.push(roleId);
-    else missing.push(roleId);
+const acknowledgeConfirmation = async (interaction) => {
+  if (isAcknowledged(interaction) || typeof interaction.deferUpdate !== 'function') return true;
+  try {
+    await interaction.deferUpdate();
+    return true;
+  } catch (error) {
+    logDiscordError('raid: no se pudo reconocer la confirmación', error);
+    return false;
   }
+};
 
-  return { valid, missing };
-}
+const formatWarnings = (warnings) => (warnings.length > 0 ? ` (${warnings.join('; ')})` : '');
 
-module.exports = { resolveMentionableRoles, safeInteractionUpdate };
+module.exports = { acknowledgeConfirmation, formatWarnings, safeInteractionUpdate };

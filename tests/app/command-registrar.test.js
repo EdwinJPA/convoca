@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { registerCommands, withTimeout } = require('../../src/app/command-registrar');
+const { registerCommands } = require('../../src/app/command-registrar');
+const { withTimeout } = require('../../src/shared/async');
 
 const CLIENT_ID = '100000000000000000';
 const GUILD_ID = '200000000000000000';
@@ -40,5 +41,5 @@ test('publica los paneles de registro sin campos exclusivos de comandos globales
 });
 
 test('una petición bloqueada termina con un error de tiempo', async () => {
-  await assert.rejects(withTimeout(new Promise(() => {}), 'La prueba', 5), /La prueba superó/);
+  await assert.rejects(withTimeout(new Promise(() => {}), 'La prueba superó el límite.', 5), /La prueba superó/);
 });

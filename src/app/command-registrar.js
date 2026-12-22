@@ -1,18 +1,14 @@
 const { Routes } = require('discord.js');
+const { withTimeout } = require('../shared/async');
 
 const REQUEST_TIMEOUT_MS = 20_000;
 const REGISTRATION_COMMAND_NAMES = ['setup-registro', 'registro-panel'];
 
-const withTimeout = (promise, operation, timeoutMs = REQUEST_TIMEOUT_MS) => {
-  let timer;
-  const timeout = new Promise((_resolve, reject) => {
-    timer = setTimeout(
-      () => reject(new Error(`${operation} superó ${timeoutMs / 1000} segundos.`)),
-      timeoutMs,
-    );
-  });
-  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
-};
+const request = (promise, operation) => withTimeout(
+  promise,
+  `${operation} superó ${REQUEST_TIMEOUT_MS / 1000} segundos.`,
+  REQUEST_TIMEOUT_MS,
+);
 
 const commandsRoute = ({ clientId, guildId }) => (guildId
   ? Routes.applicationGuildCommands(clientId, guildId)
@@ -20,12 +16,12 @@ const commandsRoute = ({ clientId, guildId }) => (guildId
 
 const toGuildCommand = ({ contexts, integration_types, ...command }) => command;
 
-const replaceCommands = (rest, config, definitions) => withTimeout(
+const replaceCommands = (rest, config, definitions) => request(
   rest.put(commandsRoute(config), { body: definitions }),
   'El registro de comandos',
 );
 
-const listCommands = (rest, config) => withTimeout(
+const listCommands = (rest, config) => request(
   rest.get(commandsRoute(config)),
   'La consulta de comandos',
 );
@@ -37,7 +33,7 @@ const publishRegistrationPanels = async (rest, config, definitions) => {
   }
   for (const guildId of config.registrationGuildIds) {
     for (const panel of panels) {
-      await withTimeout(
+      await request(
         rest.post(commandsRoute({ clientId: config.clientId, guildId }), { body: toGuildCommand(panel) }),
         `El registro del panel en el servidor ${guildId}`,
       );
@@ -53,4 +49,4 @@ const registerCommands = async (rest, config, definitions) => {
   return registered.length;
 };
 
-module.exports = { withTimeout, replaceCommands, listCommands, registerCommands };
+module.exports = { replaceCommands, listCommands, registerCommands };

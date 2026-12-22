@@ -43,102 +43,56 @@ function parseCustomId(customId) {
   return null;
 }
 
+const ignore = async () => {};
+
+const ACTIONS = new Map(Object.entries({
+  join: handleJoin,
+  joinpick: handleJoinPick,
+  browse: (interaction, raidId) => handleGroupBrowser(interaction, raidId, 0),
+  grouppage: handleGroupBrowser,
+  grouppick: handleGroupBrowserPick,
+  group: handleGroupPick,
+  gweaponpage: handleGroupWeaponPage,
+  groupsearch: handleGroupSearchOpen,
+  groupsearchsubmit: handleGroupSearchSubmit,
+  wait: handleWaitlistOpen,
+  waitpage: handleWaitlistOpen,
+  waitpick: handleWaitlistPick,
+  cannotgo: handleCannotGo,
+  looter: handleLooter,
+  start: handleStartEvent,
+  finish: handleFinish,
+  finishok: handleFinishConfirm,
+  finishno: handleFinishCancel,
+  att: handleAttendanceOpen,
+  attpick: handleAttendancePick,
+  attpage: handleAttendancePage,
+  attdone: handleAttendanceDone,
+  thdel: handleThreadDelete,
+  thdelok: handleThreadDeleteConfirm,
+  thdelno: handleThreadDeleteCancel,
+  full: ignore,
+}));
+
+const discardUnsavedState = (raidId, messageId) => {
+  const runtime = raidId ? raidRegistry.getByRaidId(raidId) : raidRegistry.getByMessageId(messageId);
+  if (runtime) raidRegistry.unregister(runtime.raidId);
+};
+
 async function routeRaidInteraction(interaction) {
   const parsed = parseCustomId(interaction.customId);
-  if (!parsed) return false;
+  const handle = parsed && ACTIONS.get(parsed.action);
+  if (!handle) return false;
 
   const { action, raidId, extra } = parsed;
   try {
-    switch (action) {
-      case 'join':
-        await handleJoin(interaction, raidId);
-        break;
-      case 'browse':
-        await handleGroupBrowser(interaction, raidId, 0);
-        break;
-      case 'grouppage':
-        await handleGroupBrowser(interaction, raidId, extra);
-        break;
-      case 'grouppick':
-        await handleGroupBrowserPick(interaction, raidId);
-        break;
-      case 'group':
-        await handleGroupPick(interaction, raidId);
-        break;
-      case 'gweaponpage':
-        await handleGroupWeaponPage(interaction, raidId, extra);
-        break;
-      case 'groupsearch':
-        await handleGroupSearchOpen(interaction, raidId);
-        break;
-      case 'groupsearchsubmit':
-        await handleGroupSearchSubmit(interaction, raidId);
-        break;
-      case 'joinpick':
-        await handleJoinPick(interaction, raidId);
-        break;
-      case 'wait':
-        await handleWaitlistOpen(interaction, raidId, extra);
-        break;
-      case 'waitpage':
-        await handleWaitlistOpen(interaction, raidId, extra);
-        break;
-      case 'waitpick':
-        await handleWaitlistPick(interaction, raidId);
-        break;
-      case 'cannotgo':
-        await handleCannotGo(interaction, raidId);
-        break;
-      case 'looter':
-        await handleLooter(interaction, raidId);
-        break;
-      case 'finish':
-        await handleFinish(interaction, raidId);
-        break;
-      case 'finishok':
-        await handleFinishConfirm(interaction, raidId);
-        break;
-      case 'finishno':
-        await handleFinishCancel(interaction);
-        break;
-      case 'start':
-        await handleStartEvent(interaction, raidId);
-        break;
-      case 'att':
-        await handleAttendanceOpen(interaction, raidId);
-        break;
-      case 'attpick':
-        await handleAttendancePick(interaction, raidId, extra);
-        break;
-      case 'attpage':
-        await handleAttendancePage(interaction, raidId, extra);
-        break;
-      case 'attdone':
-        await handleAttendanceDone(interaction, raidId);
-        break;
-      case 'thdel':
-        await handleThreadDelete(interaction, raidId);
-        break;
-      case 'thdelok':
-        await handleThreadDeleteConfirm(interaction, raidId);
-        break;
-      case 'thdelno':
-        await handleThreadDeleteCancel(interaction);
-        break;
-      case 'full':
-        break;
-      default:
-        return false;
-    }
-  } catch (e) {
-    console.error(`[ERROR] routeRaidInteraction (${action}):`, e);
-    const failedRuntime = raidId
-      ? raidRegistry.getByRaidId(raidId)
-      : raidRegistry.getByMessageId(interaction.message?.id);
-    if (failedRuntime) raidRegistry.unregister(failedRuntime.raidId);
+    await handle(interaction, raidId, extra);
+  } catch (error) {
+    console.error(`[ERROR] routeRaidInteraction (${action}):`, error);
+    discardUnsavedState(raidId, interaction.message?.id);
     await ephemeralReply(
       interaction,
-      '❌ No se pudo guardar el cambio. El raid no se marcó como actualizado; inténtalo de nuevo.'
+      '❌ No se pudo guardar el cambio. El raid no se marcó como actualizado; inténtalo de nuevo.',
     );
     return true;
   }
