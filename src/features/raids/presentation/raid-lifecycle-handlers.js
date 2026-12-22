@@ -1,3 +1,4 @@
+const { cancelReminder } = require('../application/reminder-manager');
 const { MessageFlags, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const raidState = require('../domain/raid-state');
 const raidRegistry = require('../application/raid-registry');
@@ -105,7 +106,7 @@ async function handleStartEvent(interaction, raidId) {
         throw error;
       }
       try {
-        require('../application/reminder-manager').cancelReminder(runtime.raidId);
+        cancelReminder(runtime.raidId);
       } catch (error) {
         console.error('[WARN] handleStartEvent: error cancelando recordatorio:', error?.message);
       }

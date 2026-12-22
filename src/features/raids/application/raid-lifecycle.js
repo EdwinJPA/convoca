@@ -1,3 +1,4 @@
+const { cancelReminder } = require('./reminder-manager');
 const raidRegistry = require('./raid-registry');
 const { deleteRaidVoiceChannelIfEmpty } = require('./raid-voice');
 const RaidEvent = require('../infrastructure/raid-event.model');
@@ -63,7 +64,7 @@ async function finishRaid(raidId, actorId, guild) {
       return { ok: false, reason: 'persist_failed' };
     }
     try {
-      require('./reminder-manager').cancelReminder(raidId);
+      cancelReminder(raidId);
     } catch (e) {
       console.error('[WARN] finishRaid: error cancelando recordatorio:', e?.message);
     }
