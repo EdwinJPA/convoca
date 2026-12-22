@@ -1,5 +1,4 @@
 const { Events } = require('discord.js');
-const { containsDungeonData, processHexMessage } = require('../features/dungeon-decoder/presentation/auto-decode');
 const memberLogs = require('../features/member-logs/application/member-log-service');
 const registrations = require('../features/registration/application/registration-service');
 const { getOrCreateServer } = require('../features/servers/application/server-service');
@@ -7,17 +6,20 @@ const temporaryVoice = require('../features/temporary-voice/application/temporar
 const { clearUtcClockConfigByChannel } = require('../features/utc-clock/application/utc-clock-service');
 const { handleInteraction } = require('./interaction-router');
 const { runStartupTasks } = require('./startup-tasks');
+const { createLogger } = require('../shared/logger');
+
+const logger = createLogger('app');
 
 const runIsolated = async (context, action) => {
   try {
     await action();
   } catch (error) {
-    console.error(`[ERROR] ${context}:`, error);
+    logger.error(`${context}:`, error);
   }
 };
 
 const onReady = async (client) => {
-  console.log(`[INFO] ${client.user.tag} está listo.`);
+  logger.info(`${client.user.tag} está listo.`);
   await runStartupTasks(client);
 };
 
@@ -69,11 +71,6 @@ const onChannelDelete = async (channel) => {
   );
 };
 
-const onMessageCreate = async (message) => {
-  if (message.author.bot || !message.guild || !containsDungeonData(message.content)) return;
-  await runIsolated('No se pudo procesar un mapa de mazmorra', () => processHexMessage(message));
-};
-
 const registerEvents = (client) => {
   client.once(Events.ClientReady, onReady);
   client.on(Events.GuildCreate, onGuildCreate);
@@ -82,7 +79,6 @@ const registerEvents = (client) => {
   client.on(Events.GuildMemberRemove, onMemberRemove);
   client.on(Events.VoiceStateUpdate, onVoiceStateUpdate);
   client.on(Events.ChannelDelete, onChannelDelete);
-  client.on(Events.MessageCreate, onMessageCreate);
   client.on(Events.InteractionCreate, handleInteraction);
 };
 

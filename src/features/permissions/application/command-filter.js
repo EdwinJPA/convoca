@@ -1,5 +1,8 @@
 const { createErrorEmbed, safeReply } = require('../../../shared/discord/status-embeds');
 const { evaluatePolicy, formatPolicyRequirement } = require('./permission-policy');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('permissions');
 
 const ADMIN = ['admin'];
 const MANAGERS = ['admin', 'authorizedRole'];
@@ -7,6 +10,7 @@ const MANAGERS = ['admin', 'authorizedRole'];
 const COMMAND_POLICIES = {
   balance: ['balanceRole'],
   'balance ver': ['everyone'],
+  mapa: ['everyone'],
   notify: MANAGERS,
   raid: MANAGERS,
   'registro-miembros': ADMIN,
@@ -41,7 +45,7 @@ const filterCommand = async (interaction) => {
   const policy = findPolicy(interaction);
   if (await evaluatePolicy(interaction, policy)) return true;
   const requirement = formatPolicyRequirement(policy) || 'Comando sin política de acceso';
-  console.log(`[PERMISSIONS] /${interaction.commandName} bloqueado para ${interaction.user.id}`);
+  logger.info(`/${interaction.commandName} bloqueado para ${interaction.user.id}`);
   await safeReply(interaction, {
     embeds: [createErrorEmbed('Acceso Denegado', `Requiere: ${requirement}`)],
     ephemeral: true,

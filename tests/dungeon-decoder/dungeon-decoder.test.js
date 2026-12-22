@@ -1,23 +1,12 @@
 const assert = require('node:assert');
+const { test } = require('node:test');
 
 const DungeonDecoder = require('../../src/features/dungeon-decoder/domain/dungeon-decoder');
 const { bosses } = require('../../src/features/dungeon-decoder/domain/dungeon-config');
 const { cleanText } = require('../../src/features/dungeon-decoder/domain/text-decoder');
 
-let passed = 0;
-const test = (name, fn) => {
-  try {
-    fn();
-    passed++;
-    console.log(`  ✅ ${name}`);
-  } catch (error) {
-    console.error(`  ❌ ${name}\n     ${error.stack?.split('\n').slice(0, 3).join('\n     ')}`);
-    process.exitCode = 1;
-  }
-};
-
-const decodeLegacy = (texto) => {
-  const cleanedText = cleanText(texto.toLowerCase());
+const decodeLegacy = (text) => {
+  const cleanedText = cleanText(text.toLowerCase());
   const out = [];
   Object.keys(bosses).forEach((boss) => {
     const regex = new RegExp(`${boss}.*?layer(\\d{1,2})`, 'gi');
@@ -35,11 +24,9 @@ const decodeLegacy = (texto) => {
   return out.sort((a, b) => (a.position || 0) - (b.position || 0));
 };
 
-const toHex = (texto) => Buffer.from(texto, 'latin1').toString('hex');
+const toHex = (text) => Buffer.from(text, 'latin1').toString('hex');
 
-console.log('\n── Equivalencia con la implementación anterior');
-
-const casos = [
+const cases = [
   ['un jefe', 'construct layer7'],
   ['dos jefes en orden', 'construct layer7 archmage layer9'],
   ['el mismo jefe repetido', 'priest layer6 priest layer8'],
@@ -51,28 +38,24 @@ const casos = [
   ['todos los jefes seguidos', Object.keys(bosses).map((b, i) => `${b} layer${(i % 4) + 6}`).join(' ')],
 ];
 
-for (const [nombre, texto] of casos) {
+for (const [nombre, text] of cases) {
   test(nombre, () => {
-    assert.deepStrictEqual(DungeonDecoder.decode(toHex(texto)), decodeLegacy(texto));
+    assert.deepStrictEqual(DungeonDecoder.decode(toHex(text)), decodeLegacy(text));
   });
 }
 
-console.log('\n── Resultado del decodificado');
-
 test('devuelve nombre, capa y color del jefe', () => {
-  const [primero] = DungeonDecoder.decode(toHex('construct layer7'));
-  assert.strictEqual(primero.name, bosses.construct.name);
-  assert.strictEqual(primero.layer, 7);
-  assert.strictEqual(primero.color, bosses.construct[7]);
-  assert.strictEqual(primero.bossKey, 'construct');
+  const [firstBlock] = DungeonDecoder.decode(toHex('construct layer7'));
+  assert.strictEqual(firstBlock.name, bosses.construct.name);
+  assert.strictEqual(firstBlock.layer, 7);
+  assert.strictEqual(firstBlock.color, bosses.construct[7]);
+  assert.strictEqual(firstBlock.bossKey, 'construct');
 });
 
 test('ordena los jefes por su posición en el texto', () => {
   const res = DungeonDecoder.decode(toHex('archmage layer6 construct layer7'));
   assert.deepStrictEqual(res.map((b) => b.bossKey), ['archmage', 'construct']);
 });
-
-console.log('\n── Límite de tamaño');
 
 test('acepta una entrada hexadecimal normal', () => {
   assert.strictEqual(DungeonDecoder.isValidHexData(toHex('construct layer7')), true);
@@ -84,9 +67,9 @@ test('rechaza una entrada por encima del máximo', () => {
 });
 
 test('el tope no invalida una entrada justo por debajo', () => {
-  const alRas = 'ab'.repeat(DungeonDecoder.MAX_HEX_LENGTH / 2);
-  assert.strictEqual(alRas.length, DungeonDecoder.MAX_HEX_LENGTH);
-  assert.strictEqual(DungeonDecoder.isValidHexData(alRas), true);
+  const exactFit = 'ab'.repeat(DungeonDecoder.MAX_HEX_LENGTH / 2);
+  assert.strictEqual(exactFit.length, DungeonDecoder.MAX_HEX_LENGTH);
+  assert.strictEqual(DungeonDecoder.isValidHexData(exactFit), true);
 });
 
 test('sigue rechazando lo que no es hexadecimal', () => {
@@ -95,14 +78,10 @@ test('sigue rechazando lo que no es hexadecimal', () => {
   assert.strictEqual(DungeonDecoder.isValidHexData(''), false);
 });
 
-console.log('\n── Coste');
-
 test('un texto largo sin capas no se dispara en tiempo', () => {
-  const texto = `${'construct '.repeat(3000)}fin`;
-  const inicio = Date.now();
-  DungeonDecoder.decode(toHex(texto));
-  const ms = Date.now() - inicio;
+  const text = `${'construct '.repeat(3000)}fin`;
+  const start = Date.now();
+  DungeonDecoder.decode(toHex(text));
+  const ms = Date.now() - start;
   assert.ok(ms < 1000, `tardó ${ms}ms`);
 });
-
-console.log(`\n${process.exitCode ? '❌ Fallos detectados' : `✅ ${passed} comprobaciones OK`}\n`);
