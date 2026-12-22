@@ -134,7 +134,7 @@ const originals = {
   assert.equal(expiredModal.events.length, 0, 'un token caducado no se vuelve a utilizar para responder');
   assert(warnings.some(([, detail]) => detail.action === 'add' && detail.code === 10062), 'la caducidad conserva acción y código para diagnóstico');
 
-  const missingRegion = await submit('Gremio Norte', 'BBB');
+  const missingRegion = await submit('Gremio Norte', 'NORT');
   assert.match(lastPayload(missingRegion).content, /servidor de Albion/);
   const region = interaction('region', { isStringSelectMenu: () => true, values: ['americas'] });
   await setup.handleInteraction(region);
@@ -143,7 +143,7 @@ const originals = {
   await setup.handleInteraction(channel);
   assert.equal(config.auditChannelId, audit.id);
 
-  const pending = await submit(' Gremio Norte ', 'bbb');
+  const pending = await submit(' Gremio Norte ', 'nort');
   assert.match(lastPayload(pending).embeds[0].toJSON().title, /Gremio encontrado: Gremio Norte/);
   assert(!JSON.stringify(lastPayload(pending).embeds.map((embed) => embed.toJSON())).includes('Aún no hay gremios'), 'el primer estado destaca que falta seleccionar el rol');
   assert.equal(lastPayload(pending).components[0].toJSON().components[0].type, 6);
@@ -176,14 +176,14 @@ const originals = {
   assert.match(lastPayload(saved).content, /Gremio Norte.*guardado con el rol principal/);
   assert.equal(rules.length, 1);
   assert.equal(rules[0].entityName, 'Gremio Norte');
-  assert.equal(rules[0].entityTag, 'BBB');
+  assert.equal(rules[0].entityTag, 'NORT');
   assert.equal(rules[0].primaryRoleId, roleId);
   assert.deepEqual(rules[0].additionalRoleIds, []);
   assert.deepEqual(rules[0].roleIds, [roleId], 'la selección de un rol conserva el comportamiento anterior');
   assert.equal(rescheduled, 1);
   assert.match(lastPayload(await chooseRole()).content, /expiró/, 'un rol seleccionado dos veces no duplica el alta');
   assert.match(lastPayload(await submit('Gremio Norte', 'OTRO')).content, /ya está configurado/);
-  assert.equal(rules[0].entityTag, 'BBB', 'Añadir no sobrescribe un gremio existente');
+  assert.equal(rules[0].entityTag, 'NORT', 'Añadir no sobrescribe un gremio existente');
   for (const [name, roleIds] of [
     ['Dos roles', [additionalRoleIds[0], roleId]],
     ['Tres roles', [additionalRoleIds[1], roleId, additionalRoleIds[0]]],

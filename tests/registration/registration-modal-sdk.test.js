@@ -53,7 +53,7 @@ const modalSubmit = (name, id = panelId) => decorate(new ModalSubmitInteraction(
     custom_id: `regcfg:add-submit:${userId}:${guildId}`,
     components: [
       { type: ComponentType.ActionRow, components: [{ type: ComponentType.TextInput, custom_id: 'name', value: name }] },
-      { type: ComponentType.ActionRow, components: [{ type: ComponentType.TextInput, custom_id: 'tag', value: 'BBB' }] },
+      { type: ComponentType.ActionRow, components: [{ type: ComponentType.TextInput, custom_id: 'tag', value: 'NORT' }] },
     ],
   },
 }));

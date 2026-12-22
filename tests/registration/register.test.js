@@ -42,8 +42,8 @@ const original = {
       add: async (ids) => { ids.forEach((id) => memberRoles.set(id, roles.get(id))); changes.push(['add', ids]); },
       remove: async (ids) => { ids.forEach((id) => memberRoles.delete(id)); changes.push(['remove', ids]); } } };
   const rules = [
-    { entityType: 'guild', entityId: 'g1', entityName: 'Gremio Norte', entityTag: 'BBB', primaryRoleId: primary1, additionalRoleIds: [extra1], roleIds: [primary1, extra1] },
-    { entityType: 'guild', entityId: 'g2', entityName: 'GREMIO SUR', entityTag: 'MONS', primaryRoleId: primary2, additionalRoleIds: [], roleIds: [primary2] },
+    { entityType: 'guild', entityId: 'g1', entityName: 'Gremio Norte', entityTag: 'NORT', primaryRoleId: primary1, additionalRoleIds: [extra1], roleIds: [primary1, extra1] },
+    { entityType: 'guild', entityId: 'g2', entityName: 'GREMIO SUR', entityTag: 'SUR', primaryRoleId: primary2, additionalRoleIds: [], roleIds: [primary2] },
     { entityType: 'alliance', entityId: 'a1', entityName: 'Alianza', roleIds: [manual] },
   ];
   let record;
@@ -104,7 +104,7 @@ const original = {
   assert(memberRoles.has(primary1));
   assert(memberRoles.has(extra1));
   assert(memberRoles.has(manual));
-  assert.equal(member.nickname, '[BBB] Player');
+  assert.equal(member.nickname, '[NORT] Player');
   assert.equal(record.originalNickname, 'Nombre previo');
   assert.equal(record.registeredGuildId, 'g1');
   assert.deepEqual(new Set(record.assignedRoleIds), new Set([primary1, extra1]));
