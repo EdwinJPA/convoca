@@ -10,7 +10,9 @@ const {
 } = require('discord.js');
 const { brandFooter } = require('../../../config/brand');
 const { checkAuthorizedRole } = require('../../permissions/application/role-check');
-const { createErrorEmbed } = require('../../../shared/discord/status-embeds');
+const { generateShortId } = require('../../../shared/short-id');
+const { UserError, isUserError } = require('../../../shared/user-error');
+const { sendDirectMessages } = require('../../../shared/discord/direct-messages');
 const NotifyEvent = require('../infrastructure/notify-event.model');
 const { logDatabaseError } = require('../../../shared/logging');
 const {
@@ -19,38 +21,25 @@ const {
   formatRetryAfter,
 } = require('../../../shared/discord/notification-limiter');
 
-function generateNotifyId() {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let id = '';
-  for (let i = 0; i < 8; i++) {
-    id += chars[Math.floor(Math.random() * chars.length)];
-  }
-  return id;
-}
+const NOTIFY_ID_LENGTH = 8;
+const MAX_FIELD_LENGTH = 1020;
 
-function buildNotifyEmbed(message, hora, creatorId, attending, notAttending, totalMembers) {
-  const sinResponder = Math.max(0, totalMembers - attending.length - notAttending.length);
+const formatMembers = (userIds) => (userIds.length > 0
+  ? userIds.map((id) => `<@${id}>`).join('\n').slice(0, MAX_FIELD_LENGTH)
+  : '*(nadie aún)*');
 
-  const attendingValue =
-    attending.length > 0
-      ? attending.map((id) => `<@${id}>`).join('\n').substring(0, 1020)
-      : '*(nadie aún)*';
-
-  const notAttendingValue =
-    notAttending.length > 0
-      ? notAttending.map((id) => `<@${id}>`).join('\n').substring(0, 1020)
-      : '*(nadie aún)*';
-
+function buildNotifyEmbed({ message, hora, createdBy, attending, not_attending: notAttending, totalMembers }) {
+  const unanswered = Math.max(0, totalMembers - attending.length - notAttending.length);
   return new EmbedBuilder()
     .setTitle('📢 Notificación de actividad')
     .setColor('#00FFFF')
     .setDescription(
-      `**Mensaje:**\n${message}\n\n**Hora:**\n${hora} UTC\n\n**Organizado por:** <@${creatorId}>`,
+      `**Mensaje:**\n${message}\n\n**Hora:**\n${hora} UTC\n\n**Organizado por:** <@${createdBy}>`,
     )
     .addFields(
-      { name: `✅ Asistirán (${attending.length})`, value: attendingValue },
-      { name: `❌ No asistirán (${notAttending.length})`, value: notAttendingValue },
-      { name: `⏳ Sin responder (${sinResponder})`, value: '\u200b' },
+      { name: `✅ Asistirán (${attending.length})`, value: formatMembers(attending) },
+      { name: `❌ No asistirán (${notAttending.length})`, value: formatMembers(notAttending) },
+      { name: `⏳ Sin responder (${unanswered})`, value: '\u200b' },
     )
     .setFooter(brandFooter())
     .setTimestamp();
@@ -69,14 +58,14 @@ function buildNotifyButtons(notifyId) {
   );
 }
 
-function buildDmEmbed(mensaje, hora, guildName, creatorMention, messageUrl) {
+function buildDmEmbed({ message, hora, createdBy }, guildName, messageUrl) {
   const embed = new EmbedBuilder()
     .setTitle('📢 Nueva actividad del gremio')
     .setColor('#00FFFF')
-    .setDescription(`**Mensaje:**\n${mensaje}\n\n**Hora:**\n${hora} UTC`)
+    .setDescription(`**Mensaje:**\n${message}\n\n**Hora:**\n${hora} UTC`)
     .addFields(
       { name: '🏰 Servidor', value: guildName, inline: true },
-      { name: '👤 Organizado por', value: creatorMention, inline: true },
+      { name: '👤 Organizado por', value: `<@${createdBy}>`, inline: true },
     )
     .setFooter(brandFooter())
     .setTimestamp();
@@ -87,6 +76,106 @@ function buildDmEmbed(mensaje, hora, guildName, creatorMention, messageUrl) {
 
   return embed;
 }
+
+const assertCanNotify = async (interaction) => {
+  const canNotify = interaction.member.permissions.has(PermissionFlagsBits.Administrator)
+    || await checkAuthorizedRole(interaction);
+  if (!canNotify) {
+    throw new UserError('No tienes permisos para usar este comando. Solo pueden hacerlo los administradores y los roles configurados con `/setup`.');
+  }
+};
+
+const assertWithinLimit = (guildId, userId) => {
+  const permit = consumeNotificationPermit(guildId, userId);
+  if (!permit.ok) {
+    throw new UserError(`⏳ Las notificaciones masivas están en espera para evitar abuso. Inténtalo de nuevo en ${formatRetryAfter(permit.retryAfterMs)} minuto(s).`);
+  }
+};
+
+const fetchHumans = async (guild) => {
+  let members = guild.members.cache;
+  try {
+    members = await guild.members.fetch();
+  } catch (error) {
+    console.error('[WARN] notify: no se pudo obtener la lista completa de miembros:', error);
+  }
+  return members.filter((member) => !member.user.bot);
+};
+
+const publish = async (channel, event) => {
+  try {
+    return await channel.send({
+      embeds: [buildNotifyEmbed(event)],
+      components: [buildNotifyButtons(event.notifyId)],
+    });
+  } catch (error) {
+    console.error('[ERROR] notify: no se pudo publicar en el canal:', error);
+    throw new UserError('❌ No se pudo publicar la notificación en este canal.');
+  }
+};
+
+const saveOrRetract = async (event, message) => {
+  event.messageId = message.id;
+  try {
+    await event.save();
+  } catch (error) {
+    logDatabaseError('notify save', error);
+    try {
+      await message.delete();
+    } catch { }
+    throw new UserError(`❌ No se pudo guardar la notificación y se retiró para evitar respuestas que se perderían (ID: \`${event.notifyId}\`).`);
+  }
+};
+
+const sendToMembers = async (interaction, { event, recipients, messageUrl }) => {
+  const embed = buildDmEmbed(event, interaction.guild.name, messageUrl);
+  try {
+    await enqueueDmBatch(interaction.guild.id, async () => {
+      const { sent, failed } = await sendDirectMessages(recipients.values(), { embeds: [embed] });
+      console.log(`[INFO] notify #${event.notifyId}: ${sent} DM enviados, ${failed} fallidos`);
+    });
+  } catch (error) {
+    console.error(`[ERROR] notify #${event.notifyId}: no se pudieron enviar los DM:`, error);
+  }
+};
+
+const createNotification = async (interaction) => {
+  const { channel, guild, options, user } = interaction;
+  await assertCanNotify(interaction);
+  const roles = ['rol_1', 'rol_2', 'rol_3'].map((name) => options.getRole(name)).filter(Boolean);
+  if (roles.length > 0) assertWithinLimit(guild.id, user.id);
+
+  const members = await fetchHumans(guild);
+  const event = new NotifyEvent({
+    notifyId: generateShortId(NOTIFY_ID_LENGTH),
+    guildId: guild.id,
+    channelId: channel.id,
+    createdBy: user.id,
+    message: options.getString('mensaje'),
+    hora: options.getString('hora'),
+    totalMembers: members.size,
+    attending: [],
+    not_attending: [],
+  });
+  const message = await publish(channel, event);
+  await saveOrRetract(event, message);
+  if (roles.length === 0) return `✅ Notificación publicada correctamente (ID: \`${event.notifyId}\`).`;
+
+  const recipients = members.filter((member) => roles.some(({ id }) => member.roles.cache.has(id)));
+  sendToMembers(interaction, { event, recipients, messageUrl: message.url });
+  const roleNames = roles.map(({ name }) => `**@${name}**`).join(', ');
+  return `✅ Notificación publicada (ID: \`${event.notifyId}\`). Enviando DMs a ${roleNames} (${recipients.size} usuarios)…`;
+};
+
+const execute = async (interaction) => {
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  try {
+    await interaction.editReply({ content: await createNotification(interaction) });
+  } catch (error) {
+    if (!isUserError(error)) throw error;
+    await interaction.editReply({ content: error.message });
+  }
+};
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -115,126 +204,7 @@ module.exports = {
       opt.setName('rol_3').setDescription('Tercer rol al que enviar DM (opcional)').setRequired(false),
     ),
 
-  async execute(interaction) {
-    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-
-    const isAdmin = interaction.member.permissions.has(PermissionFlagsBits.Administrator);
-    const hasRole = await checkAuthorizedRole(interaction);
-
-    if (!isAdmin && !hasRole) {
-      const errorEmbed = createErrorEmbed(
-        'Acceso Denegado',
-        'No tienes permisos para usar este comando.\nSolo los usuarios con roles autorizados (configurados con `/setup`) o administradores pueden enviar notificaciones.',
-      );
-      return interaction.editReply({ embeds: [errorEmbed] });
-    }
-
-    const mensaje = interaction.options.getString('mensaje');
-    const hora = interaction.options.getString('hora');
-    const rol1 = interaction.options.getRole('rol_1');
-    const rol2 = interaction.options.getRole('rol_2');
-    const rol3 = interaction.options.getRole('rol_3');
-    const targetRoles = [rol1, rol2, rol3].filter(Boolean);
-
-    if (targetRoles.length > 0) {
-      const permit = consumeNotificationPermit(interaction.guild.id, interaction.user.id);
-      if (!permit.ok) {
-        return interaction.editReply({
-          content: `⏳ Las notificaciones masivas están en espera para evitar abuso. Inténtalo de nuevo en ${formatRetryAfter(permit.retryAfterMs)} minuto(s).`,
-        });
-      }
-    }
-
-    const notifyId = generateNotifyId();
-
-    let allMembers;
-    try {
-      allMembers = await interaction.guild.members.fetch();
-    } catch (e) {
-      console.error('[WARN] notify: No se pudo obtener los miembros:', e);
-      allMembers = interaction.guild.members.cache;
-    }
-    const totalMembers = allMembers.filter((m) => !m.user.bot).size;
-
-    const embed = buildNotifyEmbed(mensaje, hora, interaction.user.id, [], [], totalMembers);
-    const buttons = buildNotifyButtons(notifyId);
-
-    let postedMessage;
-    try {
-      postedMessage = await interaction.channel.send({ embeds: [embed], components: [buttons] });
-    } catch (e) {
-      console.error('[ERROR] notify: No se pudo enviar el embed al canal:', e);
-      return interaction.editReply({ content: '❌ No se pudo publicar la notificación en este canal.' });
-    }
-
-    try {
-      await new NotifyEvent({
-        notifyId,
-        guildId: interaction.guild.id,
-        channelId: interaction.channel.id,
-        messageId: postedMessage.id,
-        createdBy: interaction.user.id,
-        message: mensaje,
-        hora,
-        totalMembers,
-        attending: [],
-        not_attending: [],
-      }).save();
-    } catch (e) {
-      logDatabaseError('notify save', e);
-      try { await postedMessage.delete(); } catch { }
-      return interaction.editReply({
-        content: `❌ No se pudo guardar la notificación y se retiró para evitar respuestas que se perderían (ID: \`${notifyId}\`).`,
-      });
-    }
-
-    if (targetRoles.length === 0) {
-      return interaction.editReply({
-        content: `✅ Notificación publicada correctamente (ID: \`${notifyId}\`).`,
-      });
-    }
-
-    const targetRoleIds = targetRoles.map((r) => r.id);
-    const uniqueTargets = new Map();
-    for (const [, member] of allMembers) {
-      if (member.user.bot) continue;
-      if (targetRoleIds.some((rid) => member.roles.cache.has(rid))) {
-        uniqueTargets.set(member.id, member);
-      }
-    }
-
-    const messageUrl = postedMessage.url;
-    const dmEmbed = buildDmEmbed(
-      mensaje,
-      hora,
-      interaction.guild.name,
-      interaction.user.toString(),
-      messageUrl,
-    );
-
-    const roleNames = targetRoles.map((r) => `**@${r.name}**`).join(', ');
-    await interaction.editReply({
-      content: `✅ Notificación publicada (ID: \`${notifyId}\`). Enviando DMs a ${roleNames} (${uniqueTargets.size} usuarios)…`,
-    });
-
-    enqueueDmBatch(interaction.guild.id, async () => {
-      let sent = 0;
-      let failed = 0;
-      for (const [, member] of uniqueTargets) {
-        try {
-          await member.send({ embeds: [dmEmbed] });
-          sent++;
-        } catch {
-          failed++;
-        }
-        await new Promise((r) => setTimeout(r, 250));
-      }
-      console.log(
-        `[INFO] notify #${notifyId}: DMs — ${sent} enviados, ${failed} fallidos de ${uniqueTargets.size} targets.`,
-      );
-    });
-  },
-
+  execute,
   buildNotifyEmbed,
   buildNotifyButtons,
 };

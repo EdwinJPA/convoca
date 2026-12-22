@@ -41,14 +41,7 @@ async function handleNotifyResponse(interaction) {
     return interaction.reply({ content: '❌ Error al guardar tu respuesta.', ephemeral: true });
   }
 
-  const updatedEmbed = buildNotifyEmbed(
-    event.message,
-    event.hora,
-    event.createdBy,
-    event.attending,
-    event.not_attending,
-    event.totalMembers,
-  );
+  const updatedEmbed = buildNotifyEmbed(event);
   const buttons = buildNotifyButtons(notifyId);
 
   try {

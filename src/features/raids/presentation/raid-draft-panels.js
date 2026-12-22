@@ -1,4 +1,6 @@
-const { buildOverviewPanel, buildGroupPanel, buildWeaponPanel } = require('./raid-config-panels');
+const { buildOverviewPanel } = require('./raid-overview-panel');
+const { buildGroupPanel } = require('./raid-group-panel');
+const { buildWeaponPanel } = require('./raid-weapon-panel');
 const { MAX_ROLE_SELECT_VALUES } = require('../../../shared/discord/role-mentions');
 
 const panelOptions = (pending, page = 0) => ({

@@ -1,9 +1,10 @@
 const RaidEvent = require('../infrastructure/raid-event.model');
-const { generateRaidId } = require('../domain/raid-id');
+const { generateShortId } = require('../../../shared/short-id');
 const { buildInitialState } = require('../domain/raid-state');
 const { emptyOverrides, toDisabledWeapons } = require('../domain/weapon-overrides');
 
 const STATE_VERSION = 2;
+const RAID_ID_LENGTH = 6;
 
 const createRaidFromDraft = (draft, roles, channelId) => {
   const weaponOverrides = draft.weaponOverrides || emptyOverrides();
@@ -14,7 +15,7 @@ const createRaidFromDraft = (draft, roles, channelId) => {
     leaderId: draft.user.id,
   });
   return new RaidEvent({
-    eventId: generateRaidId(),
+    eventId: generateShortId(RAID_ID_LENGTH),
     guildId: draft.guildId,
     channelId,
     templateName: draft.templateName,

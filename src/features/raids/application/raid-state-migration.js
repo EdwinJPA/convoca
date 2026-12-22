@@ -7,51 +7,83 @@ const MENTION_RE = /<@!?(\d+)>/;
 const WEAPON_LINE_RE = /^(?:<:[^:]+:\d+>\s*)?(.+?)\s+<@!?\d+>\s*$/;
 const WAITLIST_LINE_RE = /^(?:<:[^:]+:\d+>\s*)?(.+?)\s+—\s+<@!?\d+>\s*$/;
 
-function isEmptyFieldValue(value) {
-  if (!value || typeof value !== 'string') return true;
-  const stripped = value.replace(/\u200B/g, '').trim();
-  return stripped.length === 0;
-}
+const LOOTERS_PREFIX = '👑 Looters';
+const GROUP_FIELD_RE = /\(\d+\/\d+\):/;
+const LOOTERS_LIMIT_RE = /\((\d+)\/(\d+)\)/;
 
-async function migrateFromSnapshot(raidDoc) {
+const readLines = (field) => {
+  const isBlank = typeof field?.value !== 'string' || field.value.replace(/\u200B/g, '').trim() === '';
+  return isBlank ? [] : field.value.split('\n').map((line) => line.trim()).filter(Boolean);
+};
+
+const findMention = (line) => line.match(MENTION_RE)?.[1] ?? null;
+
+const isLootersField = ({ name }) => typeof name === 'string' && name.startsWith(LOOTERS_PREFIX);
+
+const isGroupField = (field) => typeof field.name === 'string'
+  && GROUP_FIELD_RE.test(field.name)
+  && !isLootersField(field);
+
+const readUsers = (field) => readLines(field)
+  .map(findMention)
+  .filter(Boolean)
+  .map((userId) => ({ userId, username: null, at: new Date() }));
+
+const readWaitlist = (field, slots) => {
+  const entries = new Map();
+  for (const line of readLines(field)) {
+    const userId = findMention(line);
+    if (!userId || entries.has(userId)) continue;
+    const weaponName = line.match(WAITLIST_LINE_RE)?.[1].trim();
+    const slotIds = weaponName
+      ? slots.filter((slot) => slot.weaponName === weaponName).map(({ slotId }) => slotId)
+      : [];
+    entries.set(userId, { userId, username: null, slotIds, createdAt: new Date() });
+  }
+  return [...entries.values()];
+};
+
+const createOrphanSlot = (groupKey, weaponName, user, position) => ({
+  slotId: `orphan~${position}`,
+  groupKey,
+  itemIndex: -1,
+  weaponName,
+  label: weaponName,
+  emoji: '',
+  units: 1,
+  url: '',
+  disabled: true,
+  users: [user],
+});
+
+const assignGroupMembers = ({ field, group, slots, orphans }) => {
+  const groupSlots = slots
+    .filter(({ groupKey }) => groupKey === group.groupKey)
+    .sort((a, b) => a.itemIndex - b.itemIndex);
+  let discarded = 0;
+  for (const line of readLines(field)) {
+    const weaponName = line.match(WEAPON_LINE_RE)?.[1].trim();
+    const userId = findMention(line);
+    if (!weaponName || !userId) {
+      discarded += 1;
+      continue;
+    }
+    const user = { userId, username: null, joinedAt: new Date() };
+    const slot = groupSlots.find((candidate) => candidate.weaponName === weaponName
+      && candidate.users.length < candidate.units);
+    if (slot) slot.users.push(user);
+    else orphans.push(createOrphanSlot(group.groupKey, weaponName, user, orphans.length));
+  }
+  return discarded;
+};
+
+const restoreGroups = (fields, { groups, slots }) => {
+  const groupFields = fields.filter(isGroupField);
+  const orphans = [];
   const warnings = [];
-
-  const template = await getTemplateByName(raidDoc.templateName, raidDoc.guildId);
-  if (!template) {
-    return { ok: false, reason: 'template_not_found' };
-  }
-
-  const snapshot = raidDoc.embedSnapshot;
-  const fields = snapshot?.fields || [];
-  if (fields.length === 0) {
-    return { ok: false, reason: 'empty_snapshot' };
-  }
-
-  const leaderField = fields.find((f) => f.name === 'Líder de la actividad:');
-  const leaderMatch = leaderField?.value?.match(MENTION_RE);
-  const leaderId = leaderMatch ? leaderMatch[1] : null;
-
-  const lootersField = fields.find((f) => typeof f.name === 'string' && f.name.startsWith('👑 Looters'));
-  const lootersCapMatch = lootersField?.name?.match(/\((\d+)\/(\d+)\)/);
-  const lootersMax = lootersCapMatch ? parseInt(lootersCapMatch[2], 10) : 0;
-
-  const initial = raidState.buildInitialState({
-    template,
-    disabledWeapons: raidDoc.disabledWeapons || [],
-    lootersMax,
-    leaderId,
-  });
-
-  const groupFields = fields.filter(
-    (f) => typeof f.name === 'string' && /\(\d+\/\d+\):/.test(f.name) && !f.name.startsWith('👑 Looters')
-  );
-  const sortedGroups = [...initial.groups].sort((a, b) => a.order - b.order);
-
-  const orphanSlots = [];
   let discardedLines = 0;
-
-  sortedGroups.forEach((group, idx) => {
-    const field = groupFields[idx];
+  [...groups].sort((a, b) => a.order - b.order).forEach((group, position) => {
+    const field = groupFields[position];
     if (!field) {
       warnings.push(`grupo ${group.groupKey} ("${group.displayName}") sin field correspondiente en el snapshot`);
       return;
@@ -59,98 +91,42 @@ async function migrateFromSnapshot(raidDoc) {
     if (!field.name.includes(group.displayName)) {
       warnings.push(`grupo ${group.groupKey}: displayName no coincide ("${group.displayName}" vs field "${field.name}")`);
     }
-    if (isEmptyFieldValue(field.value)) return;
-
-    const groupSlots = initial.slots
-      .filter((s) => s.groupKey === group.groupKey)
-      .sort((a, b) => a.itemIndex - b.itemIndex);
-
-    for (const rawLine of field.value.split('\n')) {
-      const line = rawLine.trim();
-      if (!line) continue;
-      const m = line.match(WEAPON_LINE_RE);
-      if (!m) {
-        discardedLines++;
-        continue;
-      }
-      const weaponName = m[1].trim();
-      const userIdMatch = line.match(MENTION_RE);
-      if (!userIdMatch) {
-        discardedLines++;
-        continue;
-      }
-      const userId = userIdMatch[1];
-
-      const candidate = groupSlots.find((s) => s.weaponName === weaponName && s.users.length < s.units);
-      if (candidate) {
-        candidate.users.push({ userId, username: null, joinedAt: new Date() });
-      } else {
-        orphanSlots.push({
-          slotId: `orphan~${orphanSlots.length}`,
-          groupKey: group.groupKey,
-          itemIndex: -1,
-          weaponName,
-          label: weaponName,
-          emoji: '',
-          units: 1,
-          url: '',
-          disabled: true,
-          users: [{ userId, username: null, joinedAt: new Date() }],
-        });
-      }
-    }
+    discardedLines += assignGroupMembers({ field, group, slots, orphans });
   });
-
-  const waitlistField = fields.find((f) => f.name === WAITLIST_FIELD_NAME);
-  const waitlist = [];
-  if (waitlistField && !isEmptyFieldValue(waitlistField.value)) {
-    const seen = new Set();
-    for (const rawLine of waitlistField.value.split('\n')) {
-      const line = rawLine.trim();
-      const mention = line.match(MENTION_RE);
-      if (!mention) continue;
-      const userId = mention[1];
-      if (seen.has(userId)) continue;
-      seen.add(userId);
-
-      const wm = line.match(WAITLIST_LINE_RE);
-      const slotIds = wm
-        ? initial.slots.filter((s) => s.weaponName === wm[1].trim()).map((s) => s.slotId)
-        : [];
-      waitlist.push({ userId, username: null, slotIds, createdAt: new Date() });
-    }
-  }
-
-  const cannotGoField = fields.find((f) => f.name === CANNOTGO_FIELD_NAME);
-  const cannotGo = [];
-  if (cannotGoField && !isEmptyFieldValue(cannotGoField.value)) {
-    for (const rawLine of cannotGoField.value.split('\n')) {
-      const mention = rawLine.match(MENTION_RE);
-      if (mention) cannotGo.push({ userId: mention[1], username: null, at: new Date() });
-    }
-  }
-
-  const lootersUsers = [];
-  if (lootersField && !isEmptyFieldValue(lootersField.value)) {
-    for (const rawLine of lootersField.value.split('\n')) {
-      const mention = rawLine.match(MENTION_RE);
-      if (mention) lootersUsers.push({ userId: mention[1], username: null, at: new Date() });
-    }
-  }
-
-  raidDoc.stateVersion = 2;
-  raidDoc.leaderId = leaderId;
-  raidDoc.groups = initial.groups;
-  raidDoc.slots = [...initial.slots, ...orphanSlots];
-  raidDoc.waitlist = waitlist;
-  raidDoc.cannotGo = cannotGo;
-  raidDoc.looters = { max: lootersMax, users: lootersUsers };
-  raidDoc.fullNotificationSent = false;
-
   if (discardedLines > 0) warnings.push(`${discardedLines} línea(s) del snapshot no se pudieron interpretar y se descartaron`);
-  if (orphanSlots.length > 0) warnings.push(`${orphanSlots.length} usuario(s) en arma(s) que ya no existen en el template (slots huérfanos, deshabilitados)`);
+  if (orphans.length > 0) warnings.push(`${orphans.length} usuario(s) en arma(s) que ya no existen en el template (slots huérfanos, deshabilitados)`);
+  return { orphans, warnings, discardedLines };
+};
 
-  return { ok: true, warnings, discardedLines, orphanCount: orphanSlots.length };
+async function migrateFromSnapshot(raid) {
+  const template = await getTemplateByName(raid.templateName, raid.guildId);
+  if (!template) return { ok: false, reason: 'template_not_found' };
+  const fields = raid.embedSnapshot?.fields || [];
+  if (fields.length === 0) return { ok: false, reason: 'empty_snapshot' };
+
+  const findField = (name) => fields.find((field) => field.name === name);
+  const leaderId = findMention(findField('Líder de la actividad:')?.value ?? '');
+  const lootersField = fields.find(isLootersField);
+  const lootersMax = Number(lootersField?.name.match(LOOTERS_LIMIT_RE)?.[2] ?? 0);
+  const initial = raidState.buildInitialState({
+    template,
+    disabledWeapons: raid.disabledWeapons || [],
+    lootersMax,
+    leaderId,
+  });
+  const { orphans, warnings, discardedLines } = restoreGroups(fields, initial);
+
+  Object.assign(raid, {
+    stateVersion: 2,
+    leaderId,
+    groups: initial.groups,
+    slots: [...initial.slots, ...orphans],
+    waitlist: readWaitlist(findField(WAITLIST_FIELD_NAME), initial.slots),
+    cannotGo: readUsers(findField(CANNOTGO_FIELD_NAME)),
+    looters: { max: lootersMax, users: readUsers(lootersField) },
+    fullNotificationSent: false,
+  });
+  return { ok: true, warnings, discardedLines, orphanCount: orphans.length };
 }
 
 module.exports = { migrateFromSnapshot };

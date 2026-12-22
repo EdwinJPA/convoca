@@ -5,7 +5,7 @@ const {
 } = require('discord.js');
 const registration = require('../../src/features/registration/application/registration-service');
 const api = require('../../src/features/registration/infrastructure/albion-api');
-const setup = require('../../src/features/registration/presentation/registration-setup.command');
+const setup = require('../../src/features/registration/presentation/registration-setup-controller');
 const { wrapInteractionMethods } = require('../../src/shared/discord/interaction');
 
 const originals = {

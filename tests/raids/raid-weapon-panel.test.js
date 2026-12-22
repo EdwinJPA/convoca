@@ -1,9 +1,7 @@
 const assert = require('node:assert');
 
-const {
-  buildOverviewPanel,
-  buildGroupPanel,
-} = require('../../src/features/raids/presentation/raid-config-panels');
+const { buildOverviewPanel } = require('../../src/features/raids/presentation/raid-overview-panel');
+const { buildGroupPanel } = require('../../src/features/raids/presentation/raid-group-panel');
 
 let passed = 0;
 const test = (name, fn) => {

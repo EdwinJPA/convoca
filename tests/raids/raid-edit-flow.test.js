@@ -166,7 +166,7 @@ const setEditSession = (runtime, changes = {}) => {
   const secondTimer = reminderManager.rescheduleRaidReminder(reminderRaid);
   assert.ok(firstTimer && secondTimer && firstTimer !== secondTimer);
   assert.strictEqual(firstTimer._destroyed, true);
-  assert.strictEqual(reminderManager.getActiveReminders().get('REMIND').activityTitle, 'Título nuevo');
+  assert.strictEqual(reminderManager.getActiveReminders().get('REMIND').title, 'Título nuevo');
   reminderManager.clearAllReminders();
 
   console.log('✅ Flujo de edición y reprogramación verificado');

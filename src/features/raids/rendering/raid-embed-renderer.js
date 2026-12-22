@@ -160,7 +160,7 @@ function paginateRaidFields(raid, isClosed, fields) {
   return chunks.map((chunk, index) => {
     const embed = index === 0
       ? buildRaidEmbedShell(raid, isClosed)
-      : buildContinuationEmbed(raid, isClosed, index + 1);
+      : buildContinuationEmbed(raid, isClosed);
     if (chunk.length > 0) embed.addFields(chunk);
     if (chunks.length > 1 && raid.imageSpacerUrl) {
       embed.setImage(raid.imageSpacerUrl);
@@ -181,128 +181,100 @@ const embedsFitDiscord = (embeds) => (
   && totalEmbedsSize(embeds) <= MAX_EMBED_CHARS
 );
 
-function fitRaidEmbeds(raid, isClosed, fields, blockStart, blockLength, warningFactory) {
-  const withVisibleBlock = (visible) => {
-    const hidden = blockLength - visible;
-    const selected = fields.slice();
-    if (hidden > 0) {
-      selected.splice(blockStart + visible, hidden, {
-        ...warningFactory(hidden),
-        inline: false,
-      });
-    }
-    return paginateRaidFields(raid, isClosed, selected);
+function fitRaidEmbeds(raid, isClosed, { before, block, after, describeHidden }) {
+  const paginate = (visible) => {
+    const hidden = block.length - visible;
+    const notice = hidden > 0 ? [{ ...describeHidden(hidden), inline: false }] : [];
+    return paginateRaidFields(raid, isClosed, [...before, ...block.slice(0, visible), ...notice, ...after]);
   };
 
-  let visible = blockLength;
-  let embeds = withVisibleBlock(visible);
+  let visible = block.length;
+  let embeds = paginate(visible);
   while (visible > 0 && !embedsFitDiscord(embeds)) {
     visible -= 1;
-    embeds = withVisibleBlock(visible);
+    embeds = paginate(visible);
   }
   return embeds;
 }
 
+const mentionUser = (userId) => `<@${userId}>`;
+
+const buildThreadField = ({ threadId }, isClosed) => ({
+  name: '💬 Hilo privado:',
+  value: isClosed
+    ? `<#${threadId}> — el evento terminó; sigue disponible hasta que el líder lo borre.`
+    : `<#${threadId}> — solo pueden escribir quienes estén anotados.`,
+});
+
+const buildHeaderFields = (raid, state, isClosed) => [
+  { name: 'Líder de la actividad:', value: state.leaderId ? mentionUser(state.leaderId) : '—' },
+  raid.eventTimestamp && {
+    name: 'Hora de la actividad:',
+    value: `<t:${raid.eventTimestamp}:F> (<t:${raid.eventTimestamp}:R>)`,
+  },
+  { name: 'Armas a utilizar:', value: 'Revisa la lista de armas en el mensaje anclado.' },
+  raid.rolesToJoin?.length > 0 && {
+    name: 'Roles que pueden inscribirse:',
+    value: raid.rolesToJoin.map((roleId) => `<@&${roleId}>`).join(', '),
+  },
+  raid.threadId && buildThreadField(raid, isClosed),
+  raid.voiceChannelId && {
+    name: '🔊 Ir al evento:',
+    value: `<#${raid.voiceChannelId}> — visible para todos; solo líder y participantes confirmados pueden entrar.`,
+  },
+].filter(Boolean);
+
+const buildLootersField = ({ looters }) => {
+  if (!(looters?.max > 0)) return null;
+  const users = looters.users || [];
+  return {
+    name: `👑 Looters (${users.length}/${looters.max}):`,
+    value: safeFieldValue(users.map(({ userId }) => mentionUser(userId)).join('\n') || '\u200b'),
+    inline: false,
+  };
+};
+
+const buildWaitlistField = (state) => {
+  if (!(state.waitlist?.length > 0)) return null;
+  const lines = state.waitlist.map((entry) => {
+    const labels = waitlistPreferenceLabels(state, entry);
+    return [mentionUser(entry.userId), labels.join(', ')].filter(Boolean).join(' — ');
+  });
+  return { name: WAITLIST_FIELD_NAME, value: safeFieldValue(lines.join('\n')), inline: false };
+};
+
+const buildCannotGoField = ({ cannotGo }) => {
+  if (!(cannotGo?.length > 0)) return null;
+  const lines = cannotGo.map(({ userId, at }) => [mentionUser(userId), formatUtcTime(at)].filter(Boolean).join(' — '));
+  return { name: CANNOTGO_FIELD_NAME, value: safeFieldValue(lines.join('\n')), inline: false };
+};
+
+const buildClosureField = (raid, isClosed) => {
+  const closedBy = raid.closedBy || raid.startedBy;
+  const closedAt = raid.closedAt || raid.startedAt;
+  if (!isClosed || !(closedBy || closedAt)) return null;
+  const author = closedBy ? mentionUser(closedBy) : 'desconocido';
+  const moment = closedAt ? ` · <t:${Math.floor(new Date(closedAt).getTime() / 1000)}:R>` : '';
+  return { name: '🔒 Estado', value: `Finalizado por ${author}${moment}` };
+};
+
+const buildFooterFields = (raid, state, isClosed) => [
+  buildLootersField(state),
+  { name: '👥 Participantes', value: String(countActiveParticipants(state)), inline: false },
+  buildWaitlistField(state),
+  buildCannotGoField(state),
+  buildClosureField(raid, isClosed),
+  ...buildSupportFields(),
+].filter(Boolean);
+
 function renderRaidEmbeds(raid, state) {
   const isClosed = raid.status !== 'active';
-
-  const fields = [];
-
-  fields.push({
-    name: 'Líder de la actividad:',
-    value: state.leaderId ? `<@${state.leaderId}>` : '—',
+  return fitRaidEmbeds(raid, isClosed, {
+    before: buildHeaderFields(raid, state, isClosed),
+    block: isClosed ? buildAttendanceFields(state) : buildGroupFields(state),
+    after: buildFooterFields(raid, state, isClosed),
+    describeHidden: isClosed ? avisoAsistencia : avisoGrupos,
   });
-
-  if (raid.eventTimestamp) {
-    fields.push({
-      name: 'Hora de la actividad:',
-      value: `<t:${raid.eventTimestamp}:F> (<t:${raid.eventTimestamp}:R>)`,
-    });
-  }
-
-  fields.push({
-    name: 'Armas a utilizar:',
-    value: 'Revisa la lista de armas en el mensaje anclado.',
-  });
-
-  if (raid.rolesToJoin && raid.rolesToJoin.length > 0) {
-    fields.push({
-      name: 'Roles que pueden inscribirse:',
-      value: raid.rolesToJoin.map((roleId) => `<@&${roleId}>`).join(', '),
-    });
-  }
-
-  if (raid.threadId) {
-    fields.push({
-      name: '💬 Hilo privado:',
-      value: isClosed
-        ? `<#${raid.threadId}> — el evento terminó; sigue disponible hasta que el líder lo borre.`
-        : `<#${raid.threadId}> — solo pueden escribir quienes estén anotados.`,
-    });
-  }
-
-  if (raid.voiceChannelId) {
-    fields.push({
-      name: '🔊 Ir al evento:',
-      value: `<#${raid.voiceChannelId}> — visible para todos; solo líder y participantes confirmados pueden entrar.`,
-    });
-  }
-
-  const useAttendance = isClosed;
-  const blockFields = useAttendance ? buildAttendanceFields(state) : buildGroupFields(state);
-  const inicioGrupos = fields.length;
-  fields.push(...blockFields);
-
-  if (state.looters && state.looters.max > 0) {
-    const lines = (state.looters.users || []).map((u) => `<@${u.userId}>`);
-    fields.push({
-      name: `👑 Looters (${state.looters.users.length}/${state.looters.max}):`,
-      value: safeFieldValue(lines.length > 0 ? lines.join('\n') : '​'),
-      inline: false,
-    });
-  }
-
-  fields.push({
-    name: '👥 Participantes',
-    value: String(countActiveParticipants(state)),
-    inline: false,
-  });
-
-  if (state.waitlist && state.waitlist.length > 0) {
-    const lines = state.waitlist.map((w) => {
-      const labels = waitlistPreferenceLabels(state, w);
-      const selected = labels.length > 0 ? ` — ${labels.join(', ')}` : '';
-      return `<@${w.userId}>${selected}`;
-    });
-    fields.push({ name: WAITLIST_FIELD_NAME, value: safeFieldValue(lines.join('\n')), inline: false });
-  }
-
-  if (state.cannotGo && state.cannotGo.length > 0) {
-    const lines = state.cannotGo.map((c) => {
-      const time = formatUtcTime(c.at);
-      return `<@${c.userId}>${time ? ` — ${time}` : ''}`;
-    });
-    fields.push({ name: CANNOTGO_FIELD_NAME, value: safeFieldValue(lines.join('\n')), inline: false });
-  }
-
-  if (isClosed && (raid.closedBy || raid.closedAt || raid.startedBy || raid.startedAt)) {
-    const whoId = raid.closedBy || raid.startedBy;
-    const closedAt = raid.closedAt || raid.startedAt;
-    const who = whoId ? `<@${whoId}>` : 'desconocido';
-    const when = closedAt ? `<t:${Math.floor(new Date(closedAt).getTime() / 1000)}:R>` : '';
-    fields.push({ name: '🔒 Estado', value: `Finalizado por ${who}${when ? ` · ${when}` : ''}` });
-  }
-
-  fields.push(...buildSupportFields());
-
-  return fitRaidEmbeds(
-    raid,
-    isClosed,
-    fields,
-    inicioGrupos,
-    blockFields.length,
-    useAttendance ? avisoAsistencia : avisoGrupos,
-  );
 }
 
 function renderRaidEmbed(raid, state) {

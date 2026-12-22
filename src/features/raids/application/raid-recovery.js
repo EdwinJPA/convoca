@@ -2,7 +2,7 @@ const { getActiveRaids, closeRaidEvent } = require('./raid-event-service');
 const raidRegistry = require('./raid-registry');
 const { migrateFromSnapshot } = require('./raid-state-migration');
 const { deleteRaidVoiceChannelIfEmpty } = require('./raid-voice');
-const { createReminder } = require('./reminder-manager');
+const { rescheduleRaidReminder } = require('./reminder-manager');
 const { buildRaidMessagePayload } = require('../rendering/raid-message');
 
 const EXPIRATION_MS = 2 * 60 * 60 * 1000;
@@ -61,25 +61,6 @@ const closeRaidAndSeal = async (raid, client, reason) => {
   await removeEmptyVoiceChannel(raid, client, reason);
 };
 
-const restoreReminder = (raid) => {
-  if (raid.status !== 'active' || !raid.reminder || !raid.eventTimestamp) return false;
-  try {
-    return createReminder(
-      raid.eventId,
-      raid.reminder,
-      raid.eventTimestamp * 1000,
-      raid.templateName,
-      raid.channelId,
-      raid.guildId,
-      raid.title,
-      [],
-    ) !== null;
-  } catch (error) {
-    console.error(`[WARN] Raid #${raid.eventId}: no se pudo reprogramar el recordatorio:`, error?.message);
-    return false;
-  }
-};
-
 const finalizeLegacyStart = async (raid, client) => {
   raid.status = 'closed';
   raid.startedAt ||= raid.updatedAt || new Date();
@@ -132,7 +113,7 @@ const recoverRaid = async (raid, client, summary) => {
   if (!raid.channelId || !raid.messageId) return;
   if (!await reattachRaid(raid, client)) return;
   summary.reattached += 1;
-  if (restoreReminder(raid)) summary.reminders += 1;
+  if (rescheduleRaidReminder(raid)) summary.reminders += 1;
 };
 
 const recoverActiveRaids = async (client) => {

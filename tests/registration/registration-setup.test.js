@@ -4,7 +4,11 @@ const Config = require('../../src/features/registration/infrastructure/registrat
 const Rule = require('../../src/features/registration/infrastructure/membership-rule.model');
 const Registration = require('../../src/features/registration/infrastructure/registration.model');
 const api = require('../../src/features/registration/infrastructure/albion-api');
-const setup = require('../../src/features/registration/presentation/registration-setup.command');
+const setup = {
+  ...require('../../src/features/registration/presentation/registration-setup-controller'),
+  ...require('../../src/features/registration/presentation/registration-setup.command'),
+  ...require('../../src/features/registration/presentation/registration-setup-panels'),
+};
 
 const originals = {
   configFind: Config.findOne, configUpdate: Config.findOneAndUpdate,
