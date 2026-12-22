@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { test } = require('node:test');
 const raidState = require('../../src/features/raids/domain/raid-state');
 const raidRegistry = require('../../src/features/raids/application/raid-registry');
 const { routeRaidInteraction } = require('../../src/features/raids/presentation/raid-interactions');
@@ -111,12 +112,6 @@ const run = async () => {
 
   raidRegistry.unregister('LARGE1');
   raidRegistry.unregister('LARGE2');
-  console.log('Large raid navigation smoke tests passed.');
 };
 
-run().catch((error) => {
-  raidRegistry.unregister('LARGE1');
-  raidRegistry.unregister('LARGE2');
-  console.error(error);
-  process.exitCode = 1;
-});
+test('las raids grandes se recorren con el buscador', run);

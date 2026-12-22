@@ -1,4 +1,5 @@
 const assert = require('node:assert');
+const { test } = require('node:test');
 
 const {
   buildInitialState,
@@ -16,32 +17,20 @@ const {
 } = require('../../src/features/raids/rendering/raid-component-renderer');
 const { renderAttendanceRows } = require('../../src/features/raids/rendering/raid-panel-renderer');
 
-let passed = 0;
-const test = (name, fn) => {
-  try {
-    fn();
-    passed++;
-    console.log(`  ✅ ${name}`);
-  } catch (error) {
-    console.error(`  ❌ ${name}\n     ${error.stack?.split('\n').slice(0, 3).join('\n     ')}`);
-    process.exitCode = 1;
-  }
-};
-
 const EMOJI = '1543135270474620968';
 
-const makeTemplate = (grupos, armas = 1, cupo = 1) => ({
+const makeTemplate = (groupTotal, weapons = 1, capacity = 1) => ({
   title: 'T',
   weapons: Object.fromEntries(
-    Array.from({ length: grupos }, (_, g) => [
+    Array.from({ length: groupTotal }, (_, g) => [
       `group_${g}`,
       {
         displayName: `Grupo ${g}`,
         defaultEmoji: EMOJI,
-        max_players: armas * cupo,
-        data: Array.from({ length: armas }, (_, w) => ({
+        max_players: weapons * capacity,
+        data: Array.from({ length: weapons }, (_, w) => ({
           name: `Arma ${g}-${w}`,
-          units: cupo,
+          units: capacity,
           emoji: EMOJI,
         })),
       },
@@ -68,9 +57,9 @@ const autoClosedRaid = {
   startedAt: new Date(),
 };
 
-const stateWith = (grupos, armas = 1, cupo = 1, lootersMax = 0) => {
+const stateWith = (groupTotal, weapons = 1, capacity = 1, lootersMax = 0) => {
   const state = buildInitialState({
-    template: makeTemplate(grupos, armas, cupo),
+    template: makeTemplate(groupTotal, weapons, capacity),
     leaderId: 'L1',
     lootersMax,
   });
@@ -90,9 +79,7 @@ const embedSize = (json) =>
   (json.description || '').length +
   (json.author?.name || '').length +
   (json.footer?.text || '').length +
-  json.fields.reduce((suma, f) => suma + f.name.length + f.value.length, 0);
-
-console.log('\n── El roster es quien tuvo plaza, en el orden del embed');
+  json.fields.reduce((total, f) => total + f.name.length + f.value.length, 0);
 
 test('un usuario por plaza, en orden de grupo y arma', () => {
   const roster = raidRoster(stateWith(3, 2));
@@ -128,8 +115,6 @@ test('un raid antiguo con plaza y looter a la vez no duplica al jugador', () => 
   assert.strictEqual(roster[0].slotId, 'group_0~0');
 });
 
-console.log('\n── Sin marcar a nadie, todos asistieron');
-
 test('un raid recién cerrado da a todos por asistentes', () => {
   const { attended, absent } = attendanceReport(stateWith(4, 1));
   assert.strictEqual(attended.length, 4);
@@ -157,16 +142,14 @@ test('al iniciar el evento se finaliza y aparece la fase de asistencia', () => {
   assert.ok(!json.fields.some((f) => f.name.startsWith('Grupo ')), 'las inscripciones siguen visibles');
 });
 
-console.log('\n── Marcar y desmarcar ausentes');
-
 test('marcar a uno lo saca de asistentes', () => {
   const state = stateWith(4, 1);
-  const conteo = applyAbsenceSelection(state, {
+  const tally = applyAbsenceSelection(state, {
     pageUserIds: ['u0', 'u1', 'u2', 'u3'],
     selectedUserIds: ['u2'],
     actorId: 'L1',
   });
-  assert.deepStrictEqual(conteo, { attended: 3, absent: 1 });
+  assert.deepStrictEqual(tally, { attended: 3, absent: 1 });
 
   const { attended, absent } = attendanceReport(state);
   assert.deepStrictEqual(absent.map((r) => r.userId), ['u2']);
@@ -207,10 +190,10 @@ test('se ignoran los ids que no participaron en el raid', () => {
 test('se conserva la fecha del ausente que ya estaba marcado', () => {
   const state = stateWith(3, 1);
   applyAbsenceSelection(state, { pageUserIds: ['u0', 'u1', 'u2'], selectedUserIds: ['u0'] });
-  const primera = state.attendance.absent[0].at;
+  const first = state.attendance.absent[0].at;
   applyAbsenceSelection(state, { pageUserIds: ['u0', 'u1', 'u2'], selectedUserIds: ['u0', 'u2'] });
-  const conservada = state.attendance.absent.find((a) => a.userId === 'u0').at;
-  assert.strictEqual(conservada, primera, 'se regeneró la fecha de un ausente ya marcado');
+  const kept = state.attendance.absent.find((a) => a.userId === 'u0').at;
+  assert.strictEqual(kept, first, 'se regeneró la fecha de un ausente ya marcado');
 });
 
 test('los ausentes se listan en el orden del roster', () => {
@@ -229,33 +212,31 @@ test('queda registrado quién y cuándo tocó la asistencia', () => {
   assert.ok(state.attendance.updatedAt instanceof Date);
 });
 
-console.log('\n── La asistencia aparece al iniciar y no hay finalización manual');
-
 test('un raid cerrado con participantes trae el botón de asistencia', () => {
-  const filas = renderRaidComponents(closedRaid, stateWith(2, 1));
-  assert.strictEqual(filas.length, 1);
-  const boton = filas[0].toJSON().components[0];
-  assert.strictEqual(boton.custom_id, `raid:att:${closedRaid.eventId}`);
+  const rows = renderRaidComponents(closedRaid, stateWith(2, 1));
+  assert.strictEqual(rows.length, 1);
+  const button = rows[0].toJSON().components[0];
+  assert.strictEqual(button.custom_id, `raid:att:${closedRaid.eventId}`);
 });
 
 test('un raid cerrado sin participantes informa del vacío y no trae botón', () => {
-  const vacio = buildInitialState({ template: makeTemplate(2, 1), leaderId: 'L1' });
-  assert.strictEqual(renderRaidComponents(closedRaid, vacio).length, 0, 'ofrece marcar sin nadie a quien marcar');
-  const json = renderRaidEmbed(closedRaid, vacio).toJSON();
+  const emptyText = buildInitialState({ template: makeTemplate(2, 1), leaderId: 'L1' });
+  assert.strictEqual(renderRaidComponents(closedRaid, emptyText).length, 0, 'ofrece marcar sin nadie a quien marcar');
+  const json = renderRaidEmbed(closedRaid, emptyText).toJSON();
   assert.ok(fieldNamed(json, '✅ Asistieron (0)'), 'no dice que no fue nadie');
   assert.ok(fieldNamed(json, '❌ No asistieron (0)'), 'no dice que no faltó nadie');
   assert.ok(!json.fields.some((f) => f.name.startsWith('Grupo ')), 'sigue mostrando los grupos vacíos');
 });
 
 test('un raid activo no trae el botón de asistencia', () => {
-  const filas = renderRaidComponents(raid, stateWith(2, 1));
-  const ids = filas.flatMap((f) => f.toJSON().components.map((c) => c.custom_id));
+  const rows = renderRaidComponents(raid, stateWith(2, 1));
+  const ids = rows.flatMap((f) => f.toJSON().components.map((c) => c.custom_id));
   assert.ok(!ids.some((id) => id?.startsWith('raid:att')), 'el botón sale con el raid activo');
 });
 
 test('un raid iniciado deja asistencia y voz, sin botón de finalizar', () => {
   const ids = renderRaidComponents(autoClosedRaid, stateWith(2, 1))
-    .flatMap((fila) => fila.toJSON().components.map((componente) => componente.custom_id || componente.url));
+    .flatMap((row) => row.toJSON().components.map((componente) => componente.custom_id || componente.url));
   assert.ok(ids.includes(`raid:att:${autoClosedRaid.eventId}`));
   assert.ok(!ids.includes(`raid:finish:${autoClosedRaid.eventId}`));
   assert.ok(ids.some((id) => id?.includes(`/channels/${autoClosedRaid.guildId}/${autoClosedRaid.voiceChannelId}`)));
@@ -264,17 +245,15 @@ test('un raid iniciado deja asistencia y voz, sin botón de finalizar', () => {
   assert.ok(!ids.includes(`raid:cannotgo:${autoClosedRaid.eventId}`));
 });
 
-console.log('\n── El panel de marcado respeta los límites de Discord');
-
 test('los ya ausentes vienen preseleccionados y el resto no', () => {
   const state = stateWith(4, 1);
   applyAbsenceSelection(state, { pageUserIds: ['u0', 'u1', 'u2', 'u3'], selectedUserIds: ['u1'] });
-  const filas = renderAttendanceRows(closedRaid, raidRoster(state), getAbsentIds(state));
-  const opciones = filas[0].toJSON().components[0].options;
-  assert.strictEqual(opciones.find((o) => o.value === 'u1').default, true);
-  assert.ok(!opciones.find((o) => o.value === 'u0').default, 'u0 sale preseleccionado sin estar ausente');
-  assert.match(opciones.find((o) => o.value === 'u1').description, /No asistió/);
-  assert.match(opciones.find((o) => o.value === 'u0').description, /Asistió/);
+  const rows = renderAttendanceRows(closedRaid, raidRoster(state), getAbsentIds(state));
+  const options = rows[0].toJSON().components[0].options;
+  assert.strictEqual(options.find((o) => o.value === 'u1').default, true);
+  assert.ok(!options.find((o) => o.value === 'u0').default, 'u0 sale preseleccionado sin estar ausente');
+  assert.match(options.find((o) => o.value === 'u1').description, /No asistió/);
+  assert.match(options.find((o) => o.value === 'u0').description, /Asistió/);
 });
 
 test('el selector permite no marcar a nadie y marcarlos a todos', () => {
@@ -286,9 +265,9 @@ test('el selector permite no marcar a nadie y marcarlos a todos', () => {
 });
 
 test('la última fila siempre es el botón Listo', () => {
-  const filas = renderAttendanceRows(closedRaid, raidRoster(stateWith(4, 1)), new Set());
-  const ultima = filas[filas.length - 1].toJSON().components[0];
-  assert.strictEqual(ultima.custom_id, `raid:attdone:${closedRaid.eventId}`);
+  const rows = renderAttendanceRows(closedRaid, raidRoster(stateWith(4, 1)), new Set());
+  const last = rows[rows.length - 1].toJSON().components[0];
+  assert.strictEqual(last.custom_id, `raid:attdone:${closedRaid.eventId}`);
 });
 
 for (const jugadores of [1, 25, 26, 60, 100, 200, 500]) {
@@ -297,12 +276,12 @@ for (const jugadores of [1, 25, 26, 60, 100, 200, 500]) {
     const roster = raidRoster(state);
     assert.strictEqual(roster.length, jugadores);
 
-    const filas = renderAttendanceRows(closedRaid, roster, new Set());
-    assert.ok(filas.length <= 3, `${filas.length} filas`);
-    assert.strictEqual(filas.length, jugadores > 25 ? 3 : 2);
+    const rows = renderAttendanceRows(closedRaid, roster, new Set());
+    assert.ok(rows.length <= 3, `${rows.length} filas`);
+    assert.strictEqual(rows.length, jugadores > 25 ? 3 : 2);
 
-    for (const fila of filas) {
-      for (const componente of fila.toJSON().components) {
+    for (const row of rows) {
+      for (const componente of row.toJSON().components) {
         if (componente.options) {
           assert.ok(componente.options.length <= 25, `${componente.options.length} opciones`);
         }
@@ -314,16 +293,14 @@ for (const jugadores of [1, 25, 26, 60, 100, 200, 500]) {
 test('las páginas del selector no repiten ni se saltan jugadores', () => {
   const roster = raidRoster(stateWith(500, 1));
   const pageCount = Math.ceil(roster.length / 25);
-  const valores = [];
+  const values = [];
   for (let page = 0; page < pageCount; page += 1) {
-    const filas = renderAttendanceRows(closedRaid, roster, new Set(), page);
-    valores.push(...filas[0].toJSON().components[0].options.map((option) => option.value));
+    const rows = renderAttendanceRows(closedRaid, roster, new Set(), page);
+    values.push(...rows[0].toJSON().components[0].options.map((option) => option.value));
   }
-  assert.deepStrictEqual(valores, roster.map((r) => r.userId));
-  assert.strictEqual(new Set(valores).size, valores.length, 'hay jugadores repetidos');
+  assert.deepStrictEqual(values, roster.map((r) => r.userId));
+  assert.strictEqual(new Set(values).size, values.length, 'hay jugadores repetidos');
 });
-
-console.log('\n── El informe no revienta ni se trunca con muchos jugadores');
 
 for (const jugadores of [1, 30, 80, 200]) {
   test(`el embed cerrado con ${jugadores} jugadores cabe en Discord`, () => {
@@ -331,37 +308,35 @@ for (const jugadores of [1, 30, 80, 200]) {
     const json = renderRaidEmbed(closedRaid, state).toJSON();
     assert.ok(json.fields.length <= 25, `${json.fields.length} campos`);
     assert.ok(embedSize(json) <= 6000, `${embedSize(json)} caracteres`);
-    for (const campo of json.fields) {
-      assert.ok(campo.value.length <= 1024, `campo "${campo.name}" con ${campo.value.length}`);
+    for (const field of json.fields) {
+      assert.ok(field.value.length <= 1024, `campo "${field.name}" con ${field.value.length}`);
     }
   });
 }
 
 test('una lista larga se reparte en varios campos, no se trunca', () => {
   const json = renderRaidEmbed(closedRaid, stateWith(40, 1)).toJSON();
-  const inicio = json.fields.findIndex((f) => f.name.startsWith('✅ Asistieron'));
-  assert.ok(inicio !== -1, 'falta el bloque de asistentes');
-  const continuacion = json.fields.slice(inicio + 1).filter((f) => f.name === '​').length;
-  assert.ok(continuacion >= 1, 'no se repartió en varios campos');
+  const start = json.fields.findIndex((f) => f.name.startsWith('✅ Asistieron'));
+  assert.ok(start !== -1, 'falta el bloque de asistentes');
+  const continuation = json.fields.slice(start + 1).filter((f) => f.name === '​').length;
+  assert.ok(continuation >= 1, 'no se repartió en varios campos');
   assert.ok(!json.fields.some((f) => f.value.includes('(truncado)')), 'se truncó la lista');
 });
 
 test('con demasiados jugadores se avisa en vez de romper el embed', () => {
   const json = renderRaidEmbed(closedRaid, stateWith(400, 1)).toJSON();
   assert.ok(json.fields.length <= 25, `${json.fields.length} campos`);
-  const aviso = json.fields.find((f) => f.name.includes('Asistencia no mostrada'));
-  assert.ok(aviso, 'no avisa de que la lista no cabe entera');
+  const notice = json.fields.find((f) => f.name.includes('Asistencia no mostrada'));
+  assert.ok(notice, 'no avisa de que la lista no cabe entera');
 });
 
 test('los ausentes salen en su bloque con el arma que llevaban', () => {
   const state = stateWith(3, 1);
   applyAbsenceSelection(state, { pageUserIds: ['u0', 'u1', 'u2'], selectedUserIds: ['u1'] });
   const json = renderRaidEmbed(closedRaid, state).toJSON();
-  const ausentes = fieldNamed(json, '❌ No asistieron (1)');
-  assert.ok(ausentes, 'falta el bloque de ausentes');
-  assert.match(ausentes.value, /Arma 1-0 <@u1>/);
-  assert.ok(!ausentes.value.includes('<@u0>'), 'u0 aparece como ausente');
+  const absentIds = fieldNamed(json, '❌ No asistieron (1)');
+  assert.ok(absentIds, 'falta el bloque de ausentes');
+  assert.match(absentIds.value, /Arma 1-0 <@u1>/);
+  assert.ok(!absentIds.value.includes('<@u0>'), 'u0 aparece como ausente');
   assert.match(fieldNamed(json, '✅ Asistieron (2)').value, /<@u0>/);
 });
-
-console.log(`\n${process.exitCode ? '❌ Fallos detectados' : `✅ ${passed} comprobaciones OK`}\n`);

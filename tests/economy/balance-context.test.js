@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { after, test } = require('node:test');
 const mongoose = require('mongoose');
 const { ApplicationCommandOptionType, CommandInteractionOptionResolver, MessageFlags } = require('discord.js');
 const EconomyRole = require('../../src/features/economy/infrastructure/economy-role.model');
@@ -32,7 +33,7 @@ const saved = {
   transactionsDelete: EconomyTransaction.deleteMany,
 };
 
-(async () => {
+test('el balance comparte contextos entre canales, hilos y permisos', async () => {
   for (const subcommand of command.data.toJSON().options) {
     let foundOptional = false;
     for (const option of subcommand.options || []) {
@@ -468,11 +469,9 @@ const saved = {
     guild, sourceChannelId: 'channel-a', channelId: 'logs-channel-a', userId: 'admin',
   });
   await setupService.clearLogChannel('guild', 'channel-a');
-  console.log('✅ Balances globales por categoría, canales, hilos, permisos y auditoría verificados');
-})().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-}).finally(() => {
+});
+
+after(() => {
   mongoose.startSession = saved.startSession;
   EconomyRole.find = saved.rolesFind;
   EconomyContext.find = saved.contextsFind;

@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { after, test } = require('node:test');
 const migration = require('../../src/database/migrations/economy-global-contexts');
 const originalMigration = migration.migrateEconomyGlobalContexts;
 const events = [];
@@ -37,7 +38,7 @@ const saved = models.map((model) => ({
   dropIndex: model.collection.dropIndex,
 }));
 
-(async () => {
+test('la migración retira los índices antiguos de economía', async () => {
   for (const model of models) {
     model.createCollection = async () => {};
     model.createIndexes = async () => events.push(`create:${model.modelName}`);
@@ -85,11 +86,9 @@ const saved = models.map((model) => ({
   ]);
   assert(events.indexOf('migrate:economy') > events.indexOf('drop:EconomyLogChannel:guildId_1_sourceChannelId_1'));
   assert(events.indexOf('create:EconomyBalance') > events.indexOf('migrate:economy'));
-  console.log('✅ Migración de índices de economía verificada');
-})().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-}).finally(() => {
+});
+
+after(() => {
   migration.migrateEconomyGlobalContexts = originalMigration;
   for (const entry of saved) {
     entry.model.createCollection = entry.createCollection;

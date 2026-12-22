@@ -1,4 +1,5 @@
 const assert = require('node:assert');
+const { test } = require('node:test');
 const { StringSelectMenuOptionBuilder } = require('discord.js');
 const {
   isCustomEmojiId,
@@ -8,23 +9,8 @@ const {
   applyEmoji,
 } = require('../../src/shared/discord/emoji');
 
-let passed = 0;
-function test(name, fn) {
-  try {
-    fn();
-    console.log(`  ✅ ${name}`);
-    passed++;
-  } catch (error) {
-    console.log(`  ❌ ${name}`);
-    console.log(`     ${error.message}`);
-    process.exitCode = 1;
-  }
-}
-
 const ID = '1286453402837975040';
 const ID20 = '12864534028379750401';
-
-console.log('\n── Detección de IDs');
 test('Un ID de 19 dígitos es un emoji personalizado', () => {
   assert.strictEqual(isCustomEmojiId(ID), true);
 });
@@ -45,8 +31,6 @@ test('parseCustomEmoji extrae el ID de un tag', () => {
 test('parseCustomEmoji devuelve null para Unicode', () => {
   assert.strictEqual(parseCustomEmoji('⚔️'), null);
 });
-
-console.log('\n── Formato para texto');
 test('Un ID suelto se envuelve en un tag válido', () => {
   assert.strictEqual(formatEmoji(ID), `<:weapon:${ID}>`);
 });
@@ -68,8 +52,6 @@ test('Una entrada no-string no revienta', () => {
   assert.doesNotThrow(() => formatEmoji(Number('12345678901234567890')));
   assert.doesNotThrow(() => formatEmoji([]));
 });
-
-console.log('\n── Regresión: tags con nombre de 1 carácter');
 test('Un tag <:w:ID> se rescata a un tag válido', () => {
   assert.strictEqual(formatEmoji(`<:w:${ID}>`), `<:weapon:${ID}>`);
 });
@@ -81,8 +63,6 @@ test('El tag generado siempre cumple el formato de Discord', () => {
     assert.match(formatEmoji(input), /^<a?:\w{2,32}:\d{17,20}>$/, `entrada: ${input}`);
   }
 });
-
-console.log('\n── Objetos de emoji de discord.js');
 test('Un objeto {id} se formatea como tag válido', () => {
   assert.strictEqual(formatEmoji({ id: ID }), `<:weapon:${ID}>`);
 });
@@ -98,8 +78,6 @@ test('Un objeto solo con nombre Unicode se respeta', () => {
 test('Un objeto vacío cae al fallback, no a [object Object]', () => {
   assert.strictEqual(formatEmoji({}, '•'), '•');
 });
-
-console.log('\n── Valor para componentes');
 test('Un ID suelto se convierte a objeto {id}', () => {
   assert.deepStrictEqual(toComponentEmoji(ID), { id: ID, animated: false });
 });
@@ -113,8 +91,6 @@ test('Sin emoji se devuelve undefined', () => {
   assert.strictEqual(toComponentEmoji(null), undefined);
   assert.strictEqual(toComponentEmoji(''), undefined);
 });
-
-console.log('\n── Aplicación sobre builders reales');
 const build = (emoji) => {
   const opt = new StringSelectMenuOptionBuilder().setLabel('x').setValue('x');
   applyEmoji(opt, emoji);
@@ -136,5 +112,3 @@ test('Una entrada corrupta no tumba la construcción', () => {
   assert.doesNotThrow(() => build('<:::>'));
   assert.doesNotThrow(() => build({}));
 });
-
-console.log(`\n✅ ${passed} comprobaciones OK\n`);

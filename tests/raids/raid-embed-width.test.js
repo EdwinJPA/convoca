@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { test } = require('node:test');
 const { Collection } = require('discord.js');
 const { buildInitialState, joinSlot, kickUser } = require('../../src/features/raids/domain/raid-state');
 const { buildRaidMessagePayload } = require('../../src/features/raids/rendering/raid-message');
@@ -58,7 +59,7 @@ function assertWidths(raid, payload, message) {
   return embeds;
 }
 
-(async () => {
+test('el ancho del panel se mantiene en cada cambio de la raid', async () => {
   for (const count of [36, 52]) {
     for (const image of [null, 'https://example.com/banner.png?width=720']) {
       const raid = makeRaid(count, image);
@@ -125,9 +126,4 @@ function assertWidths(raid, payload, message) {
   const paginated = buildRaidMessagePayload(growing, growing, growingMessage);
   await growingMessage.edit(paginated);
   assertWidths(growing, paginated, growingMessage);
-
-  console.log('Raid embed width: publicación, inscripciones, salidas, reinicios, reintentos y cambios de imagen OK.');
-})().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
 });

@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { test } = require('node:test');
 const { ComponentType } = require('discord.js');
 const screens = require('../../src/features/templates/presentation/template-edit-screens');
 const groupScreens = require('../../src/features/templates/presentation/template-group-screens');
@@ -44,7 +45,7 @@ const interaction = {
   async showModal(modal) { modals.push(modal); },
 };
 
-(async () => {
+test('las pantallas del editor respetan los límites de Discord', async () => {
   await screens.showOverview(interaction, sessionId);
   const overviewButtons = payloads.at(-1).components.flatMap((row) => row.components);
   assert(overviewButtons.some((button) => button.data.custom_id === `te:roles:${sessionId}`));
@@ -126,9 +127,4 @@ const interaction = {
   assert(payloads.at(-1).components[1].components.some((button) => button.data.label === 'Siguiente'));
 
   sessions.clearAllSessions();
-  console.log('Template edit screens smoke tests passed.');
-})().catch((error) => {
-  sessions.clearAllSessions();
-  console.error(error);
-  process.exitCode = 1;
 });

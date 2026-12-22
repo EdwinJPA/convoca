@@ -1,24 +1,12 @@
 const assert = require('node:assert');
+const { test } = require('node:test');
 const fs = require('node:fs');
 const path = require('node:path');
-
-let passed = 0;
-function test(name, fn) {
-  try {
-    fn();
-    console.log(`  ✅ ${name}`);
-    passed++;
-  } catch (error) {
-    console.log(`  ❌ ${name}`);
-    console.log(`     ${error.message}`);
-    process.exitCode = 1;
-  }
-}
 
 const { buildWeaponSeedOps, loadKnownEmojiIds } = require('../../src/features/weapons/application/weapon-service');
 const load = (file) => JSON.parse(fs.readFileSync(path.join(__dirname, '../../src/features/weapons/data', file), 'utf8'));
 
-const catalogoMini = {
+const smallCatalog = {
   weapons: {
     sword: {
       displayName: 'Espadas',
@@ -31,10 +19,8 @@ const catalogoMini = {
   },
 };
 
-console.log('\n— Solo inserta lo que falta —');
-
 test('una operación por arma, upsert por emojiId', () => {
-  const { ops, emojiIds } = buildWeaponSeedOps(catalogoMini);
+  const { ops, emojiIds } = buildWeaponSeedOps(smallCatalog);
   assert.strictEqual(ops.length, 2);
   assert.deepStrictEqual(emojiIds, ['111', '222']);
   for (const op of ops) {
@@ -44,15 +30,15 @@ test('una operación por arma, upsert por emojiId', () => {
 });
 
 test('el update solo lleva $setOnInsert: un arma existente no se toca', () => {
-  const { ops } = buildWeaponSeedOps(catalogoMini);
+  const { ops } = buildWeaponSeedOps(smallCatalog);
   for (const op of ops) {
-    const claves = Object.keys(op.updateOne.update);
-    assert.deepStrictEqual(claves, ['$setOnInsert'], `no debe haber $set: ${claves.join(', ')}`);
+    const keys = Object.keys(op.updateOne.update);
+    assert.deepStrictEqual(keys, ['$setOnInsert'], `no debe haber $set: ${keys.join(', ')}`);
   }
 });
 
 test('el documento insertado trae todos los campos del catálogo', () => {
-  const { ops } = buildWeaponSeedOps(catalogoMini);
+  const { ops } = buildWeaponSeedOps(smallCatalog);
   const doc = ops[1].updateOne.update.$setOnInsert;
   assert.strictEqual(doc.emojiId, '222');
   assert.strictEqual(doc.name, 'Claymore');
@@ -63,8 +49,6 @@ test('el documento insertado trae todos los campos del catálogo', () => {
   assert.strictEqual(doc.sendBuildToPrivate, true);
   assert.strictEqual(doc.isActive, true);
 });
-
-console.log('\n— Validación del catálogo —');
 
 test('rechaza un emojiId repetido', () => {
   assert.throws(
@@ -91,8 +75,6 @@ test('rechaza un catálogo vacío', () => {
   assert.throws(() => buildWeaponSeedOps({ weapons: {} }), /vacío/);
 });
 
-console.log('\n— Catálogos reales —');
-
 for (const file of ['weapons.json', 'weapons_dev.json']) {
   test(`${file}: genera 136 inserciones con IDs únicos`, () => {
     const { ops, emojiIds } = buildWeaponSeedOps(load(file));
@@ -104,26 +86,22 @@ for (const file of ['weapons.json', 'weapons_dev.json']) {
 test('los dos catálogos no comparten ningún emojiId', () => {
   const prod = buildWeaponSeedOps(load('weapons.json')).emojiIds;
   const dev = new Set(buildWeaponSeedOps(load('weapons_dev.json')).emojiIds);
-  const compartidos = prod.filter((id) => dev.has(id));
-  assert.deepStrictEqual(compartidos, []);
+  const shared = prod.filter((id) => dev.has(id));
+  assert.deepStrictEqual(shared, []);
 });
 
-console.log('\n— Armas obsoletas —');
-
 test('la lista de emojiIds conocidos une prod y dev', () => {
-  const conocidos = loadKnownEmojiIds();
+  const knownIds = loadKnownEmojiIds();
   const prod = buildWeaponSeedOps(load('weapons.json')).emojiIds;
   const dev = buildWeaponSeedOps(load('weapons_dev.json')).emojiIds;
 
-  assert.ok(conocidos instanceof Set);
-  assert.strictEqual(conocidos.size, prod.length + dev.length);
+  assert.ok(knownIds instanceof Set);
+  assert.strictEqual(knownIds.size, prod.length + dev.length);
   for (const id of [...prod, ...dev]) {
-    assert.ok(conocidos.has(id), `falta ${id} entre los conocidos`);
+    assert.ok(knownIds.has(id), `falta ${id} entre los conocidos`);
   }
 });
 
 test('un emojiId que no está en ningún catálogo se considera obsoleto', () => {
   assert.strictEqual(loadKnownEmojiIds().has('000000000000000000'), false);
 });
-
-console.log(`\n✅ ${passed} comprobaciones OK\n`);

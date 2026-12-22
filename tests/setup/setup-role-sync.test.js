@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { test } = require('node:test');
 const AuthorizedRole = require('../../src/features/permissions/infrastructure/authorized-role.model');
 const EconomyRole = require('../../src/features/economy/infrastructure/economy-role.model');
 const authorized = require('../../src/features/permissions/application/authorized-role-service');
@@ -37,7 +38,7 @@ const exerciseSync = async ({ model, sync, guildKey }) => {
   }
 };
 
-(async () => {
+test('el asistente sincroniza los roles seleccionados', async () => {
   await exerciseSync({
     model: AuthorizedRole,
     guildKey: 'serverId',
@@ -48,8 +49,4 @@ const exerciseSync = async ({ model, sync, guildKey }) => {
     guildKey: 'guildId',
     sync: (roles) => economy.syncEconomyRoles({ guildId: 'guild-1', roles, addedBy: 'admin-1' }),
   });
-  console.log('Setup role synchronization smoke tests passed.');
-})().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
 });

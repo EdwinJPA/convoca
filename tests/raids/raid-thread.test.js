@@ -1,20 +1,8 @@
 const assert = require('node:assert');
+const { test } = require('node:test');
 const { PermissionFlagsBits } = require('discord.js');
 
 require('mongoose').set('bufferTimeoutMS', 50);
-
-let passed = 0;
-async function test(name, fn) {
-  try {
-    await fn();
-    console.log(`  ✅ ${name}`);
-    passed++;
-  } catch (error) {
-    console.log(`  ❌ ${name}`);
-    console.log(`     ${error.message}`);
-    process.exitCode = 1;
-  }
-}
 
 const {
   THREAD_NAME_MAX,
@@ -119,7 +107,6 @@ function fakeRaid(overrides = {}) {
 }
 
 async function main() {
-  console.log('\n— Quién tiene derecho a estar en el hilo —');
 
   await test('entran participantes, looters y el líder', () => {
     const ids = collectAllowedMemberIds(fakeRaid());
@@ -137,8 +124,6 @@ async function main() {
     assert.deepStrictEqual([...collectAllowedMemberIds({})], []);
   });
 
-  console.log('\n— Nombre del hilo —');
-
   await test('conserva el id del raid y respeta el límite de Discord', () => {
     const name = buildThreadName({ eventId: 'AB3K9F', title: 'x'.repeat(200) });
     assert.ok(name.length <= THREAD_NAME_MAX, `nombre de ${name.length} chars`);
@@ -148,8 +133,6 @@ async function main() {
   await test('sin título usa un nombre por defecto', () => {
     assert.strictEqual(buildThreadName({ eventId: 'AB3K9F', title: '   ' }), 'Raid · #AB3K9F');
   });
-
-  console.log('\n— Permisos del canal —');
 
   await test('con todos los permisos no falta ninguno', () => {
     assert.deepStrictEqual(missingThreadPermissions(fakeChannel(), fakeGuild()), []);
@@ -164,8 +147,6 @@ async function main() {
   await test('si no se pueden evaluar no se inventan permisos que faltan', () => {
     assert.deepStrictEqual(missingThreadPermissions({}, fakeGuild()), []);
   });
-
-  console.log('\n— Creación del hilo —');
 
   await test('crea un hilo privado no invitable y da la bienvenida', async () => {
     const thread = fakeThread();
@@ -206,8 +187,6 @@ async function main() {
     const result = await createRaidThread({ channel: fakeChannel({ thread }), guild: fakeGuild(thread), raid: fakeRaid() });
     assert.strictEqual(result.ok, true);
   });
-
-  console.log('\n— Sincronización de miembros —');
 
   await test('añade a los anotados que aún no están', async () => {
     const thread = fakeThread({ members: ['BOT', 'LEADER'] });
@@ -268,8 +247,6 @@ async function main() {
     assert.deepStrictEqual([...a.added, ...b.added].sort(), ['L1', 'LEADER', 'U1', 'U2']);
   });
 
-  console.log('\n— Borrado del hilo (a petición) —');
-
   await test('borra el hilo del raid', async () => {
     const thread = fakeThread();
     const result = await deleteRaidThread(fakeGuild(thread), 'T1', 'AB3K9F');
@@ -296,8 +273,6 @@ async function main() {
     assert.deepStrictEqual(result, { ok: false, reason: 'api_error' });
   });
 
-  console.log('\n— Avisos al líder —');
-
   await test('cada fallo tiene su explicación', () => {
     assert.match(
       describeThreadFailure({ reason: 'missing_permissions', missing: ['Gestionar hilos'] }),
@@ -306,8 +281,6 @@ async function main() {
     assert.match(describeThreadFailure({ reason: 'unsupported_channel' }), /no admite hilos/);
     assert.match(describeThreadFailure({ reason: 'api_error' }), /rechazó la creación/);
   });
-
-  console.log('\n— El embed enlaza el hilo —');
 
   const template = {
     weapons: {
@@ -336,8 +309,6 @@ async function main() {
     assert.match(field.value, /<#T1>/);
   });
 
-  console.log('\n— El borrado del hilo es manual —');
-
   await test('un raid cerrado con hilo ofrece asistencia y borrado', () => {
     const rows = renderRaidComponents({ eventId: 'AB3K9F', status: 'closed', threadId: 'T1' }, state);
     const ids = rows.flatMap((r) => r.components.map((c) => c.data.custom_id));
@@ -351,8 +322,8 @@ async function main() {
   });
 
   await test('un raid cerrado sin participantes pero con hilo deja borrarlo', () => {
-    const vacio = buildInitialState({ template, leaderId: 'LEADER', lootersMax: 0 });
-    const rows = renderRaidComponents({ eventId: 'AB3K9F', status: 'closed', threadId: 'T1' }, vacio);
+    const emptyText = buildInitialState({ template, leaderId: 'LEADER', lootersMax: 0 });
+    const rows = renderRaidComponents({ eventId: 'AB3K9F', status: 'closed', threadId: 'T1' }, emptyText);
     const ids = rows.flatMap((r) => r.components.map((c) => c.data.custom_id));
     assert.deepStrictEqual(ids, ['raid:thdel:AB3K9F']);
   });
@@ -363,16 +334,14 @@ async function main() {
   });
 
   await test('cerrar un raid en BD ya no suelta el threadId', () => {
-    const fuente = require('node:fs').readFileSync(
+    const source = require('node:fs').readFileSync(
       require('node:path').join(__dirname, '../../src/features/raids/application/raid-event-service.js'),
       'utf8'
     );
-    assert.ok(!/threadId:\s*null/.test(fuente), 'closeRaidEvent no debe borrar la referencia al hilo');
+    assert.ok(!/threadId:\s*null/.test(source), 'closeRaidEvent no debe borrar la referencia al hilo');
   });
 
-  console.log('\n— El flujo de borrado a petición —');
-
-  function montarRuntime(thread, { status = 'closed' } = {}) {
+  function createRuntime(thread, { status = 'closed' } = {}) {
     const raid = {
       ...fakeRaid({ status, threadId: thread ? thread.id : null }),
       stateVersion: 2,
@@ -407,7 +376,7 @@ async function main() {
 
   await test('finalizar un raid ya no borra el hilo', async () => {
     const thread = fakeThread();
-    const raid = montarRuntime(thread, { status: 'active' });
+    const raid = createRuntime(thread, { status: 'active' });
     const result = await finishRaid(raid.eventId, 'LEADER', fakeGuild(thread));
     assert.ok(result.ok);
     assert.strictEqual(thread.log.deleted, false, 'el hilo no debe borrarse al finalizar');
@@ -417,7 +386,7 @@ async function main() {
 
   await test('el botón Eliminar hilo solo pide confirmación', async () => {
     const thread = fakeThread();
-    const raid = montarRuntime(thread);
+    const raid = createRuntime(thread);
     const it = fakeInteraction({ customId: `raid:thdel:${raid.eventId}`, guild: fakeGuild(thread) });
     assert.strictEqual(await routeRaidInteraction(it), true);
     assert.strictEqual(thread.log.deleted, false);
@@ -430,7 +399,7 @@ async function main() {
 
   await test('confirmar borra el hilo y suelta la referencia', async () => {
     const thread = fakeThread();
-    const raid = montarRuntime(thread);
+    const raid = createRuntime(thread);
     const it = fakeInteraction({ customId: `raid:thdelok:${raid.eventId}`, guild: fakeGuild(thread) });
     await routeRaidInteraction(it);
     assert.strictEqual(thread.log.deleted, true);
@@ -441,7 +410,7 @@ async function main() {
 
   await test('cancelar deja el hilo intacto', async () => {
     const thread = fakeThread();
-    const raid = montarRuntime(thread);
+    const raid = createRuntime(thread);
     const it = fakeInteraction({ customId: `raid:thdelno:${raid.eventId}`, guild: fakeGuild(thread) });
     await routeRaidInteraction(it);
     assert.strictEqual(thread.log.deleted, false);
@@ -451,7 +420,7 @@ async function main() {
 
   await test('quien no gestiona el raid no puede borrar el hilo', async () => {
     const thread = fakeThread();
-    const raid = montarRuntime(thread);
+    const raid = createRuntime(thread);
     const it = fakeInteraction({ customId: `raid:thdelok:${raid.eventId}`, userId: 'U1', guild: fakeGuild(thread) });
     await routeRaidInteraction(it);
     assert.strictEqual(thread.log.deleted, false);
@@ -461,7 +430,7 @@ async function main() {
 
   await test('un raid de otro servidor no se puede tocar', async () => {
     const thread = fakeThread();
-    const raid = montarRuntime(thread);
+    const raid = createRuntime(thread);
     const it = fakeInteraction({
       customId: `raid:thdelok:${raid.eventId}`,
       guild: fakeGuild(thread, { id: 'OTRO-SERVIDOR' }),
@@ -475,15 +444,13 @@ async function main() {
   await test('un borrado que falla conserva la referencia al hilo', async () => {
     const thread = fakeThread();
     thread.delete = async () => { throw Object.assign(new Error('nope'), { code: 50013 }); };
-    const raid = montarRuntime(thread);
+    const raid = createRuntime(thread);
     const it = fakeInteraction({ customId: `raid:thdelok:${raid.eventId}`, guild: fakeGuild(thread) });
     await routeRaidInteraction(it);
     assert.strictEqual(raid.threadId, 'T1', 'sin borrado no se puede soltar el id');
     assert.match(it.log.updates[0].content, /No se pudo borrar/);
     raidRegistry.unregister(raid.eventId);
   });
-
-  console.log(`\n${passed} comprobaciones OK\n`);
 }
 
 main();

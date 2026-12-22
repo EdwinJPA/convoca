@@ -1,4 +1,5 @@
 const assert = require('node:assert');
+const { test } = require('node:test');
 const raidCommand = {
   ...require('../../src/features/raids/application/raid-draft-store'),
   ...require('../../src/features/raids/presentation/raid-confirm-edit'),
@@ -82,7 +83,7 @@ const setEditSession = (runtime, changes = {}) => {
   });
 };
 
-(async () => {
+test('editar una raid respeta inscripciones, permisos y recordatorios', async () => {
   const runtime = makeRuntime();
   setEditSession(runtime);
   const interaction = makeInteraction();
@@ -168,10 +169,4 @@ const setEditSession = (runtime, changes = {}) => {
   assert.strictEqual(firstTimer._destroyed, true);
   assert.strictEqual(reminderManager.getActiveReminders().get('REMIND').title, 'Título nuevo');
   reminderManager.clearAllReminders();
-
-  console.log('✅ Flujo de edición y reprogramación verificado');
-})().catch((error) => {
-  console.error(error);
-  reminderManager.clearAllReminders();
-  process.exitCode = 1;
 });

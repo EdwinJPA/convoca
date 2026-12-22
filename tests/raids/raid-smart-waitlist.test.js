@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { test } = require('node:test');
 const raidState = require('../../src/features/raids/domain/raid-state');
 const raidRegistry = require('../../src/features/raids/application/raid-registry');
 const { renderWaitlistSelect } = require('../../src/features/raids/rendering/raid-panel-renderer');
@@ -18,8 +19,6 @@ const repeatedWeaponTemplate = {
   ])),
 };
 
-console.log('\n── Deduplicación entre grupos');
-
 const repeatedState = raidState.buildInitialState({ template: repeatedWeaponTemplate });
 assert.equal(repeatedState.slots.length, 5, 'la inscripción normal conserva una plaza por grupo');
 
@@ -38,9 +37,6 @@ assert.match(oneWeaponOptions[0].description, /5 grupos/);
 
 const expanded = raidState.expandWaitlistSlotIds(repeatedState, [oneWeaponOptions[0].value]);
 assert.deepEqual(expanded, repeatedState.slots.map((slot) => slot.slotId));
-console.log('✅ Una falce visible representa las cinco falces compatibles');
-
-console.log('\n── Promoción inteligente');
 
 for (let index = 0; index < repeatedState.slots.length; index += 1) {
   assert.equal(raidState.joinSlot(repeatedState, repeatedState.slots[index].slotId, user(`p${index}`)).ok, true);
@@ -51,7 +47,6 @@ const promoted = raidState.promoteFromWaitlist(repeatedState, released.freedSlot
 assert.equal(promoted.length, 1);
 assert.equal(promoted[0].userId, 'waiting');
 assert.equal(promoted[0].slotId, 'dps_3~0');
-console.log('✅ Un hueco en cualquier grupo promueve a quien eligió la falce única');
 
 const groupCapacityTemplate = {
   weapons: {
@@ -71,9 +66,6 @@ raidState.addToWaitlist(capacityState, user('falce'), falceIds);
 const swordReleased = raidState.setCannotGo(capacityState, user('sword'));
 const capacityPromotion = raidState.promoteFromWaitlist(capacityState, swordReleased.freedSlotIds);
 assert.equal(capacityPromotion[0]?.slotId, 'dps~1');
-console.log('✅ Liberar cupo de grupo puede promover a otra arma compatible del mismo grupo');
-
-console.log('\n── Paginación sin omisiones');
 
 const manyWeaponsTemplate = {
   weapons: Object.fromEntries(Array.from({ length: 130 }, (_, index) => [
@@ -98,9 +90,6 @@ for (let page = 0; page < 6; page += 1) {
 }
 assert.equal(values.length, 130);
 assert.equal(new Set(values).size, 130, 'la paginación no debe repetir ni omitir armas');
-console.log('✅ 130 armas únicas son accesibles en 6 páginas respetando los límites de Discord');
-
-console.log('\n── Flujo completo de interacción');
 
 const interactionFlow = async () => {
   const state = raidState.buildInitialState({ template: repeatedWeaponTemplate });
@@ -147,13 +136,6 @@ const interactionFlow = async () => {
   assert.match(confirmation.content, /Falce de cristal/);
   assert.deepEqual(confirmation.components, []);
   raidRegistry.unregister(state.eventId);
-  console.log('✅ El selector real guarda todas las posiciones de la única arma elegida');
 };
 
-interactionFlow()
-  .then(() => console.log('\nLista de espera inteligente verificada.'))
-  .catch((error) => {
-    raidRegistry.unregister('SMART3');
-    console.error(error);
-    process.exitCode = 1;
-  });
+test('El selector real guarda todas las posiciones de la única arma elegida', interactionFlow);

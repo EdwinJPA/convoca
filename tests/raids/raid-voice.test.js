@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { after, test } = require('node:test');
 const {
   ChannelType,
   OverwriteType,
@@ -41,7 +42,7 @@ const raid = {
   cannotGo: [{ userId: 'absent-1' }],
 };
 
-(async () => {
+test('iniciar una raid crea una sala privada para sus participantes', async () => {
   const granted = [
     PermissionFlagsBits.ViewChannel,
     PermissionFlagsBits.Connect,
@@ -336,12 +337,9 @@ const raid = {
   assert(notices.every((notice) => notice.content.length <= 2000 && notice.allowedMentions.users.length <= 100));
   assert.deepEqual(notices.flatMap((notice) => notice.allowedMentions.users), noticeIds);
   assert(notices.every((notice) => notice.allowedMentions.parse.length === 0));
+});
 
-  console.log('✅ Inicio privado de raids por voz verificado');
-})().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-}).finally(() => {
+after(() => {
   TemporaryVoiceChannel.findOneAndUpdate = saved.trackedUpdate;
   TemporaryVoiceChannel.deleteOne = saved.trackedDelete;
 });

@@ -1,4 +1,5 @@
 const assert = require('node:assert');
+const { test } = require('node:test');
 const { GatewayIntentBits } = require('discord.js');
 
 const Template = require('../../src/features/templates/infrastructure/template.model');
@@ -6,7 +7,7 @@ const { parseMinutes } = require('../../src/shared/time');
 const { client } = require('../../src/shared/discord/client');
 const limiter = require('../../src/shared/discord/notification-limiter');
 
-(async () => {
+test('intents, plantillas, tiempos y límites de avisos siguen siendo seguros', async () => {
   const template = new Template({
     title: 'Avalon',
     description: 'Prueba',
@@ -31,9 +32,9 @@ const limiter = require('../../src/shared/discord/notification-limiter');
   const enabled = client.options.intents;
   assert.ok(enabled.has(GatewayIntentBits.Guilds));
   assert.ok(enabled.has(GatewayIntentBits.GuildMembers));
-  assert.ok(enabled.has(GatewayIntentBits.GuildMessages));
+  assert.ok(!enabled.has(GatewayIntentBits.GuildMessages));
   assert.ok(enabled.has(GatewayIntentBits.GuildVoiceStates));
-  assert.ok(enabled.has(GatewayIntentBits.MessageContent));
+  assert.ok(!enabled.has(GatewayIntentBits.MessageContent));
   assert.ok(!enabled.has(GatewayIntentBits.GuildPresences));
 
   assert.doesNotThrow(() => require('../../src/features/templates/presentation/template-editor-controller'));
@@ -55,9 +56,4 @@ const limiter = require('../../src/shared/discord/notification-limiter');
   assert.deepStrictEqual(order, ['a-start', 'a-end', 'b']);
 
   client.destroy();
-  console.log('✅ Regresiones de seguridad verificadas');
-  process.exit(0);
-})().catch((error) => {
-  console.error(error);
-  process.exit(1);
 });

@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { after, test } = require('node:test');
 const { ComponentType, PermissionFlagsBits } = require('discord.js');
 const setup = require('../../src/features/setup/presentation/setup.command');
 const setupService = require('../../src/features/setup/application/setup-service');
@@ -70,7 +71,7 @@ const originalSaveRoles = setupService.saveEconomyRoles;
 const originalClearLog = setupService.clearLogChannel;
 const originalSetTemporaryVoice = setupService.setTemporaryVoiceGenerators;
 const originalClearTemporaryVoice = setupService.clearTemporaryVoiceGenerators;
-(async () => {
+test('el asistente de configuración guarda cada sección', async () => {
   const calls = [];
   setupService.getSetupStatus = async () => status;
   setupService.saveEconomyRoles = async (args) => calls.push(['roles', args]);
@@ -109,11 +110,9 @@ const originalClearTemporaryVoice = setupService.clearTemporaryVoiceGenerators;
   await interact('voice-clear');
   assert.deepEqual(calls, [['voice-clear', ['guild-1']]]);
   calls.length = 0;
-  console.log('Interactive setup smoke tests passed.');
-})().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-}).finally(() => {
+});
+
+after(() => {
   setupService.getSetupStatus = originalStatus;
   setupService.saveEconomyRoles = originalSaveRoles;
   setupService.clearLogChannel = originalClearLog;

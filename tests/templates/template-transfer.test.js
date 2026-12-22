@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { test } = require('node:test');
 const transfer = require('../../src/features/templates/domain/template-transfer');
 const crud = require('../../src/features/templates/application/template-crud');
 
@@ -36,14 +37,10 @@ assert.throws(() => crud.validateAttachment({ ...attachment, url: 'https://examp
 assert.throws(() => crud.validateAttachment({ ...attachment, url: 'https://cdn.discordapp.com/not-an-attachment/template.json' }), /Discord/);
 assert.throws(() => crud.validateAttachment({ ...attachment, size: transfer.MAX_IMPORT_BYTES + 1 }), /8 MB/);
 
-(async () => {
+test('importar y exportar plantillas valida el archivo', async () => {
   const downloaded = await crud.downloadAttachment(attachment, async () => ({
     ok: true,
     arrayBuffer: async () => Buffer.from('{"description":"ok"}'),
   }));
   assert.equal(downloaded, '{"description":"ok"}');
-  console.log('Template transfer smoke tests passed.');
-})().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
 });

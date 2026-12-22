@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { after, test } = require('node:test');
 const { PermissionFlagsBits } = require('discord.js');
 const MemberLogConfig = require('../../src/features/member-logs/infrastructure/member-log-config.model');
 const MemberIdentity = require('../../src/features/member-logs/infrastructure/member-identity.model');
@@ -16,7 +17,7 @@ const saved = {
   identityBulk: MemberIdentity.bulkWrite,
 };
 
-(async () => {
+test('publica bienvenidas y despedidas con la identidad del miembro', async () => {
   const definition = command.data.toJSON();
   assert.equal(definition.name, 'registro-miembros');
   assert.equal(definition.default_member_permissions, String(PermissionFlagsBits.Administrator));
@@ -158,12 +159,9 @@ const saved = {
   } finally {
     console.error = originalConsoleError;
   }
+});
 
-  console.log('✅ Registro de bienvenida, despedida e identidad verificado');
-})().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-}).finally(() => {
+after(() => {
   MemberLogConfig.findOne = saved.configFindOne;
   MemberLogConfig.findOneAndUpdate = saved.configUpdate;
   MemberLogConfig.findOneAndDelete = saved.configDelete;

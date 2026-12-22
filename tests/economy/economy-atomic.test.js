@@ -1,4 +1,5 @@
 const assert = require('node:assert');
+const { after, test } = require('node:test');
 const mongoose = require('mongoose');
 const EconomyBalance = require('../../src/features/economy/infrastructure/economy-balance.model');
 const EconomyTransaction = require('../../src/features/economy/infrastructure/economy-transaction.model');
@@ -9,7 +10,7 @@ const originals = {
   create: EconomyTransaction.create,
 };
 
-(async () => {
+test('los movimientos usan transacciones y toleran servidores que no las admiten', async () => {
   const fakeSession = {
     ended: false,
     async withTransaction(work) { await work(); },
@@ -68,12 +69,9 @@ const originals = {
     }),
     /deuda excede el límite/i,
   );
+});
 
-  console.log('✅ Transacciones y fallback de economía verificados');
-})().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-}).finally(() => {
+after(() => {
   mongoose.startSession = originals.startSession;
   EconomyBalance.findOneAndUpdate = originals.findOneAndUpdate;
   EconomyTransaction.create = originals.create;

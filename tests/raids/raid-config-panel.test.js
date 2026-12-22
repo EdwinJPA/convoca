@@ -1,4 +1,5 @@
 const assert = require('node:assert');
+const { test } = require('node:test');
 
 const cfg = require('../../src/features/raids/domain/weapon-overrides');
 const raid = {
@@ -8,18 +9,6 @@ const raid = {
   ...require('../../src/features/raids/domain/raid-input'),
   ...require('../../src/features/raids/application/activity-channel'),
   ...require('../../src/features/raids/presentation/raid-confirm-create'),
-};
-
-let passed = 0;
-const test = async (name, fn) => {
-  try {
-    await fn();
-    passed++;
-    console.log(`  ✅ ${name}`);
-  } catch (error) {
-    console.error(`  ❌ ${name}\n     ${error.stack?.split('\n').slice(0, 3).join('\n     ')}`);
-    process.exitCode = 1;
-  }
 };
 
 const weapon = (name, units) => ({ name, units, emoji: '1286453830292344942', image: '', url: '' });
@@ -94,8 +83,6 @@ const run = async (customId, options) => {
 (async () => {
   assert.strictEqual(raid.shouldNotifyRolesByDefault([]), false);
   assert.strictEqual(raid.shouldNotifyRolesByDefault(['role-1']), true);
-
-  console.log('\n── Navegación del panel');
 
   await test('Seleccionar un grupo abre su panel con el selector de armas', async () => {
     newSession();
@@ -266,8 +253,6 @@ const run = async (customId, options) => {
     );
   });
 
-  console.log('\n── Deshabilitar / habilitar');
-
   await test('Deshabilitar un grupo y volver a habilitarlo', async () => {
     const overrides = newSession();
     await run(`raidcfg-gtoggle-${PENDING_ID}-group_1`);
@@ -301,8 +286,6 @@ const run = async (customId, options) => {
       `raidcfg-wpn-${PENDING_ID}-group_2`
     );
   });
-
-  console.log('\n── Modales de cupos');
 
   await test('El botón de cupo del grupo abre el modal con el valor actual', async () => {
     newSession();
@@ -354,8 +337,6 @@ const run = async (customId, options) => {
     assert.strictEqual(cfg.getWeaponUnits(template, overrides, 'group_1', 0), 6);
   });
 
-  console.log('\n── Restablecer');
-
   await test('Restablecer un arma descarta sólo sus cambios', async () => {
     const overrides = newSession();
     await run(`raidcfg-mwunits-${PENDING_ID}-group_1-0`, { modalValue: '2' });
@@ -387,12 +368,10 @@ const run = async (customId, options) => {
     assert.strictEqual(cfg.getTotalCapacity(template, pending.weaponOverrides), 9);
   });
 
-  console.log('\n── Permisos y expiración');
-
   await test('Otro usuario no puede tocar el panel', async () => {
     const overrides = newSession();
-    const otro = { id: '111', toString: () => '<@111>' };
-    const calls = await run(`raidcfg-gtoggle-${PENDING_ID}-group_1`, { user: otro });
+    const another = { id: '111', toString: () => '<@111>' };
+    const calls = await run(`raidcfg-gtoggle-${PENDING_ID}-group_1`, { user: another });
     assert.ok(calls.reply?.content.includes('Solo quien inició'));
     assert.strictEqual(cfg.isGroupDisabled(overrides, 'group_1'), false);
   });
@@ -411,8 +390,6 @@ const run = async (customId, options) => {
     assert.strictEqual(calls.reply, null);
   });
 
-  console.log('\n── Publicación');
-
   await test('No se puede publicar con todo deshabilitado', async () => {
     newSession();
     await run(`raidcfg-gtoggle-${PENDING_ID}-group_1`);
@@ -426,5 +403,4 @@ const run = async (customId, options) => {
   });
 
   raid.pendingRaids.delete(PENDING_ID);
-  console.log(`\n${process.exitCode ? '❌ Fallos detectados' : `✅ ${passed} comprobaciones OK`}\n`);
 })();

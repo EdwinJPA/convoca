@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { after, test } = require('node:test');
 const templateService = require('../../src/features/templates/application/template-service');
 const Template = require('../../src/features/templates/infrastructure/template.model');
 const Server = require('../../src/features/servers/infrastructure/server.model');
@@ -25,7 +26,7 @@ assert.deepEqual(titleIndex?.[0], { serverId: 1, title: 1 });
 assert.equal(titleIndex?.[1].unique, true);
 assert.deepEqual(titleIndex?.[1].collation, { locale: 'es', strength: 2 });
 
-(async () => {
+test('guardar una plantilla valida su contenido', async () => {
   sessions.clearAllSessions();
   const updatedAt = new Date('2026-01-01T00:00:00.000Z');
   const editId = sessions.createEditSession({
@@ -88,12 +89,9 @@ assert.deepEqual(titleIndex?.[1].collation, { locale: 'es', strength: 2 });
   assert.equal(created.created, true);
   assert.equal(created.template.title, 'Nueva');
   assert.equal(sessions.getValidSession(createId, 'owner', 'guild'), null);
+});
 
-  console.log('Template editor save smoke tests passed.');
-})().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-}).finally(() => {
+after(() => {
   templateService.getTemplateByName = originals.getTemplateByName;
   templateService.updateTemplate = originals.updateTemplate;
   templateService.createTemplate = originals.createTemplate;

@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { after, test } = require('node:test');
 const { ChannelType, PermissionFlagsBits } = require('discord.js');
 const TemporaryVoiceConfig = require('../../src/features/temporary-voice/infrastructure/temporary-voice-config.model');
 const TemporaryVoiceChannel = require('../../src/features/temporary-voice/infrastructure/temporary-voice-channel.model');
@@ -15,7 +16,7 @@ const saved = {
   trackedDelete: TemporaryVoiceChannel.deleteOne,
 };
 
-(async () => {
+test('las salas de voz temporales se crean y se limpian', async () => {
   const category = {
     id: 'category-1',
     type: ChannelType.GuildCategory,
@@ -166,12 +167,9 @@ const saved = {
   assert.deepEqual(select.channel_types, [ChannelType.GuildVoice]);
   assert.equal(select.max_values, 25);
   assert.deepEqual(select.default_values.map((value) => value.id), [generator.id]);
+});
 
-  console.log('✅ Canales de voz temporales verificados');
-})().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-}).finally(() => {
+after(() => {
   TemporaryVoiceConfig.findOne = saved.configFindOne;
   TemporaryVoiceConfig.findOneAndUpdate = saved.configUpdate;
   TemporaryVoiceConfig.findOneAndDelete = saved.configDelete;

@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { after, test } = require('node:test');
 const templateService = require('../../src/features/templates/application/template-service');
 const sessions = require('../../src/features/templates/application/template-edit-session-store');
 const controller = require('../../src/features/templates/presentation/template-editor-controller');
@@ -28,7 +29,7 @@ const adminGuild = {
   emojis: { cache: new Map() },
 };
 
-(async () => {
+test('el editor responde a cada botón y formulario', async () => {
   sessions.clearAllSessions();
   const calls = [];
   const slash = {
@@ -79,12 +80,9 @@ const adminGuild = {
   assert.equal(saveCalls[1].type, 'editReply');
   assert.match(saveCalls[1].payload.embeds[0].data.title, /Plantilla actualizada/);
   assert.equal(sessions.getValidSession(sessionId, 'owner', 'guild-1'), null);
+});
 
-  console.log('Template edit interaction smoke tests passed.');
-})().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-}).finally(() => {
+after(() => {
   templateService.getTemplateByName = originals.getTemplateByName;
   templateService.updateTemplate = originals.updateTemplate;
   sessions.clearAllSessions();

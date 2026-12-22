@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { after, test } = require('node:test');
 const command = require('../../src/features/templates/presentation/template.command');
 const sessions = require('../../src/features/templates/application/template-edit-session-store');
 const editor = require('../../src/features/templates/application/template-editor-service');
@@ -53,7 +54,7 @@ const selectInteraction = (customId, values) => ({
   isStringSelectMenu: () => true,
 });
 
-(async () => {
+test('crear y editar comparten el mismo flujo', async () => {
   sessions.clearAllSessions();
   templateService.getTemplateByName = async () => null;
   const createSlash = {
@@ -145,11 +146,9 @@ const selectInteraction = (customId, values) => ({
   assert.match(payloads.at(-1).embeds[0].data.title, /Edición cancelada/);
 
   sessions.clearAllSessions();
-  console.log('Template unified create/edit flow smoke tests passed.');
-})().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-}).finally(() => {
+});
+
+after(() => {
   templateService.getTemplateByName = originalGetTemplateByName;
   sessions.clearAllSessions();
 });

@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { randomUUID } = require('node:crypto');
+const { test } = require('node:test');
 const mongoose = require('mongoose');
 const Balance = require('../../src/features/economy/infrastructure/economy-balance.model');
 const Context = require('../../src/features/economy/infrastructure/economy-context.model');
@@ -9,10 +9,11 @@ const { migrateEconomyGlobalContexts } = require('../../src/database/migrations/
 const economy = require('../../src/features/economy/application/economy-service');
 const contexts = require('../../src/features/economy/application/economy-context-service');
 
-const dbName = `codex_economy_test_${randomUUID().replaceAll('-', '')}`;
-(async () => {
-  assert.ok(process.env.MONGODB_URI, 'Configura MONGODB_URI para la prueba de integración');
-  await mongoose.connect(process.env.MONGODB_URI, { dbName, autoIndex: false, autoCreate: false, serverSelectionTimeoutMS: 5000 });
+const { useDatabase } = require('./database');
+
+useDatabase({ autoIndex: false });
+
+test('migra, reanuda y opera la economía sobre MongoDB', async () => {
   const scope = { guildId: 'guild', contextId: 'avalonianas', userId: 'member' };
   await Balance.collection.insertMany([
     { ...scope, channelId: 'channel-a', balance: 100 },
@@ -123,13 +124,4 @@ const dbName = `codex_economy_test_${randomUUID().replaceAll('-', '')}`;
   await migrateEconomyGlobalContexts();
   assert.equal(await economy.getBalance('guild', 'avalonianas', 'member'), 0);
   assert.equal((await economy.getTransactions('guild', 'avalonianas', 'member')).length, 0);
-  console.log('✅ MongoDB: migración, respaldo, reanudación, índices y operaciones globales verificados');
-})().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-}).finally(async () => {
-  if (mongoose.connection.readyState === 1 && mongoose.connection.name === dbName) {
-    await mongoose.connection.dropDatabase();
-  }
-  await mongoose.disconnect();
 });

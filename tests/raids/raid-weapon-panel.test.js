@@ -1,33 +1,22 @@
 const assert = require('node:assert');
+const { test } = require('node:test');
 
 const { buildOverviewPanel } = require('../../src/features/raids/presentation/raid-overview-panel');
 const { buildGroupPanel } = require('../../src/features/raids/presentation/raid-group-panel');
 
-let passed = 0;
-const test = (name, fn) => {
-  try {
-    fn();
-    passed++;
-    console.log(`  ✅ ${name}`);
-  } catch (error) {
-    console.error(`  ❌ ${name}\n     ${error.stack?.split('\n').slice(0, 3).join('\n     ')}`);
-    process.exitCode = 1;
-  }
-};
-
 const EMOJI = '1543135270474620968';
 const ZWSP = '​';
 
-const makeTemplate = (grupos, armas = 1, nombre = 'Falce de cristal') => ({
+const makeTemplate = (groupTotal, weapons = 1, nombre = 'Falce de cristal') => ({
   title: 'T',
   weapons: Object.fromEntries(
-    Array.from({ length: grupos }, (_, g) => [
+    Array.from({ length: groupTotal }, (_, g) => [
       `group_${g}`,
       {
         displayName: `Grupo numero ${g}`,
         defaultEmoji: EMOJI,
-        max_players: armas,
-        data: Array.from({ length: armas }, (_, w) => ({
+        max_players: weapons,
+        data: Array.from({ length: weapons }, (_, w) => ({
           name: `${nombre} ${w}`,
           units: 1,
           emoji: EMOJI,
@@ -37,39 +26,35 @@ const makeTemplate = (grupos, armas = 1, nombre = 'Falce de cristal') => ({
   ),
 });
 
-const listFields = (embed, titulo) => {
+const listFields = (embed, title) => {
   const json = embed.toJSON();
-  const inicio = (json.fields || []).findIndex((f) => f.name.startsWith(titulo));
-  assert.notStrictEqual(inicio, -1, `no hay ningún campo "${titulo}"`);
-  const campos = [json.fields[inicio]];
-  for (let i = inicio + 1; i < json.fields.length && json.fields[i].name === ZWSP; i++) {
-    campos.push(json.fields[i]);
+  const start = (json.fields || []).findIndex((f) => f.name.startsWith(title));
+  assert.notStrictEqual(start, -1, `no hay ningún campo "${title}"`);
+  const fields = [json.fields[start]];
+  for (let i = start + 1; i < json.fields.length && json.fields[i].name === ZWSP; i++) {
+    fields.push(json.fields[i]);
   }
-  return campos;
+  return fields;
 };
 
-const listLines = (embed, titulo) =>
-  listFields(embed, titulo).flatMap((f) => f.value.split('\n'));
+const listLines = (embed, title) =>
+  listFields(embed, title).flatMap((f) => f.value.split('\n'));
 
 const overviewLines = (embed) => (embed.toJSON().description || '').split('\n');
 
-console.log('\n── Panel principal: todos los grupos salen listados');
-
-for (const grupos of [1, 5, 11, 20, 25]) {
-  test(`${grupos} grupo(s): aparecen los ${grupos}`, () => {
-    const { embeds } = buildOverviewPanel(makeTemplate(grupos), {}, 'p1');
-    const cabeceras = overviewLines(embeds[0]).filter((l) => /^[✅🚫] /u.test(l));
-    assert.strictEqual(cabeceras.length, grupos);
-    for (let g = 0; g < grupos; g++) {
+for (const groupTotal of [1, 5, 11, 20, 25]) {
+  test(`${groupTotal} grupo(s): aparecen los ${groupTotal}`, () => {
+    const { embeds } = buildOverviewPanel(makeTemplate(groupTotal), {}, 'p1');
+    const headings = overviewLines(embeds[0]).filter((l) => /^[✅🚫] /u.test(l));
+    assert.strictEqual(headings.length, groupTotal);
+    for (let g = 0; g < groupTotal; g++) {
       assert.ok(
-        cabeceras.some((l) => l.includes(`**Grupo numero ${g}**`)),
+        headings.some((l) => l.includes(`**Grupo numero ${g}**`)),
         `falta el grupo ${g}`,
       );
     }
   });
 }
-
-console.log('\n── La lista se ve seguida, sin huecos');
 
 test('la lista de grupos va en la descripción, no repartida en campos', () => {
   const json = buildOverviewPanel(makeTemplate(11), {}, 'p1').embeds[0].toJSON();
@@ -78,26 +63,24 @@ test('la lista de grupos va en la descripción, no repartida en campos', () => {
 });
 
 test('sin ningún grupo separado del resto por un campo', () => {
-  for (const grupos of [11, 20, 25]) {
-    const json = buildOverviewPanel(makeTemplate(grupos), {}, 'p1').embeds[0].toJSON();
-    const enDescripcion = (json.description.match(/^[✅🚫] /gmu) || []).length;
-    assert.strictEqual(enDescripcion, grupos, `con ${grupos} grupos solo se ven ${enDescripcion}`);
+  for (const groupTotal of [11, 20, 25]) {
+    const json = buildOverviewPanel(makeTemplate(groupTotal), {}, 'p1').embeds[0].toJSON();
+    const inDescription = (json.description.match(/^[✅🚫] /gmu) || []).length;
+    assert.strictEqual(inDescription, groupTotal, `con ${groupTotal} grupos solo se ven ${inDescription}`);
   }
 });
 
-console.log('\n── Límites de Discord');
-
 test('la descripción no supera los 4096 caracteres', () => {
-  for (const grupos of [25, 60]) {
-    const json = buildOverviewPanel(makeTemplate(grupos, 3), {}, 'p1').embeds[0].toJSON();
-    assert.ok(json.description.length <= 4096, `${grupos} grupos -> ${json.description.length}`);
+  for (const groupTotal of [25, 60]) {
+    const json = buildOverviewPanel(makeTemplate(groupTotal, 3), {}, 'p1').embeds[0].toJSON();
+    assert.ok(json.description.length <= 4096, `${groupTotal} grupos -> ${json.description.length}`);
   }
 });
 
 test('ningún campo supera los 1024 caracteres', () => {
   const { embeds } = buildOverviewPanel(makeTemplate(25, 3), {}, 'p1');
-  for (const campo of embeds[0].toJSON().fields || []) {
-    assert.ok(campo.value.length <= 1024, `campo "${campo.name}" con ${campo.value.length}`);
+  for (const field of embeds[0].toJSON().fields || []) {
+    assert.ok(field.value.length <= 1024, `campo "${field.name}" con ${field.value.length}`);
   }
 });
 
@@ -106,7 +89,7 @@ test('el embed entero cabe en 6000 caracteres', () => {
   const total =
     (json.title || '').length +
     (json.description || '').length +
-    (json.fields || []).reduce((suma, f) => suma + f.name.length + f.value.length, 0);
+    (json.fields || []).reduce((total, f) => total + f.name.length + f.value.length, 0);
   assert.ok(total <= 6000, `total ${total}`);
 });
 
@@ -117,15 +100,13 @@ test('no se superan los 25 campos', () => {
 
 test('nunca se parte una etiqueta de emoji por la mitad', () => {
   const json = buildOverviewPanel(makeTemplate(60, 3), {}, 'p1').embeds[0].toJSON();
-  const textos = [json.description, ...(json.fields || []).map((f) => f.value)];
-  for (const texto of textos) {
-    const abiertas = (texto.match(/<:/g) || []).length;
-    const cerradas = (texto.match(/:\d{17,20}>/g) || []).length;
-    assert.strictEqual(abiertas, cerradas, 'etiquetas de emoji descuadradas');
+  const texts = [json.description, ...(json.fields || []).map((f) => f.value)];
+  for (const text of texts) {
+    const openGroups = (text.match(/<:/g) || []).length;
+    const closedGroups = (text.match(/:\d{17,20}>/g) || []).length;
+    assert.strictEqual(openGroups, closedGroups, 'etiquetas de emoji descuadradas');
   }
 });
-
-console.log('\n── Cuando ni así cabe, se avisa');
 
 test('un template desmedido avisa de cuántos grupos faltan', () => {
   const template = makeTemplate(60, 4, 'Arma con un nombre bien largo para gastar sitio');
@@ -138,25 +119,21 @@ test('si caben todos no aparece ningún aviso de recorte', () => {
   assert.ok(!description.includes('…y '), 'avisa de un recorte que no ha hecho');
 });
 
-console.log('\n── Panel de un grupo: todas las armas salen listadas');
-
-for (const armas of [1, 10, 25]) {
-  test(`${armas} arma(s): aparecen las ${armas}`, () => {
-    const template = makeTemplate(1, armas, 'Arma con un nombre bien largo para gastar sitio');
+for (const weapons of [1, 10, 25]) {
+  test(`${weapons} arma(s): aparecen las ${weapons}`, () => {
+    const template = makeTemplate(1, weapons, 'Arma con un nombre bien largo para gastar sitio');
     const { embeds } = buildGroupPanel(template, {}, 'p1', 'group_0');
-    const lineas = listLines(embeds[0], 'Armas').filter((l) => l.includes('`#'));
-    assert.strictEqual(lineas.length, armas);
+    const lineTexts = listLines(embeds[0], 'Armas').filter((l) => l.includes('`#'));
+    assert.strictEqual(lineTexts.length, weapons);
   });
 }
 
 test('el panel de grupo tampoco supera los 1024 por campo', () => {
   const template = makeTemplate(1, 25, 'Arma con un nombre bien largo para gastar sitio');
-  for (const campo of buildGroupPanel(template, {}, 'p1', 'group_0').embeds[0].toJSON().fields) {
-    assert.ok(campo.value.length <= 1024, `campo "${campo.name}" con ${campo.value.length}`);
+  for (const field of buildGroupPanel(template, {}, 'p1', 'group_0').embeds[0].toJSON().fields) {
+    assert.ok(field.value.length <= 1024, `campo "${field.name}" con ${field.value.length}`);
   }
 });
-
-console.log('\n── Casos vacíos');
 
 test('un template sin grupos no revienta', () => {
   const { embeds } = buildOverviewPanel({ title: 'T', weapons: {} }, {}, 'p1');
@@ -165,9 +142,7 @@ test('un template sin grupos no revienta', () => {
 
 test('un grupo sin armas no revienta', () => {
   const template = { title: 'T', weapons: { group_0: { displayName: 'G', defaultEmoji: EMOJI, data: [] } } };
-  const campos = listFields(buildGroupPanel(template, {}, 'p1', 'group_0').embeds[0], 'Armas');
-  assert.strictEqual(campos.length, 1);
-  assert.match(campos[0].value, /Sin armas/);
+  const fields = listFields(buildGroupPanel(template, {}, 'p1', 'group_0').embeds[0], 'Armas');
+  assert.strictEqual(fields.length, 1);
+  assert.match(fields[0].value, /Sin armas/);
 });
-
-console.log(`\n${process.exitCode ? '❌ Fallos detectados' : `✅ ${passed} comprobaciones OK`}\n`);

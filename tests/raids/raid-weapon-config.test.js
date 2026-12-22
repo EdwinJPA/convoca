@@ -1,4 +1,5 @@
 const assert = require('node:assert');
+const { test } = require('node:test');
 
 const cfg = require('../../src/features/raids/domain/weapon-overrides');
 const raidState = require('../../src/features/raids/domain/raid-state');
@@ -8,18 +9,6 @@ const ui = {
   ...require('../../src/features/raids/presentation/raid-weapon-panel'),
   ...require('../../src/features/raids/presentation/raid-config-ids'),
   ...require('../../src/features/raids/presentation/raid-config-modals'),
-};
-
-let passed = 0;
-const test = (name, fn) => {
-  try {
-    fn();
-    passed++;
-    console.log(`  ✅ ${name}`);
-  } catch (error) {
-    console.error(`  ❌ ${name}\n     ${error.message}`);
-    process.exitCode = 1;
-  }
 };
 
 const weapon = (name, units, emoji = '1286453830292344942') => ({ name, units, emoji, image: '', url: '' });
@@ -61,8 +50,6 @@ const build = (overrides) =>
 const groupOf = (state, groupKey) => state.groups.find((g) => g.groupKey === groupKey) || null;
 const slotsOf = (state, groupKey) => state.slots.filter((s) => s.groupKey === groupKey);
 
-console.log('\n── Capacidades base (sin overrides)');
-
 test('DPS: min(max_players 6, suma 12) = 6', () => {
   assert.strictEqual(cfg.getGroupCapacity(template, cfg.emptyOverrides(), 'group_1'), 6);
   assert.strictEqual(groupOf(build(cfg.emptyOverrides()), 'group_1').maxPlayers, 6);
@@ -88,8 +75,6 @@ test('Armas repetidas: un slot por entrada, cada una con su cupo', () => {
   assert.strictEqual(groupOf(state, 'group_3').maxPlayers, 3);
 });
 
-console.log('\n── Escenario: deshabilitar un arma del grupo');
-
 test('Deshabilitar "Bastón ártico" deja DPS con cupo 6 y un solo slot', () => {
   const overrides = cfg.emptyOverrides();
   cfg.ensureWeapon(overrides, 'group_1', 1).disabled = true;
@@ -98,8 +83,6 @@ test('Deshabilitar "Bastón ártico" deja DPS con cupo 6 y un solo slot', () => 
   assert.strictEqual(groupOf(state, 'group_1').maxPlayers, 6);
   assert.deepStrictEqual(slotsOf(state, 'group_1').map((s) => s.slotId), ['group_1~0']);
 });
-
-console.log('\n── Escenario: armas repetidas (Falce ×3)');
 
 test('Deshabilitar una de las tres deja cupo 2 y dos slots', () => {
   const overrides = cfg.emptyOverrides();
@@ -118,8 +101,6 @@ test('Deshabilitar las tres saca el grupo del raid', () => {
   assert.strictEqual(groupOf(state, 'group_3'), null);
   assert.strictEqual(slotsOf(state, 'group_3').length, 0);
 });
-
-console.log('\n── Escenario: cambiar cupos');
 
 test('Bajar el cupo del grupo recorta también los slots', () => {
   const overrides = cfg.emptyOverrides();
@@ -155,8 +136,6 @@ test('Cupo de arma por encima del grupo queda acotado por el grupo', () => {
   for (const slot of slotsOf(state, 'group_4')) assert.ok(slot.units <= 2);
 });
 
-console.log('\n── Escenario: deshabilitar grupo completo');
-
 test('El grupo deshabilitado no se publica', () => {
   const overrides = cfg.emptyOverrides();
   cfg.ensureGroup(overrides, 'group_2').disabled = true;
@@ -172,8 +151,6 @@ test('Deshabilitar todos los grupos deja capacidad total 0', () => {
   assert.strictEqual(cfg.getTotalCapacity(template, overrides), 0);
   assert.strictEqual(build(overrides).slots.length, 0);
 });
-
-console.log('\n── Serialización y compatibilidad');
 
 test('toDisabledWeapons / fromDisabledWeapons son consistentes', () => {
   const overrides = cfg.emptyOverrides();
@@ -212,8 +189,8 @@ test('buildInitialState sigue aceptando la lista legacy disabledWeapons', () => 
 
 test('Un raid sin configuración se comporta igual que antes', () => {
   const sinConfig = build(null);
-  const vacio = build(cfg.emptyOverrides());
-  assert.deepStrictEqual(sinConfig.groups.map((g) => g.groupKey), vacio.groups.map((g) => g.groupKey));
+  const emptyText = build(cfg.emptyOverrides());
+  assert.deepStrictEqual(sinConfig.groups.map((g) => g.groupKey), emptyText.groups.map((g) => g.groupKey));
   assert.strictEqual(sinConfig.groups.length, 4);
   assert.strictEqual(sinConfig.slots.length, 9);
 });
@@ -235,8 +212,6 @@ test('Soporta grupos en formato legacy (categories) además de data', () => {
   cfg.ensureWeapon(overrides, 'group_x', 1).disabled = true;
   assert.strictEqual(cfg.getGroupCapacity(legacyTemplate, overrides, 'group_x'), 1);
 });
-
-console.log('\n── Panel de configuración (/raid create)');
 
 const PENDING_ID = '1234567890123456789';
 
@@ -321,8 +296,6 @@ test('Los modales llevan el índice del arma para distinguir repetidas', () => {
   assert.strictEqual(modal.components[0].components[0].data.value, '1');
 });
 
-console.log('\n── Inscripción con la configuración aplicada');
-
 const join = (state, userId, slotId) =>
   raidState.joinSlot(state, slotId, { userId, username: `u${userId}` });
 
@@ -369,5 +342,3 @@ test('Deshabilitar una falce reduce a 2 los jugadores posibles', () => {
   assert.strictEqual(join(state, '2', 'group_3~2').ok, true);
   assert.strictEqual(raidState.availableSlots(state).filter((s) => s.groupKey === 'group_3').length, 0);
 });
-
-console.log(`\n${process.exitCode ? '❌ Fallos detectados' : `✅ ${passed} comprobaciones OK`}\n`);

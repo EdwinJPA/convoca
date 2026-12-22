@@ -1,4 +1,5 @@
 const assert = require('assert');
+const { test } = require('node:test');
 const Module = require('module');
 
 const template = {
@@ -60,7 +61,6 @@ async function run() {
   };
 
   const result = await migrateFromSnapshot(raidDoc);
-  console.log('resultado:', JSON.stringify(result, null, 2));
   assert.strictEqual(result.ok, true, 'la migración debe tener éxito');
   assert.strictEqual(raidDoc.stateVersion, 2);
   assert.strictEqual(raidDoc.leaderId, '111111111111111111');
@@ -87,11 +87,6 @@ async function run() {
 
   assert.strictEqual(result.orphanCount, 0);
   assert.strictEqual(result.discardedLines, 0);
-
-  console.log('\nTodas las verificaciones de la migración pasaron.');
 }
 
-run().catch(e => {
-  console.error(e);
-  process.exit(1);
-});
+test('una raid antigua se migra al formato actual', run);

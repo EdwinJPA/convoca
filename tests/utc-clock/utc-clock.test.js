@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { after, test } = require('node:test');
 const {
   ChannelType,
   PermissionFlagsBits,
@@ -15,7 +16,7 @@ const saved = {
   findOneAndUpdate: UtcClockConfig.findOneAndUpdate,
 };
 
-(async () => {
+test('el reloj UTC se actualiza y se recupera', async () => {
   const definition = command.data.toJSON();
   assert.equal(definition.name, 'setup-utc');
   assert.deepEqual(definition.contexts, [0]);
@@ -101,15 +102,12 @@ const saved = {
   cache.delete(first.channel.id);
   assert.equal(await service.updateUtcClocks(client), 0);
   assert.equal(config, null, 'un canal eliminado debe retirar su configuración');
+});
 
-  console.log('UTC clock smoke tests passed.');
-})().finally(() => {
+after(() => {
   service.stopUtcClockUpdater();
   UtcClockConfig.find = saved.find;
   UtcClockConfig.findOne = saved.findOne;
   UtcClockConfig.findOneAndDelete = saved.findOneAndDelete;
   UtcClockConfig.findOneAndUpdate = saved.findOneAndUpdate;
-}).catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
 });

@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { after, test } = require('node:test');
 const fs = require('node:fs');
 const path = require('node:path');
 const weaponService = require('../../src/features/weapons/application/weapon-service');
@@ -66,14 +67,11 @@ const run = async () => {
   assert.equal(updated.displayName, 'DPS principal');
   assert.equal(updated.defaultEmoji, devWeapons[1].emojiId);
   assert.equal(updated.max_players, 5);
-
-  console.log('Template group emoji catalog smoke tests passed.');
 };
 
-run().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-}).finally(() => {
+test('los iconos de grupo salen del catálogo del entorno', run);
+
+after(() => {
   sessions.clearAllSessions();
   if (originalGuildId === undefined) delete process.env.GUILD_ID;
   else process.env.GUILD_ID = originalGuildId;

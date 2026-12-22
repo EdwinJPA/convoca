@@ -1,4 +1,5 @@
 const assert = require('node:assert');
+const { test } = require('node:test');
 
 const {
   MAX_MENTION_ROLES_PER_MESSAGE,
@@ -10,18 +11,6 @@ const {
   canJoinRaid,
   getJoinRestrictionReason,
 } = require('../../src/features/raids/domain/join-policy');
-
-let passed = 0;
-const test = (name, fn) => {
-  try {
-    fn();
-    passed++;
-    console.log(`  ✅ ${name}`);
-  } catch (error) {
-    console.error(`  ❌ ${name}\n     ${error.stack?.split('\n').slice(0, 3).join('\n     ')}`);
-    process.exitCode = 1;
-  }
-};
 
 const makeGuild = (roles) => {
   const map = new Map(roles.map((r) => [r.id, r]));
@@ -49,8 +38,6 @@ const guild = makeGuild([
   { id: '200000000000000004', name: 'DPS Melee' },
   { id: '200000000000000005', name: 'DPS Ranged' },
 ]);
-
-console.log('\n── Parseo de roles');
 
 test('Campo vacío no produce roles', () => {
   assert.deepStrictEqual(parseRolesToNotify('', guild).roleIds, []);
@@ -130,8 +117,6 @@ test('Mención a un rol borrado se reporta sin resolver', () => {
   assert.deepStrictEqual(r.unresolved, ['<@&999999999999999999>']);
 });
 
-console.log('\n── @everyone');
-
 test('@everyone por su ID (el del servidor) se rechaza', () => {
   const r = parseRolesToNotify('100000000000000000', guild);
   assert.deepStrictEqual(r.roleIds, []);
@@ -161,8 +146,6 @@ test('Sin @everyone la bandera queda en false', () => {
   assert.strictEqual(parseRolesToNotify('', guild).blockedEveryone, false);
 });
 
-console.log('\n── Muchos roles y tandas de menciones');
-
 test('No recorta roles aunque superen el máximo del selector nativo', () => {
   const many = Array.from({ length: 125 }, (_, i) => ({
     id: `300000000000${  String(i).padStart(6, '0')}`,
@@ -181,8 +164,6 @@ test('Fragmenta los pings sin perder roles ni exceder límites de Discord', () =
   assert.ok(batches.every((batch) => batch.content.length <= 2000));
   assert.ok(batches.every((batch) => batch.roleIds.length <= MAX_MENTION_ROLES_PER_MESSAGE));
 });
-
-console.log('\n── Autocompletado');
 
 test('Sin texto sugiere los roles del servidor menos @everyone', () => {
   const choices = buildRolesAutocompleteChoices('', guild);
@@ -219,8 +200,6 @@ test('Descarta sugerencias que superen los 100 caracteres de valor', () => {
   assert.deepStrictEqual(choices, []);
 });
 
-console.log('\n── Roles de inscripción');
-
 test('Sin roles configurados cualquiera puede inscribirse', () => {
   assert.strictEqual(canJoinRaid({ rolesToJoin: [] }, { roles: { cache: new Map() } }), true);
   assert.strictEqual(canJoinRaid({}, null), true);
@@ -243,5 +222,3 @@ test('Las exclusiones por rol tienen prioridad sobre los roles permitidos', () =
   assert.strictEqual(canJoinRaid(raid, member), false);
   assert.strictEqual(getJoinRestrictionReason(raid, member), 'excluded');
 });
-
-console.log(`\n${process.exitCode ? '❌ Fallos detectados' : `✅ ${passed} comprobaciones OK`}\n`);

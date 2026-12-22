@@ -1,17 +1,5 @@
 const assert = require('node:assert');
-
-let passed = 0;
-async function test(name, fn) {
-  try {
-    await fn();
-    console.log(`  ✅ ${name}`);
-    passed++;
-  } catch (error) {
-    console.log(`  ❌ ${name}`);
-    console.log(`     ${error.message}`);
-    process.exitCode = 1;
-  }
-}
+const { test } = require('node:test');
 
 const raidRegistry = require('../../src/features/raids/application/raid-registry');
 const { finishRaid } = require('../../src/features/raids/application/raid-lifecycle');
@@ -49,7 +37,6 @@ function registerFake(raidId, doc) {
 }
 
 (async () => {
-  console.log('\n— Guardado serializado —');
 
   await test('dos guardados a la vez no se solapan (sin ParallelSaveError)', async () => {
     const doc = registerFake('P1', fakeDoc());
@@ -75,12 +62,12 @@ function registerFake(raidId, doc) {
 
   await test('tres mutaciones encadenadas se coalescen en pocas escrituras', async () => {
     const doc = registerFake('P3', fakeDoc());
-    const promesas = [];
+    const promises = [];
     for (let i = 1; i <= 3; i++) {
       doc.value = i;
-      promesas.push(raidRegistry.saveRaid('P3'));
+      promises.push(raidRegistry.saveRaid('P3'));
     }
-    await Promise.all(promesas);
+    await Promise.all(promises);
     assert.ok(doc.calls <= 2, `esperaba como mucho 2 escrituras, hubo ${doc.calls}`);
     assert.strictEqual(doc.saved[doc.saved.length - 1], 3);
     raidRegistry.unregister('P3');
@@ -135,6 +122,4 @@ function registerFake(raidId, doc) {
     await p;
     assert.deepStrictEqual(doc.saved, [4]);
   });
-
-  console.log(`\n${passed} comprobaciones OK`);
 })();

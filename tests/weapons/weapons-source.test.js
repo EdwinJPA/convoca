@@ -1,19 +1,7 @@
 const assert = require('node:assert');
+const { test } = require('node:test');
 const fs = require('node:fs');
 const path = require('node:path');
-
-let passed = 0;
-function test(name, fn) {
-  try {
-    fn();
-    console.log(`  ✅ ${name}`);
-    passed++;
-  } catch (error) {
-    console.log(`  ❌ ${name}`);
-    console.log(`     ${error.message}`);
-    process.exitCode = 1;
-  }
-}
 
 const WEAPONS_DIR = path.join(__dirname, '../../src/features/weapons/data');
 const load = (file) => JSON.parse(fs.readFileSync(path.join(WEAPONS_DIR, file), 'utf8'));
@@ -33,8 +21,6 @@ const withGuild = (value, fn) => {
 };
 
 const ids = (data) => Object.values(data.weapons).flatMap((g) => [g.defaultEmoji, ...g.data.map((d) => d.emoji)]);
-
-console.log('\n— Selección por entorno —');
 for (const guild of [undefined, '', '   ']) {
   test(`GUILD_ID=${String(JSON.stringify(guild))} usa weapons.json`, () => {
     withGuild(guild, (s) => assert.strictEqual(path.basename(s.getWeaponsPath()), 'weapons.json'));
@@ -46,17 +32,15 @@ for (const guild of ['100000000000000000', '123']) {
   });
 }
 test('IS_PROD ya no influye en la selección', () => {
-  const previo = process.env.IS_PROD;
+  const previousValue = process.env.IS_PROD;
   process.env.IS_PROD = 'TRUE';
   try {
     withGuild('100000000000000000', (s) => assert.strictEqual(path.basename(s.getWeaponsPath()), 'weapons_dev.json'));
   } finally {
-    if (previo === undefined) delete process.env.IS_PROD;
-    else process.env.IS_PROD = previo;
+    if (previousValue === undefined) delete process.env.IS_PROD;
+    else process.env.IS_PROD = previousValue;
   }
 });
-
-console.log('\n— Integridad de cada catálogo —');
 for (const file of ['weapons.json', 'weapons_dev.json']) {
   const data = load(file);
   test(`${file}: mismos grupos y armas que el otro catálogo`, () => {
@@ -85,8 +69,6 @@ for (const file of ['weapons.json', 'weapons_dev.json']) {
     }
   });
 }
-
-console.log('\n— Separación entre entornos —');
 test('Ningún ID de desarrollo se coló en producción', () => {
   const prodIds = new Set(ids(load('weapons.json')).map(String));
   const devIds = new Set(ids(load('weapons_dev.json')).map(String));
@@ -103,5 +85,3 @@ test('Sin weapons_dev.json, desarrollo cae a producción sin romper', () => {
     fs.existsSync = existsSync;
   }
 });
-
-console.log(`\n✅ ${passed} comprobaciones OK\n`);
