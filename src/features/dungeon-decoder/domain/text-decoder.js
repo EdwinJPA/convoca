@@ -1,20 +1,5 @@
-function hexToStr(hex) {
-  try {
-    let str = '';
-    for (let i = 0; i < hex.length; i += 2) {
-      str += String.fromCharCode(parseInt(hex.substr(i, 2), 16));
-    }
-    return str;
-  } catch (error) {
-    throw new Error('Error al decodificar texto hexadecimal');
-  }
-}
+const hexToStr = (hex) => Buffer.from(hex, 'hex').toString('latin1');
 
-function cleanText(text) {
-  return text.replace(/[^a-zA-Z0-9]/g, '');
-}
+const cleanText = (text) => text.replace(/[^a-zA-Z0-9]/g, '');
 
-module.exports = {
-  hexToStr,
-  cleanText
-};
+module.exports = { hexToStr, cleanText };

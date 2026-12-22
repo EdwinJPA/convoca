@@ -27,7 +27,9 @@ let nextRequestAt = 0;
 const MAX_CONCURRENT = 2;
 const BACKGROUND_OPTIONS = Object.freeze({ timeoutMs: 20_000, retries: 2, queueTimeoutMs: 30_000 });
 const INTERACTIVE_OPTIONS = Object.freeze({ timeoutMs: 45_000, retries: 3, queueTimeoutMs: 120_000 });
-const cacheTtl = (path) => path.startsWith('/players/') ? 30_000 : path.startsWith('/guilds/') ? 600_000 : 120_000;
+const CACHE_TTLS = [['/players/', 30_000], ['/guilds/', 600_000]];
+const DEFAULT_CACHE_TTL_MS = 120_000;
+const cacheTtl = (path) => CACHE_TTLS.find(([prefix]) => path.startsWith(prefix))?.[1] ?? DEFAULT_CACHE_TTL_MS;
 
 const runQueued = async (work, queueTimeoutMs) => {
   if (activeRequests >= MAX_CONCURRENT) {
@@ -54,57 +56,78 @@ const runQueued = async (work, queueTimeoutMs) => {
   }
 };
 
-const fetchJson = async (region, path, { timeoutMs, retries, queueTimeoutMs }) => {
-  const baseUrl = REGION_BASE_URLS[normalizeRegion(region)];
-  let lastError;
-  for (let attempt = 0; attempt <= retries; attempt += 1) {
-    let retryDelay = Math.min(500 * 2 ** attempt, 8_000);
-    const controller = new AbortController();
-    let timer;
-    try {
-      const response = await runQueued(() => {
-        timer = setTimeout(() => controller.abort(), timeoutMs);
-        return fetch(`${baseUrl}${path}`, {
-          headers: { Accept: 'application/json', 'User-Agent': 'Convoca-Discord-Bot/1.0' },
-          signal: controller.signal,
-        });
-      }, queueTimeoutMs);
-      if (!response.ok) {
-        const error = new AlbionApiError(
-          response.status === 404 ? 'El recurso no existe en Albion.' : `Albion respondió HTTP ${response.status}.`,
-          response.status === 404 ? 'not_found' : 'http_error',
-          response.status,
-        );
-        if (response.status !== 429 && response.status < 500) throw error;
-        if (response.status === 429) {
-          const header = Number(response.headers?.get?.('retry-after'));
-          retryDelay = Number.isFinite(header) && header > 0
-            ? Math.min(header * 1000, 30_000) : 1_500 * (attempt + 1);
-        }
-        lastError = error;
-      } else {
-        const payload = await response.json().catch(() => null);
-        if (!payload || typeof payload !== 'object') {
-          throw new AlbionApiError('Albion devolvió una respuesta inválida.', 'invalid_response');
-        }
-        return payload;
-      }
-    } catch (error) {
-      if (error instanceof AlbionApiError && (error.code === 'busy'
-        || (error.status && error.status < 500 && error.status !== 429))) throw error;
-      lastError = error?.name === 'AbortError'
+const TOO_MANY_REQUESTS = 429;
+const MAX_BACKOFF_MS = 8_000;
+const MAX_RETRY_AFTER_MS = 30_000;
+
+const createHttpError = ({ status }) => (status === 404
+  ? new AlbionApiError('El recurso no existe en Albion.', 'not_found', status)
+  : new AlbionApiError(`Albion respondió HTTP ${status}.`, 'http_error', status));
+
+const isRetryable = (error) => {
+  if (!(error instanceof AlbionApiError)) return true;
+  if (error.code === 'busy') return false;
+  return !error.status || error.status >= 500 || error.status === TOO_MANY_REQUESTS;
+};
+
+const getRetryDelay = (response, attempt) => {
+  if (response?.status !== TOO_MANY_REQUESTS) return Math.min(500 * 2 ** attempt, MAX_BACKOFF_MS);
+  const seconds = Number(response.headers?.get?.('retry-after'));
+  return seconds > 0 && Number.isFinite(seconds)
+    ? Math.min(seconds * 1000, MAX_RETRY_AFTER_MS)
+    : 1_500 * (attempt + 1);
+};
+
+const requestOnce = async (url, { timeoutMs, queueTimeoutMs }) => {
+  const controller = new AbortController();
+  let timer;
+  let response;
+  try {
+    response = await runQueued(() => {
+      timer = setTimeout(() => controller.abort(), timeoutMs);
+      return fetch(url, {
+        headers: { Accept: 'application/json', 'User-Agent': 'Convoca-Discord-Bot/1.0' },
+        signal: controller.signal,
+      });
+    }, queueTimeoutMs);
+    if (!response.ok) return { response, error: createHttpError(response) };
+    const payload = await response.json().catch(() => null);
+    return payload && typeof payload === 'object'
+      ? { payload }
+      : { response, error: new AlbionApiError('Albion devolvió una respuesta inválida.', 'invalid_response') };
+  } catch (error) {
+    return {
+      response,
+      error: error?.name === 'AbortError'
         ? new AlbionApiError('Albion tardó demasiado en responder.', 'timeout')
-        : error;
-    } finally {
-      clearTimeout(timer);
-    }
-    if (attempt < retries) await wait(retryDelay);
+        : error,
+    };
+  } finally {
+    clearTimeout(timer);
   }
-  if (lastError instanceof AlbionApiError && lastError.code === 'timeout') {
-    throw new AlbionApiError(`Albion no respondió después de ${retries + 1} intentos. Inténtalo de nuevo más tarde.`, 'timeout');
+};
+
+const describeFinalError = (error, attempts) => {
+  if (!(error instanceof AlbionApiError)) {
+    return new AlbionApiError(error?.message || 'No se pudo contactar la API de Albion.', 'network_error');
   }
-  if (lastError instanceof AlbionApiError) throw lastError;
-  throw new AlbionApiError(lastError?.message || 'No se pudo contactar la API de Albion.', 'network_error');
+  return error.code === 'timeout'
+    ? new AlbionApiError(`Albion no respondió después de ${attempts} intentos. Inténtalo de nuevo más tarde.`, 'timeout')
+    : error;
+};
+
+const fetchJson = async (region, path, options) => {
+  const url = `${REGION_BASE_URLS[normalizeRegion(region)]}${path}`;
+  const attempts = options.retries + 1;
+  let lastError;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    const { payload, response, error } = await requestOnce(url, options);
+    if (payload) return payload;
+    if (!isRetryable(error)) throw error;
+    lastError = error;
+    if (attempt < options.retries) await wait(getRetryDelay(response, attempt));
+  }
+  throw describeFinalError(lastError, attempts);
 };
 
 const requestJson = async (region, path, options = {}) => {

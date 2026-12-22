@@ -128,10 +128,7 @@ const cancelGroupIconButton = (mode, groupIndex, sessionId) => new ButtonBuilder
 const showGroupEmojiCategories = async (
   interaction,
   sessionId,
-  mode,
-  groupIndex,
-  categories,
-  requestedPage = 0,
+  { mode, groupIndex, categories, requestedPage = 0 },
 ) => {
   const valid = await sessionOrReply(interaction, sessionId);
   if (!valid) return;
@@ -177,11 +174,7 @@ const showGroupEmojiCategories = async (
 const showGroupEmojiWeapons = async (
   interaction,
   sessionId,
-  mode,
-  groupIndex,
-  category,
-  weapons,
-  requestedPage = 0,
+  { mode, groupIndex, category, weapons, requestedPage = 0 },
 ) => {
   const valid = await sessionOrReply(interaction, sessionId);
   if (!valid) return;

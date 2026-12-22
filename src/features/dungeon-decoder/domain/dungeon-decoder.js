@@ -1,59 +1,42 @@
 const { bosses } = require('./dungeon-config');
-const { hexToStr, cleanText } = require('./text-decoder');
+const { cleanText, hexToStr } = require('./text-decoder');
 
-const MAX_HEX_LENGTH = 20000;
+const MIN_HEX_LENGTH = 10;
+const MAX_HEX_LENGTH = 20_000;
+const HEX_PATTERN = /^[0-9a-f]+$/i;
 
-const LAYER_REGEX = /layer(\d{1,2})/g;
+const removeSpaces = (text) => text.replace(/\s/g, '');
 
-class DungeonDecoder {
-  static decode(encodedData) {
-    try {
-      const hexData = encodedData.replace(/\s/g, '');
-      const stringData = hexToStr(hexData);
-      const cleanedText = cleanText(stringData.toLowerCase());
-
-      const bossPositions = [];
-
-      for (const boss of Object.keys(bosses)) {
-        const needle = boss.toLowerCase();
-        let from = 0;
-        let idx;
-
-        while ((idx = cleanedText.indexOf(needle, from)) !== -1) {
-          LAYER_REGEX.lastIndex = idx + needle.length;
-          const match = LAYER_REGEX.exec(cleanedText);
-          if (!match) break;
-
-          const layer = parseInt(match[1], 10);
-          bossPositions.push({
-            name: bosses[boss].name,
-            position: idx,
-            layer,
-            color: bosses[boss][layer],
-            bossKey: boss
-          });
-          from = LAYER_REGEX.lastIndex;
-        }
-      }
-
-      return bossPositions.sort((a, b) => (a.position || 0) - (b.position || 0));
-    } catch (error) {
-      throw new Error('Error al decodificar la información del calabozo');
-    }
+const findBoss = (text, bossKey) => {
+  const layerPattern = /layer(\d{1,2})/g;
+  const needle = bossKey.toLowerCase();
+  const found = [];
+  let position = text.indexOf(needle);
+  while (position !== -1) {
+    layerPattern.lastIndex = position + needle.length;
+    const match = layerPattern.exec(text);
+    if (!match) break;
+    const layer = Number(match[1]);
+    found.push({ name: bosses[bossKey].name, position, layer, color: bosses[bossKey][layer], bossKey });
+    position = text.indexOf(needle, layerPattern.lastIndex);
   }
+  return found;
+};
 
-  static isValidHexData(text) {
-    if (!text || typeof text !== 'string') return false;
+const decode = (encodedData) => {
+  const text = cleanText(hexToStr(removeSpaces(encodedData)).toLowerCase());
+  return Object.keys(bosses)
+    .flatMap((bossKey) => findBoss(text, bossKey))
+    .sort((a, b) => a.position - b.position);
+};
 
-    const cleanHex = text.replace(/\s/g, '');
-    const hexPattern = /^[0-9a-fA-F]+$/;
+const isValidHexData = (text) => {
+  if (typeof text !== 'string') return false;
+  const hex = removeSpaces(text);
+  return hex.length >= MIN_HEX_LENGTH
+    && hex.length <= MAX_HEX_LENGTH
+    && hex.length % 2 === 0
+    && HEX_PATTERN.test(hex);
+};
 
-    if (cleanHex.length > MAX_HEX_LENGTH) return false;
-
-    return hexPattern.test(cleanHex) && cleanHex.length >= 10 && cleanHex.length % 2 === 0;
-  }
-}
-
-DungeonDecoder.MAX_HEX_LENGTH = MAX_HEX_LENGTH;
-
-module.exports = DungeonDecoder;
+module.exports = { decode, isValidHexData, MAX_HEX_LENGTH };

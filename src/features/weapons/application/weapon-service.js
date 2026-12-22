@@ -66,53 +66,47 @@ const getWeaponByEmojiId = async (emojiId) => {
   }
 };
 
-const buildWeaponSeedOps = (catalogo) => {
-  const grupos = (catalogo && catalogo.weapons) || {};
-  const ops = [];
-  const emojiIds = [];
-  const vistos = new Set();
+const cleanValue = (value, maxLength) => String(value || '').trim().slice(0, maxLength);
 
-  for (const [categoryKey, categoryData] of Object.entries(grupos)) {
-    if (!categoryData || !categoryData.displayName || !categoryData.defaultEmoji) {
-      throw new Error(`La categoría ${categoryKey} no tiene displayName o defaultEmoji`);
-    }
-
-    for (const arma of categoryData.data || []) {
-      const emojiId = String(arma.emoji || arma.emojiId || "").trim();
-      const name = String(arma.name || "").trim();
-      if (!emojiId || !name) {
-        throw new Error(`Arma incompleta en ${categoryKey}: ${JSON.stringify(arma)}`);
-      }
-      if (vistos.has(emojiId)) {
-        throw new Error(`emojiId repetido en el catálogo: ${emojiId} (${name})`);
-      }
-      vistos.add(emojiId);
-      emojiIds.push(emojiId);
-
-      ops.push({
-        updateOne: {
-          filter: { emojiId },
-          update: {
-            $setOnInsert: {
-              emojiId,
-              name: name.substring(0, 100),
-              category: categoryKey.substring(0, 50),
-              categoryDisplayName: categoryData.displayName.substring(0, 100),
-              categoryDefaultEmoji: String(categoryData.defaultEmoji).substring(0, 50),
-              image: String(arma.image || "").substring(0, 500),
-              url: String(arma.url || "").substring(0, 500),
-              sendBuildToPrivate: true,
-              isActive: true,
-              createdAt: new Date(),
-            },
-          },
-          upsert: true,
+const buildSeedOperation = (categoryKey, category, weapon) => {
+  const emojiId = cleanValue(weapon.emoji || weapon.emojiId);
+  const name = cleanValue(weapon.name, 100);
+  if (!emojiId || !name) throw new Error(`Arma incompleta en ${categoryKey}: ${JSON.stringify(weapon)}`);
+  return {
+    updateOne: {
+      filter: { emojiId },
+      update: {
+        $setOnInsert: {
+          emojiId,
+          name,
+          category: categoryKey.slice(0, 50),
+          categoryDisplayName: category.displayName.slice(0, 100),
+          categoryDefaultEmoji: String(category.defaultEmoji).slice(0, 50),
+          image: cleanValue(weapon.image, 500),
+          url: cleanValue(weapon.url, 500),
+          sendBuildToPrivate: true,
+          isActive: true,
+          createdAt: new Date(),
         },
-      });
-    }
-  }
+      },
+      upsert: true,
+    },
+  };
+};
 
-  if (ops.length === 0) throw new Error("El catálogo de armas está vacío");
+const buildCategoryOperations = ([categoryKey, category]) => {
+  if (!category?.displayName || !category.defaultEmoji) {
+    throw new Error(`La categoría ${categoryKey} no tiene displayName o defaultEmoji`);
+  }
+  return (category.data || []).map((weapon) => buildSeedOperation(categoryKey, category, weapon));
+};
+
+const buildWeaponSeedOps = (catalog) => {
+  const ops = Object.entries(catalog?.weapons || {}).flatMap(buildCategoryOperations);
+  if (ops.length === 0) throw new Error('El catálogo de armas está vacío');
+  const emojiIds = ops.map(({ updateOne }) => updateOne.filter.emojiId);
+  const repeated = emojiIds.find((emojiId, index) => emojiIds.indexOf(emojiId) !== index);
+  if (repeated) throw new Error(`emojiId repetido en el catálogo: ${repeated}`);
   return { ops, emojiIds };
 };
 

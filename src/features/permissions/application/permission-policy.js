@@ -1,69 +1,42 @@
 const { PermissionFlagsBits } = require('discord.js');
-const { checkAuthorizedRole } = require('./role-check');
 const { hasConfiguredEconomyRole } = require('../../economy/application/economy-role-service');
+const { checkAuthorizedRole } = require('./role-check');
 
-const policyCheckers = {
-  admin: async (interaction) => Boolean(
-    interaction.guild && interaction.member?.permissions?.has(PermissionFlagsBits.Administrator),
-  ),
-  authorizedroles: async (interaction) => {
-    try { return await checkAuthorizedRole(interaction); } catch (_) { return false; }
+const RULES = {
+  admin: {
+    label: 'Administradores del servidor',
+    check: ({ guild, member }) => Boolean(guild && member?.permissions?.has(PermissionFlagsBits.Administrator)),
   },
-  balancerole: async (interaction) => {
-    try { return await hasConfiguredEconomyRole(interaction.member, interaction.guildId); } catch (_) { return false; }
+  authorizedRole: {
+    label: 'Creadores de contenido',
+    check: checkAuthorizedRole,
   },
-  all: async () => true,
+  balanceRole: {
+    label: 'Rol de balance configurado en /setup',
+    check: ({ guildId, member }) => hasConfiguredEconomyRole(member, guildId),
+  },
+  everyone: {
+    label: 'Permisos para todo el mundo',
+    check: () => true,
+  },
 };
 
-const evaluatePolicy = async (interaction, policyDef) => {
-  if (!policyDef) return true;
-
-  if (typeof policyDef === 'string') {
-    const checker = policyCheckers[policyDef];
-    return checker ? await checker(interaction) : true;
+const passesRule = async (interaction, rule) => {
+  try {
+    return Boolean(await RULES[rule].check(interaction));
+  } catch (error) {
+    console.error(`[PERMISSIONS] No se pudo comprobar la regla "${rule}":`, error);
+    return false;
   }
+};
 
-  if (Array.isArray(policyDef)) {
-    for (const item of policyDef) {
-      if (Array.isArray(item)) {
-        let any = false;
-        for (const inner of item) {
-          const checker = policyCheckers[inner];
-          if (checker && await checker(interaction)) { any = true; break; }
-        }
-        if (!any) return false;
-      } else {
-        const checker = policyCheckers[item];
-        if (checker && !await checker(interaction)) return false;
-      }
-    }
-    return true;
+const evaluatePolicy = async (interaction, allowedRules) => {
+  for (const rule of allowedRules) {
+    if (await passesRule(interaction, rule)) return true;
   }
-
-  return true;
+  return false;
 };
 
-const labels = {
-  admin: 'Administradores del servidor',
-  authorizedroles: 'Creadores de contenido',
-  balancerole: 'Rol de balance configurado en /setup',
-  all: 'Permisos para todo el mundo',
-};
-
-const formatPolicyRequirement = (policyDef) => {
-  if (!policyDef) return 'Sin restricciones';
-  if (typeof policyDef === 'string') return labels[policyDef] || policyDef;
-  if (Array.isArray(policyDef)) {
-    const parts = policyDef.map(item => {
-      if (Array.isArray(item)) {
-        return `(${item.map(i => labels[i] || i).join(' o ')})`;
-      } else {
-        return labels[item] || item;
-      }
-    });
-    return parts.join(' + ');
-  }
-  return 'Política desconocida';
-};
+const formatPolicyRequirement = (allowedRules) => allowedRules.map((rule) => RULES[rule].label).join(' o ');
 
 module.exports = { evaluatePolicy, formatPolicyRequirement };

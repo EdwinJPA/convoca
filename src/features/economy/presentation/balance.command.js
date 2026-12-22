@@ -69,186 +69,242 @@ const formatAmount = (amount) => new Intl.NumberFormat('es-CO').format(amount);
 const reply = (interaction, content) => interaction.editReply({ content, allowedMentions: { parse: [] } });
 const safeText = (value) => escapeMarkdown(String(value || '').replace(/\s+/g, ' '));
 
-const auditMovement = async (interaction, channel, { context, type, userId, amount, previousBalance, newBalance, reason }) => {
+const MOVEMENTS = {
+  add: { audit: 'Aumento', history: '➕ Aumento de deuda', color: 0x57f287 },
+  remove: { audit: 'Reducción', history: '➖ Reducción de deuda', color: 0xfee75c },
+  reset: { audit: 'Reinicio', history: '🔄 Reinicio de deuda', color: 0xed4245 },
+};
+const AUDIT_PERMISSIONS = [
+  PermissionFlagsBits.ViewChannel,
+  PermissionFlagsBits.SendMessages,
+  PermissionFlagsBits.EmbedLinks,
+];
+const RANKING_PAGE_SIZE = 20;
+const MAX_CONTEXT_LIST_LENGTH = 1750;
+
+const publishAudit = async (channel, embed) => {
   try {
-    const labels = { add: 'Aumento', remove: 'Reducción', reset: 'Reinicio' };
-    const embed = new EmbedBuilder()
-      .setTitle(`💰 ${labels[type]} de deuda`)
-      .setColor(type === 'add' ? 0x57f287 : type === 'remove' ? 0xfee75c : 0xed4245)
-      .addFields(
-        { name: 'Canal de origen', value: interaction.channelId ? `<#${interaction.channelId}>` : 'No disponible', inline: true },
-        { name: 'Contexto', value: safeText(context.name), inline: true },
-        { name: 'Usuario', value: `<@${userId}>`, inline: true },
-        { name: 'Responsable', value: `<@${interaction.user.id}>`, inline: true },
-        { name: 'Cantidad', value: formatAmount(amount), inline: true },
-        { name: 'Deuda anterior', value: formatAmount(previousBalance), inline: true },
-        { name: 'Deuda actual', value: formatAmount(newBalance), inline: true },
-        { name: 'Motivo', value: safeText(reason || 'Reinicio de deuda') },
-      ).setTimestamp();
-    await channel.send({ embeds: [embed], allowedMentions: { parse: [] } });
+    await channel.send({ embeds: [embed.setTimestamp()], allowedMentions: { parse: [] } });
     return true;
   } catch (error) {
-    console.error('[ERROR] No se pudo publicar auditoría de balance:', error);
+    console.error('[ERROR] No se pudo publicar en la auditoría de balance:', error);
     return false;
   }
+};
+
+const buildMovementEmbed = (interaction, { context, type, userId, amount, previousBalance, newBalance, reason }) => (
+  new EmbedBuilder()
+    .setTitle(`💰 ${MOVEMENTS[type].audit} de deuda`)
+    .setColor(MOVEMENTS[type].color)
+    .addFields(
+      { name: 'Canal de origen', value: interaction.channelId ? `<#${interaction.channelId}>` : 'No disponible', inline: true },
+      { name: 'Contexto', value: safeText(context.name), inline: true },
+      { name: 'Usuario', value: `<@${userId}>`, inline: true },
+      { name: 'Responsable', value: `<@${interaction.user.id}>`, inline: true },
+      { name: 'Cantidad', value: formatAmount(amount), inline: true },
+      { name: 'Deuda anterior', value: formatAmount(previousBalance), inline: true },
+      { name: 'Deuda actual', value: formatAmount(newBalance), inline: true },
+      { name: 'Motivo', value: safeText(reason) },
+    )
+);
+
+const requireAuditChannel = async ({ guild, guildId }) => {
+  const channelId = await economy.getLogChannel(guildId);
+  if (!channelId) throw new UserError('Configura el canal de auditoría en `/setup` antes de modificar balances.');
+  const channel = await guild.channels.fetch(channelId).catch(() => null);
+  if (!channel?.send) {
+    throw new UserError('El canal de auditoría configurado ya no está disponible. Actualízalo en `/setup`.');
+  }
+  const permissions = channel.permissionsFor?.(guild.members.me);
+  if (permissions && !permissions.has(AUDIT_PERMISSIONS)) {
+    throw new UserError('El bot necesita permiso para ver, escribir e insertar enlaces en el canal de auditoría.');
+  }
+  return channel;
+};
+
+const getTargetId = ({ options }) => options.getUser('usuario', true).id;
+
+const formatPeople = (people, offset) => people
+  .map(({ userId, balance }, index) => `${offset + index + 1}. <@${userId}> — ${formatAmount(balance)}`)
+  .join('\n');
+
+const createContext = async (interaction) => {
+  const context = await contexts.createContext({
+    guildId: interaction.guildId,
+    name: interaction.options.getString('nombre', true),
+    createdBy: interaction.user.id,
+  });
+  return reply(interaction, `✅ Contexto **${safeText(context.name)}** creado. Ya puedes usarlo en los comandos de balance.`);
+};
+
+const listContexts = async (interaction) => {
+  const available = await contexts.listContexts(interaction.guildId);
+  if (available.length === 0) {
+    return reply(interaction, 'Aún no hay contextos. Usa `/balance crear-contexto` para crear uno.');
+  }
+  const totals = await economy.getTotalsByContext(interaction.guildId, available.map(({ slug }) => slug));
+  let content = `**Contextos de balance del servidor (${available.length})**`;
+  let shown = 0;
+  for (const { name, slug } of available) {
+    const line = `\n• ${safeText(name)} — Deuda: **${formatAmount(totals.get(slug)?.totalDebt ?? 0)}**`;
+    if (content.length + line.length > MAX_CONTEXT_LIST_LENGTH) break;
+    content += line;
+    shown += 1;
+  }
+  const omitted = available.length - shown;
+  return reply(interaction, omitted > 0 ? `${content}\n… y ${omitted} más.` : content);
+};
+
+const showPending = async (interaction, context) => {
+  const { totalDebt, personCount, people, page, pageCount, offset } = await economy.getPendingBalances(
+    interaction.guildId,
+    context.slug,
+    interaction.options.getInteger('pagina') ?? 1,
+  );
+  const summary = `**Pagos pendientes · ${safeText(context.name)}**\nPersonas con saldo: **${formatAmount(personCount)}**\nTotal a pagar: **${formatAmount(totalDebt)}**`;
+  if (!personCount) {
+    return reply(interaction, `${summary}\n\nNo hay personas con saldo pendiente en este contexto.`);
+  }
+  const hint = pageCount > 1
+    ? ' Usa la opción `pagina` de `/balance pendientes` para recorrer el listado completo.'
+    : '';
+  return reply(interaction, `${summary}\n\n${formatPeople(people, offset)}\n\nPágina **${page}/${pageCount}**.${hint}`);
+};
+
+const showRanking = async (interaction, context) => {
+  const quantity = interaction.options.getInteger('cantidad') ?? 10;
+  if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100) {
+    throw new UserError('La cantidad de personas debe ser un entero entre 1 y 100.');
+  }
+  const leaders = await economy.getLeaderboard(interaction.guildId, context.slug, quantity);
+  if (leaders.length === 0) {
+    return reply(interaction, `Todavía no hay deudas pendientes en **${safeText(context.name)}**.`);
+  }
+  for (let offset = 0; offset < leaders.length; offset += RANKING_PAGE_SIZE) {
+    const page = leaders.slice(offset, offset + RANKING_PAGE_SIZE);
+    const content = `**Mayores deudas · ${safeText(context.name)}**\nPersonas: ${offset + 1}–${offset + page.length} de ${leaders.length}\n${formatPeople(page, offset)}`;
+    if (offset === 0) await reply(interaction, content);
+    else await interaction.followUp({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+  }
+  return undefined;
+};
+
+const showBalance = async (interaction, context) => {
+  const userId = getTargetId(interaction);
+  const amount = await economy.getBalance(interaction.guildId, context.slug, userId);
+  return reply(interaction, `**${safeText(context.name)}** · <@${userId}>: **${formatAmount(amount)}** de deuda`);
+};
+
+const showHistory = async (interaction, context) => {
+  const userId = getTargetId(interaction);
+  const movements = await economy.getTransactions(interaction.guildId, context.slug, userId, 10);
+  if (movements.length === 0) {
+    return reply(interaction, `No hay movimientos de <@${userId}> en **${safeText(context.name)}**.`);
+  }
+  const embed = new EmbedBuilder()
+    .setTitle(`Movimientos de deuda · ${context.name}`)
+    .setDescription(`Usuario: <@${userId}>`)
+    .setColor(0x5865f2)
+    .addFields(...movements.map(({ type, amount, createdAt, executorId, description }) => ({
+      name: `${MOVEMENTS[type]?.history || '•'} ${formatAmount(amount)} · <t:${Math.floor(createdAt.getTime() / 1000)}:f>`,
+      value: [`Por <@${executorId}>`, safeText(description).slice(0, 200)].filter(Boolean).join(' · '),
+    })));
+  return interaction.editReply({ embeds: [embed], allowedMentions: { parse: [] } });
+};
+
+const deleteContext = async (interaction, context) => {
+  const name = safeText(context.name);
+  if (interaction.options.getBoolean('confirmar', true) !== true) {
+    return reply(interaction, `No se eliminó **${name}**. Usa \`confirmar:true\` para borrar la categoría, todas sus deudas e historial.`);
+  }
+  const auditChannel = await requireAuditChannel(interaction);
+  const { balancesDeleted, transactionsDeleted } = await economy.deleteContext({
+    guildId: interaction.guildId,
+    contextId: context.slug,
+  });
+  const published = await publishAudit(auditChannel, new EmbedBuilder()
+    .setTitle('🗑️ Contexto de balance eliminado')
+    .setColor(0xed4245)
+    .addFields(
+      { name: 'Contexto', value: name },
+      { name: 'Responsable', value: `<@${interaction.user.id}>` },
+      { name: 'Registros de deuda eliminados', value: formatAmount(balancesDeleted), inline: true },
+      { name: 'Movimientos eliminados', value: formatAmount(transactionsDeleted), inline: true },
+    ));
+  const warning = published ? '' : ' ⚠️ La eliminación se completó, pero no se pudo publicar en el canal de auditoría.';
+  return reply(interaction, `✅ Contexto **${name}** eliminado: **${formatAmount(balancesDeleted)}** registros de deuda y **${formatAmount(transactionsDeleted)}** movimientos.${warning}`);
+};
+
+const readReason = ({ options }) => {
+  const reason = options.getString('motivo', true).trim();
+  if (!reason) throw new UserError('Escribe un motivo para el movimiento.');
+  return reason;
+};
+
+const applyChange = async ({ options }, type, account) => {
+  const amount = options.getInteger('cantidad', true);
+  const reason = readReason({ options });
+  const change = type === 'add' ? economy.addMoney : economy.removeMoney;
+  const { previousBalance, newBalance } = await change({ ...account, amount, description: reason });
+  return { amount, reason, previousBalance, newBalance };
+};
+
+const applyReset = async (account) => {
+  const { previousBalance } = await economy.resetBalance(account);
+  return { amount: previousBalance, reason: 'Reinicio de deuda', previousBalance, newBalance: 0 };
+};
+
+const moveBalance = (type) => async (interaction, context) => {
+  const userId = getTargetId(interaction);
+  const auditChannel = await requireAuditChannel(interaction);
+  const account = {
+    guildId: interaction.guildId,
+    contextId: context.slug,
+    userId,
+    executorId: interaction.user.id,
+  };
+  const movement = type === 'reset' ? await applyReset(account) : await applyChange(interaction, type, account);
+  const published = await publishAudit(
+    auditChannel,
+    buildMovementEmbed(interaction, { context, type, userId, ...movement }),
+  );
+  const warning = published ? '' : ' ⚠️ El movimiento se guardó, pero no se pudo publicar en el canal de auditoría.';
+  return reply(interaction, `✅ **${safeText(context.name)}** · <@${userId}> · Deuda: ${formatAmount(movement.previousBalance)} → **${formatAmount(movement.newBalance)}**.${warning}`);
+};
+
+const GUILD_ACTIONS = { 'crear-contexto': createContext, contextos: listContexts };
+const CONTEXT_ACTIONS = {
+  pendientes: showPending,
+  ranking: showRanking,
+  ver: showBalance,
+  historial: showHistory,
+  agregar: moveBalance('add'),
+  quitar: moveBalance('remove'),
+  reiniciar: moveBalance('reset'),
+  'eliminar-contexto': deleteContext,
+};
+
+const runAction = async (interaction) => {
+  const { guildId, member, options } = interaction;
+  const action = options.getSubcommand();
+  if (!guildId) throw new UserError('Este comando debe usarse dentro de un servidor de Discord.');
+  if (action !== 'ver' && !await hasConfiguredEconomyRole(member, guildId)) {
+    throw new UserError('Solo quienes tengan un rol de balance configurado en `/setup` pueden usar este comando.');
+  }
+  if (GUILD_ACTIONS[action]) return GUILD_ACTIONS[action](interaction);
+  if (!CONTEXT_ACTIONS[action]) throw new UserError('Operación de balance desconocida.');
+  const context = await contexts.requireContext(guildId, options.getString('contexto', true));
+  return CONTEXT_ACTIONS[action](interaction, context);
 };
 
 const execute = async (interaction) => {
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   try {
-    const action = interaction.options.getSubcommand();
-    if (!interaction.guildId) throw new UserError('Este comando debe usarse dentro de un servidor de Discord.');
-    if (action !== 'ver' && !await hasConfiguredEconomyRole(interaction.member, interaction.guildId)) {
-      throw new UserError('Solo quienes tengan un rol de balance configurado en `/setup` pueden usar este comando.');
-    }
-    if (action === 'crear-contexto') {
-      const context = await contexts.createContext({
-        guildId: interaction.guildId,
-        name: interaction.options.getString('nombre', true),
-        createdBy: interaction.user.id,
-      });
-      return reply(interaction, `✅ Contexto **${safeText(context.name)}** creado. Ya puedes usarlo en los comandos de balance.`);
-    }
-    if (action === 'contextos') {
-      const available = await contexts.listContexts(interaction.guildId);
-      if (!available.length) return reply(interaction, 'Aún no hay contextos. Usa `/balance crear-contexto` para crear uno.');
-      const totals = await economy.getTotalsByContext(interaction.guildId, available.map((context) => context.slug));
-      let content = `**Contextos de balance del servidor (${available.length})**`;
-      let shown = 0;
-      for (const context of available) {
-        const { totalDebt = 0 } = totals.get(context.slug) || {};
-        const line = `\n• ${safeText(context.name)} — Deuda: **${formatAmount(totalDebt)}**`;
-        if (content.length + line.length > 1750) break;
-        content += line;
-        shown++;
-      }
-      if (shown < available.length) content += `\n… y ${available.length - shown} más.`;
-      return reply(interaction, content);
-    }
-
-    const context = await contexts.requireContext(interaction.guildId, interaction.options.getString('contexto', true));
-    if (action === 'pendientes') {
-      const { totalDebt, personCount, people, page, pageCount, offset } = await economy.getPendingBalances(
-        interaction.guildId, context.slug, interaction.options.getInteger('pagina') ?? 1,
-      );
-      const summary = `**Pagos pendientes · ${safeText(context.name)}**\nPersonas con saldo: **${formatAmount(personCount)}**\nTotal a pagar: **${formatAmount(totalDebt)}**`;
-      if (!personCount) return reply(interaction, `${summary}\n\nNo hay personas con saldo pendiente en este contexto.`);
-      const list = people.map((item, index) => `${offset + index + 1}. <@${item.userId}> — ${formatAmount(item.balance)}`).join('\n');
-      return reply(interaction, `${summary}\n\n${list}\n\nPágina **${page}/${pageCount}**.${pageCount > 1 ? ' Usa la opción `pagina` de `/balance pendientes` para recorrer el listado completo.' : ''}`);
-    }
-    if (action === 'ranking') {
-      const quantity = interaction.options.getInteger('cantidad') ?? 10;
-      if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100) {
-        throw new UserError('La cantidad de personas debe ser un entero entre 1 y 100.');
-      }
-      const leaders = await economy.getLeaderboard(interaction.guildId, context.slug, quantity);
-      if (!leaders.length) return reply(interaction, `Todavía no hay deudas pendientes en **${safeText(context.name)}**.`);
-      for (let offset = 0; offset < leaders.length; offset += 20) {
-        const list = leaders.slice(offset, offset + 20)
-          .map((item, index) => `${offset + index + 1}. <@${item.userId}> — ${formatAmount(item.balance)}`).join('\n');
-        const content = `**Mayores deudas · ${safeText(context.name)}**\nPersonas: ${offset + 1}–${Math.min(offset + 20, leaders.length)} de ${leaders.length}\n${list}`;
-        if (offset === 0) await reply(interaction, content);
-        else await interaction.followUp({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
-      }
-      return;
-    }
-
-    if (action === 'eliminar-contexto' && interaction.options.getBoolean('confirmar', true) !== true) {
-      return reply(interaction, `No se eliminó **${safeText(context.name)}**. Usa \`confirmar:true\` para borrar la categoría, todas sus deudas e historial.`);
-    }
-    const userId = action === 'eliminar-contexto' ? null : interaction.options.getUser('usuario', true).id;
-    if (action === 'ver') {
-      const amount = await economy.getBalance(interaction.guildId, context.slug, userId);
-      return reply(interaction, `**${safeText(context.name)}** · <@${userId}>: **${formatAmount(amount)}** de deuda`);
-    }
-    if (action === 'historial') {
-      const movements = await economy.getTransactions(interaction.guildId, context.slug, userId, 10);
-      const labels = { add: '➕ Aumento de deuda', remove: '➖ Reducción de deuda', reset: '🔄 Reinicio de deuda' };
-      if (!movements.length) return reply(interaction, `No hay movimientos de <@${userId}> en **${safeText(context.name)}**.`);
-      const embed = new EmbedBuilder()
-        .setTitle(`Movimientos de deuda · ${context.name}`)
-        .setDescription(`Usuario: <@${userId}>`)
-        .setColor(0x5865f2);
-      for (const item of movements) {
-        const description = safeText(item.description).slice(0, 200);
-        embed.addFields({
-          name: `${labels[item.type] || '•'} ${formatAmount(item.amount)} · <t:${Math.floor(item.createdAt.getTime() / 1000)}:f>`,
-          value: `Por <@${item.executorId}>${description ? ` · ${description}` : ''}`,
-        });
-      }
-      return interaction.editReply({ embeds: [embed], allowedMentions: { parse: [] } });
-    }
-
-    const logChannelId = await economy.getLogChannel(interaction.guildId);
-    if (!logChannelId) {
-      throw new UserError('Configura el canal de auditoría en `/setup` antes de modificar balances.');
-    }
-    const auditChannel = await interaction.guild.channels.fetch(logChannelId).catch(() => null);
-    if (!auditChannel?.send) {
-      throw new UserError('El canal de auditoría configurado ya no está disponible. Actualízalo en `/setup`.');
-    }
-    const auditPermissions = auditChannel.permissionsFor?.(interaction.guild.members.me);
-    if (auditPermissions && !auditPermissions.has([
-      PermissionFlagsBits.ViewChannel,
-      PermissionFlagsBits.SendMessages,
-      PermissionFlagsBits.EmbedLinks,
-    ])) {
-      throw new UserError('El bot necesita permiso para ver, escribir e insertar enlaces en el canal de auditoría.');
-    }
-    if (action === 'eliminar-contexto') {
-      const { balancesDeleted, transactionsDeleted } = await economy.deleteContext({
-        guildId: interaction.guildId, contextId: context.slug,
-      });
-      let published = true;
-      try {
-        await auditChannel.send({
-          embeds: [new EmbedBuilder()
-            .setTitle('🗑️ Contexto de balance eliminado')
-            .setColor(0xed4245)
-            .addFields(
-              { name: 'Contexto', value: safeText(context.name) },
-              { name: 'Responsable', value: `<@${interaction.user.id}>` },
-              { name: 'Registros de deuda eliminados', value: formatAmount(balancesDeleted), inline: true },
-              { name: 'Movimientos eliminados', value: formatAmount(transactionsDeleted), inline: true },
-            ).setTimestamp()],
-          allowedMentions: { parse: [] },
-        });
-      } catch (error) {
-        published = false;
-        console.error('[ERROR] No se pudo publicar la eliminación de contexto:', error);
-      }
-      return reply(interaction, `✅ Contexto **${safeText(context.name)}** eliminado: **${formatAmount(balancesDeleted)}** registros de deuda y **${formatAmount(transactionsDeleted)}** movimientos.${published ? '' : ' ⚠️ La eliminación se completó, pero no se pudo publicar en el canal de auditoría.'}`);
-    }
-    let result;
-    let amount;
-    let reason;
-    let type;
-    const common = { guildId: interaction.guildId, contextId: context.slug, userId, executorId: interaction.user.id };
-    if (action === 'agregar' || action === 'quitar') {
-      amount = interaction.options.getInteger('cantidad', true);
-      reason = interaction.options.getString('motivo', true).trim();
-      if (!reason) throw new UserError('Escribe un motivo para el movimiento.');
-      type = action === 'agregar' ? 'add' : 'remove';
-      result = await (type === 'add' ? economy.addMoney : economy.removeMoney)({ ...common, amount, description: reason });
-    } else if (action === 'reiniciar') {
-      type = 'reset';
-      result = await economy.resetBalance(common);
-      amount = result.previousBalance;
-      result.newBalance = 0;
-      reason = 'Reinicio de deuda';
-    } else {
-      throw new UserError('Operación de balance desconocida.');
-    }
-    const published = await auditMovement(interaction, auditChannel, {
-      context, type, userId, amount,
-      previousBalance: result.previousBalance,
-      newBalance: result.newBalance,
-      reason,
-    });
-    return reply(interaction, `✅ **${safeText(context.name)}** · <@${userId}> · Deuda: ${formatAmount(result.previousBalance)} → **${formatAmount(result.newBalance)}**.${published ? '' : ' ⚠️ El movimiento se guardó, pero no se pudo publicar en el canal de auditoría.'}`);
+    return await runAction(interaction);
   } catch (error) {
-    if (!isUserError(error)) console.error('[ERROR] Comando balance:', error);
-    return reply(interaction, `❌ ${isUserError(error) ? error.message : 'No se pudo completar la operación de balance.'}`);
+    if (isUserError(error)) return reply(interaction, `❌ ${error.message}`);
+    console.error('[ERROR] Comando balance:', error);
+    return reply(interaction, '❌ No se pudo completar la operación de balance.');
   }
 };
 

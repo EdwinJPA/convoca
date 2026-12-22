@@ -1,44 +1,36 @@
-function flattenItem(item) {
-  const units = parseInt(item?.units ?? item?.quantity, 10);
+const toUnits = (value) => {
+  const units = Number.parseInt(value, 10);
+  return units > 0 ? units : 1;
+};
+
+const cleanLabel = (label) => (label ? String(label).trim() : '');
+
+const firstText = (...values) => values.find(Boolean) || '';
+
+const flattenItem = (item, index) => {
+  const source = item ?? {};
   return {
-    name: item?.name || '',
-    label: (item?.label && String(item.label).trim()) || '',
-    units: Number.isFinite(units) && units > 0 ? units : 1,
-    emoji: item?.emojiId || item?.emoji || '',
-    url: item?.url || item?.link || '',
-    image: item?.image || '',
+    index,
+    raw: item,
+    name: firstText(source.name),
+    label: cleanLabel(source.label),
+    units: toUnits(source.units ?? source.quantity),
+    emoji: firstText(source.emojiId, source.emoji),
+    url: firstText(source.url, source.link),
+    image: firstText(source.image),
   };
-}
+};
 
-function getGroupItems(group) {
-  if (!group) return [];
-
-  if (Array.isArray(group.data)) {
-    return group.data.map((item, index) => ({ index, raw: item, ...flattenItem(item) }));
+const getRawItems = (group) => {
+  if (Array.isArray(group?.data)) return group.data;
+  if (Array.isArray(group?.categories)) {
+    return group.categories.flatMap(({ weapons }) => (Array.isArray(weapons) ? weapons : []));
   }
+  return Array.isArray(group?.weapons) ? group.weapons : [];
+};
 
-  if (Array.isArray(group.categories)) {
-    const items = [];
-    let index = 0;
-    for (const category of group.categories) {
-      const weapons = Array.isArray(category.weapons) ? category.weapons : [];
-      for (const item of weapons) {
-        items.push({ index, raw: item, ...flattenItem(item) });
-        index++;
-      }
-    }
-    return items;
-  }
+const getGroupItems = (group) => getRawItems(group).map(flattenItem);
 
-  if (Array.isArray(group.weapons)) {
-    return group.weapons.map((item, index) => ({ index, raw: item, ...flattenItem(item) }));
-  }
-
-  return [];
-}
-
-function getItemLabel(item) {
-  return (item?.label && String(item.label).trim()) || item?.name || '';
-}
+const getItemLabel = (item) => cleanLabel(item?.label) || item?.name || '';
 
 module.exports = { getGroupItems, getItemLabel };

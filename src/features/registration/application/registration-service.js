@@ -10,6 +10,7 @@ const DEFAULT_INTERVAL_MINUTES = 360;
 const MISMATCH_RECHECK_MINUTES = 12 * 60;
 const MISMATCH_GRACE_MINUTES = 72 * 60;
 const MIN_MISMATCH_CONFIRMATIONS = 3;
+const UNKNOWN_MEMBER = 10007;
 const MAX_RULES = 25;
 const runningUsers = new Set();
 let sweepRunning = null;
@@ -296,6 +297,88 @@ const kickDepartedMember = async ({ member, registration, player, config }) => {
   ]);
 };
 
+const fetchMember = (guild, userId) => guild.members.fetch({ user: userId, force: true }).catch((error) => {
+  if (error?.code === UNKNOWN_MEMBER) return null;
+  throw error;
+});
+
+const markAbsent = async (registration, config) => {
+  registration.status = 'discord_absent';
+  registration.assignedRoleIds = [];
+  registration.nextCheckAt = nextCheckAt(config.checkIntervalMinutes || DEFAULT_INTERVAL_MINUTES);
+  await registration.save();
+  return { status: 'discord_absent' };
+};
+
+const evaluateMismatch = (registration, candidateGuildId, now) => {
+  const priorCount = registration.consecutiveMismatches || 0;
+  const priorAt = registration.lastValidatedAt ? new Date(registration.lastValidatedAt) : new Date(0);
+  const isSameCandidate = priorCount > 0 && registration.mismatchGuildId === candidateGuildId;
+  const isSeparated = now - priorAt >= MISMATCH_RECHECK_MINUTES * 60_000;
+  if (!isSameCandidate) return { count: 1, startedAt: now, validatedAt: now };
+  return {
+    count: Math.min(MIN_MISMATCH_CONFIRMATIONS, priorCount + Number(isSeparated)),
+    startedAt: new Date(registration.mismatchStartedAt || registration.lastValidatedAt),
+    validatedAt: isSeparated ? now : registration.lastValidatedAt,
+  };
+};
+
+const confirmDeparture = async (registration, player, originalGuildId) => {
+  const now = new Date();
+  const candidateGuildId = player.guildId || null;
+  const { count, startedAt, validatedAt } = evaluateMismatch(registration, candidateGuildId, now);
+  const isConfirmed = count >= MIN_MISMATCH_CONFIRMATIONS && now - startedAt >= MISMATCH_GRACE_MINUTES * 60_000;
+  if (isConfirmed) {
+    registration.departureConfirmedAt = now;
+    registration.departureGuildId = originalGuildId;
+  } else {
+    registration.consecutiveMismatches = count;
+    registration.mismatchStartedAt = startedAt;
+    registration.mismatchGuildId = candidateGuildId;
+    registration.lastValidatedAt = validatedAt;
+    registration.nextCheckAt = new Date(Math.max(
+      now.getTime() + 60_000,
+      new Date(validatedAt).getTime() + MISMATCH_RECHECK_MINUTES * 60_000,
+    ));
+    registration.lastError = null;
+  }
+  await registration.save();
+  return isConfirmed;
+};
+
+const verifyMembership = async (guild, registration, config) => {
+  const member = await fetchMember(guild, registration.discordUserId);
+  if (!member) return markAbsent(registration, config);
+
+  const player = await albionApi.getPlayer(registration.region, registration.playerId);
+  const rules = await getRules(guild.id);
+  const originalGuildId = await preserveRegisteredGuild(registration);
+  const hasOriginalRule = rules.some((rule) => rule.entityType === 'guild' && rule.entityId === originalGuildId);
+  const hasLeft = hasOriginalRule && player.guildId !== originalGuildId;
+  if (!hasLeft) clearDeparture(registration);
+  if (hasLeft && !registration.departureConfirmedAt && !await confirmDeparture(registration, player, originalGuildId)) {
+    return { status: 'pending_confirmation', player };
+  }
+
+  const result = await applyPlayer({ member, registration, player, config, rules });
+  if (!hasLeft) return { status: 'synced', player, result };
+  await kickDepartedMember({ member, registration, player, config });
+  return { status: 'kicked', player, result };
+};
+
+const recordCheckFailure = async ({ guild, registration, config, error, previousError }) => {
+  registration.lastError = String(error.message || error).slice(0, 500);
+  registration.nextCheckAt = nextCheckAt(60);
+  await registration.save().catch(() => {});
+  if (!registration.departureConfirmedAt || registration.lastError === previousError) return;
+  await sendAudit(guild, config, '⚠️ Salida de gremio pendiente de completar', [
+    { name: 'Miembro', value: `<@${registration.discordUserId}>` },
+    { name: 'Personaje', value: clean(registration.playerName) },
+    { name: 'Error', value: clean(registration.lastError) },
+    { name: 'Próximo intento', value: 'Dentro de una hora. Revisa los permisos y la jerarquía del bot.' },
+  ]);
+};
+
 const checkRegistration = async (guild, registration) => {
   const key = lockKey(guild.id, registration.discordUserId);
   if (runningUsers.has(key)) return { status: 'busy' };
@@ -305,72 +388,9 @@ const checkRegistration = async (guild, registration) => {
   try {
     config = await getConfig(guild.id);
     if (!config?.enabled || config.region !== registration.region) return { status: 'disabled' };
-    const member = await guild.members.fetch({ user: registration.discordUserId, force: true }).catch((error) => {
-      if (error?.code === 10007) return null;
-      throw error;
-    });
-    if (!member) {
-      registration.status = 'discord_absent';
-      registration.assignedRoleIds = [];
-      registration.nextCheckAt = nextCheckAt(config.checkIntervalMinutes || DEFAULT_INTERVAL_MINUTES);
-      await registration.save();
-      return { status: 'discord_absent' };
-    }
-    const player = await albionApi.getPlayer(registration.region, registration.playerId);
-    const rules = await getRules(guild.id);
-    const originalGuildId = await preserveRegisteredGuild(registration);
-    const originalRule = rules.find((rule) => rule.entityType === 'guild' && rule.entityId === originalGuildId);
-    const leavesRegisteredGuild = Boolean(originalRule) && player.guildId !== originalGuildId;
-    if (!originalRule || !leavesRegisteredGuild) clearDeparture(registration);
-    if (!registration.departureConfirmedAt && leavesRegisteredGuild) {
-      const now = new Date();
-      const candidateGuildId = player.guildId || null;
-      const priorCount = registration.consecutiveMismatches || 0;
-      const priorAt = registration.lastValidatedAt ? new Date(registration.lastValidatedAt).getTime() : 0;
-      const sameCandidate = priorCount > 0 && registration.mismatchGuildId === candidateGuildId;
-      const startedAt = sameCandidate
-        ? new Date(registration.mismatchStartedAt || registration.lastValidatedAt)
-        : now;
-      const separated = now.getTime() - priorAt >= MISMATCH_RECHECK_MINUTES * 60_000;
-      const count = sameCandidate
-        ? Math.min(MIN_MISMATCH_CONFIRMATIONS, priorCount + (separated ? 1 : 0))
-        : 1;
-      if (count < MIN_MISMATCH_CONFIRMATIONS
-        || now.getTime() - startedAt.getTime() < MISMATCH_GRACE_MINUTES * 60_000) {
-        registration.consecutiveMismatches = count;
-        registration.mismatchStartedAt = startedAt;
-        registration.mismatchGuildId = candidateGuildId;
-        if (!sameCandidate || separated) registration.lastValidatedAt = now;
-        registration.nextCheckAt = new Date(Math.max(
-          now.getTime() + 60_000,
-          new Date(registration.lastValidatedAt).getTime() + MISMATCH_RECHECK_MINUTES * 60_000,
-        ));
-        registration.lastError = null;
-        await registration.save();
-        return { status: 'pending_confirmation', player };
-      }
-      registration.departureConfirmedAt = now;
-      registration.departureGuildId = originalGuildId;
-      await registration.save();
-    }
-    const result = await applyPlayer({ member, registration, player, config, rules });
-    if (leavesRegisteredGuild && registration.departureConfirmedAt) {
-      await kickDepartedMember({ member, registration, player, config });
-      return { status: 'kicked', player, result };
-    }
-    return { status: 'synced', player, result };
+    return await verifyMembership(guild, registration, config);
   } catch (error) {
-    registration.lastError = String(error.message || error).slice(0, 500);
-    registration.nextCheckAt = nextCheckAt(60);
-    await registration.save().catch(() => {});
-    if (registration.departureConfirmedAt && registration.lastError !== previousError) {
-      await sendAudit(guild, config, '⚠️ Salida de gremio pendiente de completar', [
-        { name: 'Miembro', value: `<@${registration.discordUserId}>` },
-        { name: 'Personaje', value: clean(registration.playerName) },
-        { name: 'Error', value: clean(registration.lastError) },
-        { name: 'Próximo intento', value: 'Dentro de una hora. Revisa los permisos y la jerarquía del bot.' },
-      ]);
-    }
+    await recordCheckFailure({ guild, registration, config, error, previousError });
     throw error;
   } finally {
     runningUsers.delete(key);
@@ -414,6 +434,21 @@ const sweepRegistrations = async (client, limit = 20) => {
   }
 };
 
+const checkAllBatches = async (client, batchSize) => {
+  const guildIds = [...client.guilds.cache.keys()];
+  if (guildIds.length === 0) return 0;
+  let checked = 0;
+  let cursor = null;
+  let batch;
+  do {
+    const query = { guildId: { $in: guildIds }, ...(cursor && { _id: { $gt: cursor } }) };
+    batch = await AlbionRegistration.find(query).sort({ _id: 1 }).limit(batchSize);
+    cursor = batch.at(-1)?._id;
+    checked += await checkSweepBatch(client, batch);
+  } while (batch.length === batchSize);
+  return checked;
+};
+
 const sweepAllRegistrations = async (client, batchSize = 20) => {
   if (!Number.isSafeInteger(batchSize) || batchSize < 1) {
     throw new RangeError('El tamaño del lote debe ser un entero positivo.');
@@ -423,20 +458,7 @@ const sweepAllRegistrations = async (client, batchSize = 20) => {
     while (sweepRunning) await sweepRunning;
     const release = acquireSweep();
     try {
-      const guildIds = [...client.guilds.cache.keys()];
-      if (!guildIds.length) return 0;
-      let checked = 0;
-      let cursor;
-      while (true) {
-        const query = { guildId: { $in: guildIds } };
-        if (cursor) query._id = { $gt: cursor };
-        const batch = await AlbionRegistration.find(query).sort({ _id: 1 }).limit(batchSize);
-        if (!batch.length) break;
-        cursor = batch[batch.length - 1]._id;
-        checked += await checkSweepBatch(client, batch);
-        if (batch.length < batchSize) break;
-      }
-      return checked;
+      return await checkAllBatches(client, batchSize);
     } finally {
       release();
     }

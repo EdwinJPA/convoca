@@ -58,66 +58,44 @@ const createTemplate = async (templateData, serverId) => {
   }
 };
 
-const updateTemplate = async (templateId, updateData, serverId, expectedUpdatedAt = null) => {
+const withoutBuildFlag = (data) => {
+  if (Array.isArray(data)) return data.map(withoutBuildFlag);
+  if (!data || typeof data !== 'object') return data;
+  return Object.fromEntries(Object.entries(data)
+    .filter(([key]) => key !== 'sendBuildToPrivate')
+    .map(([key, value]) => [key, withoutBuildFlag(value)]));
+};
+
+const buildVersionFilter = (expectedUpdatedAt) => {
+  if (expectedUpdatedAt === null || expectedUpdatedAt === undefined) return {};
+  return { updatedAt: expectedUpdatedAt.missing === true ? { $exists: false } : new Date(expectedUpdatedAt) };
+};
+
+const buildUpdate = (changes) => ({
+  ...changes,
+  updatedAt: new Date(),
+  ...(changes.roles !== undefined && { notifyAll: Array.isArray(changes.roles) && changes.roles.length > 0 }),
+  ...(changes.weapons !== undefined && { weapons: withoutBuildFlag(changes.weapons) }),
+});
+
+const updateTemplate = async (templateId, changes, serverId, expectedUpdatedAt = null) => {
+  if (!templateId) throw new Error('Template ID es requerido');
+  if (!serverId) throw new Error('serverId es requerido para actualizar un template');
+  const versionFilter = buildVersionFilter(expectedUpdatedAt);
   try {
-    
-    if (!templateId) {
-      throw new Error('Template ID es requerido');
-    }
-    if (!serverId) {
-      throw new Error('serverId es requerido para actualizar un template');
-    }
-    
-    const safeUpdate = { ...updateData, updatedAt: new Date() };
-    if (safeUpdate.roles !== undefined) {
-      safeUpdate.notifyAll = Array.isArray(safeUpdate.roles) && safeUpdate.roles.length > 0;
-    }
-
-    if (safeUpdate.weapons !== undefined) {
-
-      const removeSendBuild = (data) => {
-        if (Array.isArray(data)) {
-          return data.map(item => removeSendBuild(item));
-        } else if (data && typeof data === 'object') {
-          const cleaned = {};
-          for (const [k, v] of Object.entries(data)) {
-            if (k === 'sendBuildToPrivate') continue;
-            cleaned[k] = removeSendBuild(v);
-          }
-          return cleaned;
-        }
-        return data;
-      };
-
-      safeUpdate.weapons = removeSendBuild(safeUpdate.weapons);
-    }
-
-    const filter = { _id: templateId, serverId };
-    const hasConcurrencyCheck = expectedUpdatedAt !== null && expectedUpdatedAt !== undefined;
-    if (expectedUpdatedAt?.missing === true) {
-      filter.updatedAt = { $exists: false };
-    } else if (hasConcurrencyCheck) {
-      filter.updatedAt = new Date(expectedUpdatedAt);
-    }
-
-    const result = await Template.findOneAndUpdate(
-      filter,
-      safeUpdate,
-      { new: true, runValidators: true }
+    const template = await Template.findOneAndUpdate(
+      { _id: templateId, serverId, ...versionFilter },
+      buildUpdate(changes),
+      { new: true, runValidators: true },
     );
-    
-    if (!result) {
-      throw new Error(hasConcurrencyCheck
-        ? 'La plantilla cambió en otra sesión. Vuelve a abrir el editor para no sobrescribir esos cambios.'
-        : `Template con ID ${templateId} no encontrado en este servidor`);
-    }
-    
-    return result;
+    if (template) return template;
   } catch (error) {
     console.error('[ERROR] Error en updateTemplate:', error);
-    if (error?.code === 11000) throw duplicateTitleError(updateData?.title);
-    throw error;
+    throw error?.code === 11000 ? duplicateTitleError(changes?.title) : error;
   }
+  throw new Error(versionFilter.updatedAt
+    ? 'La plantilla cambió en otra sesión. Vuelve a abrir el editor para no sobrescribir esos cambios.'
+    : `Template con ID ${templateId} no encontrado en este servidor`);
 };
 
 const deleteTemplate = async (templateId, serverId) => {
