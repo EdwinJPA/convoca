@@ -1,6 +1,35 @@
+# Dependencies
 node_modules/
+
+# Environment and secrets
 .env
 .env.*
 !.env.example
-coverage/
+*.pem
+*.key
+
+# Logs
+logs/
 *.log
+npm-debug.log*
+
+# Test coverage
+coverage/
+.nyc_output/
+
+# Caches and temporary files
+.cache/
+.eslintcache
+.archify/
+tmp/
+*.tmp
+
+# Editors
+.idea/
+.vscode/
+*.swp
+
+# Operating systems
+.DS_Store
+Thumbs.db
+desktop.ini
