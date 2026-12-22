@@ -28,18 +28,21 @@
     "commands:clear": "node --env-file-if-exists=.env scripts/commands.js clear",
     "lint": "eslint .",
     "test": "node --test \"tests/**/*.test.js\"",
-    "test:integration": "node --env-file-if-exists=.env tests/integration/economy-global.integration.js",
+    "test:unit": "node --test \"tests/!(integration)/**/*.test.js\"",
+    "test:integration": "node --test \"tests/integration/**/*.test.js\"",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-lines=85 --test-coverage-include=\"src/**/*.js\" \"tests/**/*.test.js\"",
     "check": "npm run lint && npm test"
   },
   "dependencies": {
+    "croner": "^11.2.0",
     "discord.js": "^14.28.1",
     "express": "^5.3.0",
-    "mongoose": "^8.24.15",
-    "node-schedule": "^2.1.2"
+    "mongoose": "^9.13.6"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
     "eslint": "^9.39.5",
-    "globals": "^17.15.1"
+    "globals": "^17.15.1",
+    "mongodb-memory-server": "^12.1.0"
   }
 }

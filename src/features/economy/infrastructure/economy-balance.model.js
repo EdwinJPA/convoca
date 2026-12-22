@@ -25,9 +25,8 @@ const economyBalanceSchema = new mongoose.Schema({
 
 economyBalanceSchema.index({ guildId: 1, contextId: 1, userId: 1 }, { unique: true });
 
-economyBalanceSchema.pre('save', function(next) {
+economyBalanceSchema.pre('save', function updateTimestamp() {
   this.updatedAt = Date.now();
-  next();
 });
 
 module.exports = mongoose.model('EconomyBalance', economyBalanceSchema);

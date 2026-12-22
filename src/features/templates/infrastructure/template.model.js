@@ -63,9 +63,8 @@ templateSchema.index(
   }
 );
 
-templateSchema.pre('save', function (next) {
+templateSchema.pre('save', function updateTimestamp() {
   this.updatedAt = Date.now();
-  next();
 });
 
 module.exports = mongoose.model('Template', templateSchema);

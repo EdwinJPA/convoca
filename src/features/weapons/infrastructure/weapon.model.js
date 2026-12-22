@@ -60,9 +60,8 @@ const weaponSchema = new mongoose.Schema({
 weaponSchema.index({ category: 1, isActive: 1 });
 weaponSchema.index({ emojiId: 1, isActive: 1 });
 
-weaponSchema.pre('save', function(next) {
+weaponSchema.pre('save', function updateTimestamp() {
   this.updatedAt = Date.now();
-  next();
 });
 
 module.exports = mongoose.model('Weapon', weaponSchema);

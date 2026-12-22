@@ -152,9 +152,8 @@ const RaidEventSchema = new mongoose.Schema({
   }
 });
 
-RaidEventSchema.pre('save', function(next) {
+RaidEventSchema.pre('save', function updateTimestamp() {
   this.updatedAt = Date.now();
-  next();
 });
 
 module.exports = mongoose.model('RaidEvent', RaidEventSchema);

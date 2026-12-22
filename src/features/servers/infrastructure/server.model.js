@@ -25,9 +25,8 @@ const serverSchema = new mongoose.Schema({
   }
 });
 
-serverSchema.pre('save', function(next) {
+serverSchema.pre('save', function updateTimestamp() {
   this.updatedAt = Date.now();
-  next();
 });
 
 module.exports = mongoose.model('Server', serverSchema);

@@ -1,43 +1,44 @@
-const schedule = require('node-schedule');
+const { Cron } = require('croner');
+const { createLogger } = require('../../../shared/logger');
 const registration = require('./registration-service');
 
+const logger = createLogger('registration');
+const DAILY_CHECK_TIME = '0 1 * * *';
 const DAILY_CHECK_TIMEZONE = 'America/Bogota';
+
 let dailyJob = null;
 let runningCheck = null;
 
+const checkRegistrations = async (client) => {
+  try {
+    const checked = await registration.sweepAllRegistrations(client);
+    logger.info(`Revisión diaria completada: ${checked} registro(s) revisados sin error`);
+    return checked;
+  } catch (error) {
+    logger.warn('No se pudo completar la revisión diaria:', error?.message);
+    return 0;
+  } finally {
+    runningCheck = null;
+  }
+};
+
 const runDailyRegistrationCheck = (client) => {
-  if (runningCheck) return runningCheck;
-  runningCheck = Promise.resolve().then(async () => {
-    try {
-      console.log('[INFO] Iniciando revisión diaria de miembros Albion.');
-      const checked = await registration.sweepAllRegistrations(client);
-      console.log(`[INFO] Revisión diaria Albion completada: ${checked} registro(s) revisados sin error.`);
-      return checked;
-    } catch (error) {
-      console.error('[WARN] No se pudo completar la revisión diaria Albion:', error?.message);
-      return 0;
-    }
-  }).finally(() => { runningCheck = null; });
+  runningCheck ??= checkRegistrations(client);
   return runningCheck;
 };
 
 const startDailyRegistrationCheck = (client) => {
-  if (dailyJob) return dailyJob;
-  const rule = new schedule.RecurrenceRule();
-  rule.tz = DAILY_CHECK_TIMEZONE;
-  rule.hour = 1;
-  rule.minute = 0;
-  rule.second = 0;
-  dailyJob = schedule.scheduleJob('albion-membership-daily', rule, () => runDailyRegistrationCheck(client));
-  if (!dailyJob) throw new Error('No se pudo programar la revisión diaria Albion.');
-  console.log(`[INFO] Revisión diaria Albion programada a las 01:00 (${DAILY_CHECK_TIMEZONE}).`);
+  dailyJob ??= new Cron(
+    DAILY_CHECK_TIME,
+    { timezone: DAILY_CHECK_TIMEZONE },
+    () => runDailyRegistrationCheck(client),
+  );
   return dailyJob;
 };
 
 const stopDailyRegistrationCheck = () => {
-  if (!dailyJob) return;
-  dailyJob.cancel();
+  dailyJob?.stop();
   dailyJob = null;
 };
 
-module.exports = { startDailyRegistrationCheck, stopDailyRegistrationCheck };
+module.exports = { runDailyRegistrationCheck, startDailyRegistrationCheck, stopDailyRegistrationCheck };
