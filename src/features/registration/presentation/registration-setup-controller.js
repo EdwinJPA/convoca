@@ -3,6 +3,9 @@ const albionApi = require('../infrastructure/albion-api');
 const registration = require('../application/registration-service');
 const { cid, parseId } = require('./registration-setup-ids');
 const { modal, render, safeName } = require('./registration-setup-panels');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('registration');
 
 const { RegistrationError } = registration;
 
@@ -26,7 +29,7 @@ const isGone = (error) => error?.code === UNKNOWN_INTERACTION || error?.code ===
 const isExpectedError = (error) => error instanceof RegistrationError || error instanceof albionApi.AlbionApiError;
 const readField = (interaction, name) => interaction.fields.getTextInputValue(name).trim();
 
-const logStep = (interaction, stage, details = {}) => console.info('[INFO] /setup-registro:', {
+const logStep = (interaction, stage, details = {}) => logger.info('/setup-registro:', {
   action: parseId(interaction.customId)?.action,
   stage,
   guildId: interaction.guildId,
@@ -67,7 +70,7 @@ const showErrorInPanel = async (interaction, errorMessage, { panelState, candida
     }));
     return true;
   } catch (error) {
-    console.error('[WARN] /setup-registro: no se pudo mostrar el error en el panel', {
+    logger.warn('/setup-registro: no se pudo mostrar el error en el panel', {
       code: error?.code,
       name: error?.name,
     });
@@ -76,7 +79,7 @@ const showErrorInPanel = async (interaction, errorMessage, { panelState, candida
 };
 
 const respondError = async (interaction, error, options = {}) => {
-  console.error('[WARN] /setup-registro:', {
+  logger.warn('/setup-registro:', {
     action: parseId(interaction.customId)?.action,
     code: error?.code,
     name: error?.name,
@@ -174,6 +177,12 @@ const setAuditChannel = async ({ interaction, state }) => {
     updatedBy: userId,
   });
 };
+
+const toggleKick = ({ state }) => registration.setKickOnDeparture({
+  guildId: state.guild.id,
+  enabled: !state.config?.kickOnDeparture,
+  updatedBy: state.userId,
+});
 
 const readGuildForm = (interaction, { config, rules }) => {
   if (!config?.enabled || !config.region) throw new RegistrationError('Selecciona primero el servidor de Albion.');
@@ -299,6 +308,7 @@ const ACTIONS = {
   audit: { run: setAuditChannel, accepts: 'isChannelSelectMenu' },
   'add-submit': { run: searchGuild, accepts: 'isModalSubmit' },
   'create-role': { run: saveCandidate, accepts: 'isRoleSelectMenu' },
+  'toggle-kick': { run: async (context) => { await toggleKick(context); }, accepts: 'isButton' },
   select: { run: showRule, accepts: 'isStringSelectMenu' },
   primary: { run: setPrimaryRole, accepts: 'isRoleSelectMenu', nextScreen: 'detail' },
   additional: { run: setAdditionalRoles, accepts: 'isRoleSelectMenu', nextScreen: 'detail' },

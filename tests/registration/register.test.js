@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { after, test } = require('node:test');
 const { PermissionFlagsBits } = require('discord.js');
 const Registration = require('../../src/features/registration/infrastructure/registration.model');
 const Config = require('../../src/features/registration/infrastructure/registration-config.model');
@@ -21,13 +22,13 @@ const original = {
   apiGet: api.getPlayer, fetch: global.fetch,
 };
 
-(async () => {
+test('registrar un personaje asigna roles y apodo, y los retira al salir', async () => {
   assert.equal(panel.data.toJSON().name, 'registro-panel');
   assert.equal(setup.data.toJSON().name, 'setup-registro');
   assert.equal(panel.panelPayload({ region: 'americas' }).components[0].components[0].data.custom_id, 'albion-register:open');
   assert.equal(setup.parseId('regcfg:home:111111111111111111:222222222222222222').action, 'home');
 
-  const config = { region: 'americas', enabled: true, checkIntervalMinutes: 360, auditChannelId: null };
+  const config = { region: 'americas', enabled: true, kickOnDeparture: true, checkIntervalMinutes: 360, auditChannelId: null };
   const guildId = '222222222222222222';
   const userId = '111111111111111111';
   const primary1 = '333333333333333333';
@@ -200,8 +201,9 @@ const original = {
   });
   assert.equal(recovered.Id, 'retry-test');
   assert.equal(attempts, 3, 'Dos timeouts se recuperan con el tercer intento');
-  console.log('✅ Paneles, reglas de gremio, roles, apodos, retirada y caché Albion verificados');
-})().catch((error) => { console.error(error); process.exitCode = 1; }).finally(() => {
+});
+
+after(() => {
   Config.findOne = original.configFind;
   Rule.find = original.ruleFind;
   Rule.findOne = original.ruleFindOne;

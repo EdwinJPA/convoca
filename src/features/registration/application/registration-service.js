@@ -5,6 +5,9 @@ const AlbionRegistrationConfig = require('../infrastructure/registration-config.
 const AlbionMembershipRule = require('../infrastructure/membership-rule.model');
 const AlbionRegistration = require('../infrastructure/registration.model');
 const albionApi = require('../infrastructure/albion-api');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('registration');
 
 const DEFAULT_INTERVAL_MINUTES = 360;
 const MISMATCH_RECHECK_MINUTES = 12 * 60;
@@ -32,6 +35,16 @@ const getConfig = (guildId) => AlbionRegistrationConfig.findOne({ guildId });
 const getRules = (guildId) => AlbionMembershipRule.find({ guildId, entityType: 'guild' }).sort({ entityName: 1 });
 const getRegistration = (guildId, discordUserId) => AlbionRegistration.findOne({ guildId, discordUserId });
 
+const setKickOnDeparture = async ({ guildId, enabled, updatedBy }) => {
+  const config = await AlbionRegistrationConfig.findOneAndUpdate(
+    { guildId },
+    { $set: { kickOnDeparture: enabled, updatedBy, updatedAt: new Date() } },
+    { returnDocument: 'after', runValidators: true },
+  );
+  if (!config) throw new RegistrationError('Selecciona primero el servidor de Albion.');
+  return config;
+};
+
 const configure = async ({ guildId, region, auditChannelId, updatedBy }) => {
   if (!Object.hasOwn(albionApi.REGION_BASE_URLS, region)) {
     throw new RegistrationError('Selecciona Americas, Europe o Asia.');
@@ -45,7 +58,7 @@ const configure = async ({ guildId, region, auditChannelId, updatedBy }) => {
   return AlbionRegistrationConfig.findOneAndUpdate(
     { guildId },
     { $set: { region, approvalMode: 'automatic', auditChannelId, updatedBy, updatedAt: new Date(), enabled: true } },
-    { upsert: true, new: true, runValidators: true },
+    { upsert: true, returnDocument: 'after', runValidators: true },
   );
 };
 
@@ -93,7 +106,7 @@ const saveGuildRule = async ({ guild, entity, tag, primaryRoleId, additionalRole
       },
       $setOnInsert: { createdBy, createdAt: new Date() },
     },
-    { upsert: true, new: true, runValidators: true },
+    { upsert: true, returnDocument: 'after', runValidators: true },
   );
   await AlbionRegistration.updateMany({ guildId: guild.id }, { $set: { nextCheckAt: new Date() } });
   return rule;
@@ -138,7 +151,7 @@ const sendAudit = async (guild, config, title, fields) => {
     await channel.send({ embeds: [embed], allowedMentions: { parse: [] } });
     return true;
   } catch (error) {
-    console.error(`[WARN] No se pudo publicar auditoría Albion en ${guild.id}:`, error?.message);
+    logger.warn(`No se pudo publicar auditoría Albion en ${guild.id}:`, error?.message);
     return false;
   }
 };
@@ -202,7 +215,7 @@ const applyPlayer = async ({ member, registration, player, config, rules }) => {
   try {
     nicknameUpdated = await syncNickname(member, registration, player, rule);
   } catch (error) {
-    console.error(`[WARN] No se pudo cambiar el apodo Albion de ${member.id}:`, error?.message);
+    logger.warn(`No se pudo cambiar el apodo Albion de ${member.id}:`, error?.message);
   }
   registration.playerName = player.name;
   registration.lastGuildId = player.guildId;
@@ -362,6 +375,7 @@ const verifyMembership = async (guild, registration, config) => {
 
   const result = await applyPlayer({ member, registration, player, config, rules });
   if (!hasLeft) return { status: 'synced', player, result };
+  if (!config.kickOnDeparture) return { status: 'departed', player, result };
   await kickDepartedMember({ member, registration, player, config });
   return { status: 'kicked', player, result };
 };
@@ -415,7 +429,7 @@ const checkSweepBatch = async (client, registrations) => {
       await checkRegistration(guild, registration);
       checked += 1;
     } catch (error) {
-      console.error(`[WARN] Verificación Albion ${registration.guildId}/${registration.discordUserId}:`, error?.message);
+      logger.warn(`Verificación Albion ${registration.guildId}/${registration.discordUserId}:`, error?.message);
     }
   }
   return checked;
@@ -501,7 +515,7 @@ const removeRegistration = async (guild, userId) => {
     }
     if (member && registration.managedNickname && member.nickname === registration.managedNickname && member.manageable) {
       await member.setNickname(registration.originalNickname || null, 'Desvinculación del registro Albion').catch((error) => {
-        console.error(`[WARN] No se pudo restaurar el apodo de ${userId}:`, error?.message);
+        logger.warn(`No se pudo restaurar el apodo de ${userId}:`, error?.message);
       });
     }
     await AlbionRegistration.deleteOne({ _id: registration._id });
@@ -531,6 +545,7 @@ module.exports = {
   ruleRoles,
   ruleTag,
   saveGuildRule,
+  setKickOnDeparture,
   sweepAllRegistrations,
   sweepRegistrations,
 };

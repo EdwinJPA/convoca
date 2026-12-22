@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { after, test } = require('node:test');
 const { PermissionFlagsBits } = require('discord.js');
 const Registration = require('../../src/features/registration/infrastructure/registration.model');
 const Config = require('../../src/features/registration/infrastructure/registration-config.model');
@@ -13,7 +14,7 @@ const originals = {
 let fixture;
 const makeFixture = () => {
   const f = {
-    config: { enabled: true, region: 'americas', auditChannelId: 'audit' },
+    config: { enabled: true, region: 'americas', auditChannelId: 'audit', kickOnDeparture: true },
     rules: [{ entityType: 'guild', entityId: 'g1', primaryRoleId: 'primary', additionalRoleIds: ['extra'] }],
     player: { id: 'player', name: 'Player', guildId: null, guildName: null },
     roles: new Map(['primary', 'extra', 'manual'].map((id) => [id, { id, position: 1 }])),
@@ -58,7 +59,7 @@ const confirmDeparture = async () => {
   return service.checkRegistration(fixture.guild, fixture.record);
 };
 
-(async () => {
+test('una salida se confirma antes de retirar roles o expulsar', async () => {
   Config.findOne = async () => fixture.config;
   Rule.find = () => ({ sort: async () => fixture.rules });
   Registration.findOne = async () => fixture.record;
@@ -231,8 +232,15 @@ const confirmDeparture = async () => {
   fixture.fetchError = null;
   fixture.absent = true;
   assert.equal((await service.checkRegistration(fixture.guild, fixture.record)).status, 'discord_absent');
-  console.log('✅ Salidas confirmadas, expulsión, permisos, reintentos, reingreso y cambios de configuración verificados');
-})().catch((error) => { console.error(error); process.exitCode = 1; }).finally(() => {
+
+  fixture = makeFixture();
+  fixture.config.kickOnDeparture = false;
+  assert.equal((await confirmDeparture()).status, 'departed', 'Sin la opción activada solo se retiran los roles');
+  assert.equal(fixture.kicked, 0);
+  assert(!fixture.member.roles.cache.has('primary'));
+});
+
+after(() => {
   Config.findOne = originals.config;
   Rule.find = originals.rules;
   Registration.findOne = originals.registration;

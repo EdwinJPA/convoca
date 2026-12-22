@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { after, test } = require('node:test');
 const {
   Client, ComponentType, InteractionType, MessageFlags, ModalSubmitInteraction,
   PermissionFlagsBits, RoleSelectMenuInteraction,
@@ -11,7 +12,7 @@ const { wrapInteractionMethods } = require('../../src/shared/discord/interaction
 const originals = {
   getConfig: registration.getConfig, getRules: registration.getRules,
   saveGuildRule: registration.saveGuildRule, findGuildByName: api.findGuildByName,
-  error: console.error, info: console.info,
+  error: console.error, info: console.log,
 };
 const client = new Client({ intents: [] });
 const userId = '111111111111111111';
@@ -75,9 +76,9 @@ const hasRoleSelect = (body) => body.components?.some((row) => (
   row.components?.some((component) => component.type === ComponentType.RoleSelect)
 ));
 
-(async () => {
+test('el formulario de gremios funciona con el SDK real de Discord', async () => {
   console.error = (...args) => warnings.push(args);
-  console.info = () => {};
+  console.log = () => {};
   registration.getConfig = async () => ({ enabled: true, region: 'americas' });
   registration.getRules = async () => rules;
   registration.saveGuildRule = async ({ entity, tag, primaryRoleId, additionalRoleIds = [] }) => {
@@ -151,17 +152,14 @@ const hasRoleSelect = (body) => body.components?.some((row) => (
   assert.match(requests.at(-1).body.content, /Discord rechazó la actualización del panel/,
     'el mismo panel muestra el error de Discord después del rechazo');
   assert.equal(rules.length, 2, 'una actualización rechazada no guarda un gremio incompleto');
-  console.log('Albion registration modal SDK smoke: OK (modal real, wrapper, webhook, selección de 1 a 25 roles y rechazo 50035)');
-})().catch((error) => {
-  originals.error(error);
-  if (warnings.length) originals.error('Registration test diagnostics:', warnings);
-  process.exitCode = 1;
-}).finally(() => {
+});
+
+after(() => {
   registration.getConfig = originals.getConfig;
   registration.getRules = originals.getRules;
   registration.saveGuildRule = originals.saveGuildRule;
   api.findGuildByName = originals.findGuildByName;
   console.error = originals.error;
-  console.info = originals.info;
+  console.log = originals.info;
   client.destroy();
 });

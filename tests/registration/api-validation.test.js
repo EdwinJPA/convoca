@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { after, test } = require('node:test');
 const api = require('../../src/features/registration/infrastructure/albion-api');
 
 const originalFetch = global.fetch;
@@ -19,7 +20,7 @@ const guildFixture = (name, id, detail) => {
   responses.set(guildPath(id), detail);
 };
 
-(async () => {
+test('la API de Albion se valida antes de aceptar un gremio', async () => {
   global.fetch = async (url) => {
     const parsed = new URL(url);
     const path = `${parsed.pathname.replace('/api/gameinfo', '')}${parsed.search}`;
@@ -100,11 +101,8 @@ const guildFixture = (name, id, detail) => {
   responses.set(searchPath('Player valid'), { Players: [{ Id: 'valid-player', Name: 'Player valid' }] });
   responses.set('/players/valid-player', { Id: 'valid-player', Name: 'Player Valid', GuildId: null });
   assert.equal((await api.findPlayerByName('americas', 'Player valid')).id, 'valid-player');
+});
 
-  console.log('✅ Búsquedas Albion, fichas de gremio incompletas e IDs discordantes verificados');
-})().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-}).finally(() => {
+after(() => {
   global.fetch = originalFetch;
 });

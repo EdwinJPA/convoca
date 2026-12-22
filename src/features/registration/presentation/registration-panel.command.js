@@ -5,6 +5,9 @@ const {
 const { brandFooter } = require('../../../config/brand');
 const albionApi = require('../infrastructure/albion-api');
 const registration = require('../application/registration-service');
+const { createLogger } = require('../../../shared/logger');
+
+const logger = createLogger('registration');
 
 const data = new SlashCommandBuilder()
   .setName('registro-panel')
@@ -46,7 +49,7 @@ const execute = async (interaction) => {
     const message = await interaction.channel.send(panelPayload(config, interaction.client));
     return interaction.editReply(`✅ Panel publicado en ${interaction.channel}: ${message.url}`);
   } catch (error) {
-    console.error('[ERROR] /registro-panel:', error);
+    logger.error('/registro-panel:', error);
     return interaction.editReply('❌ No se pudo publicar el panel. Revisa la configuración y permisos.');
   }
 };
@@ -72,7 +75,7 @@ const handleInteraction = async (interaction) => {
         allowedMentions: { parse: [] },
       });
     } catch (error) {
-      console.error('[WARN] Registro Albion:', error);
+      logger.warn('Registro Albion:', error);
       const message = error instanceof registration.RegistrationError || error instanceof albionApi.AlbionApiError
         ? error.message : 'No se pudo completar el registro. Inténtalo de nuevo más tarde.';
       await interaction.editReply({ content: `❌ ${message}`, allowedMentions: { parse: [] } });

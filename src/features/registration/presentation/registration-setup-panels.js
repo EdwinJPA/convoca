@@ -63,10 +63,11 @@ const buildSummaryEmbed = ({ config, rules, guild }) => {
   const embed = new EmbedBuilder()
     .setTitle('🛡️ Configuración de registro Albion')
     .setColor(COLOR.primary)
-    .setDescription('Cada gremio tiene un rol principal, etiqueta y hasta 24 roles adicionales. El bot confirma las salidas por la API de Albion: si alguien deja su gremio de registro, retira sus roles y lo expulsa, aunque pase a otro gremio configurado.')
+    .setDescription('Cada gremio tiene un rol principal, etiqueta y hasta 24 roles adicionales. El bot confirma las salidas por la API de Albion y retira los roles a quien deja su gremio de registro. La expulsión del servidor es opcional.')
     .addFields(
       { name: 'Servidor Albion', value: config?.region || 'Sin configurar', inline: true },
       { name: 'Auditoría', value: config?.auditChannelId ? `<#${config.auditChannelId}>` : 'Sin configurar', inline: true },
+      { name: 'Al salir del gremio', value: config?.kickOnDeparture ? 'Retirar roles y expulsar' : 'Retirar roles', inline: true },
       { name: 'Permisos del bot', value: permissions },
     );
   return rules.length > 0
@@ -237,6 +238,12 @@ const buildHomeScreen = (state) => {
           disabled: !config?.enabled || rules.length >= registration.MAX_RULES,
         }),
         button({ label: 'Desvincular usuario', action: 'unlink' }),
+        button({
+          label: config?.kickOnDeparture ? 'No expulsar al salir' : 'Expulsar al salir',
+          action: 'toggle-kick',
+          style: config?.kickOnDeparture ? ButtonStyle.Secondary : ButtonStyle.Danger,
+          disabled: !config?.enabled,
+        }),
         button({ label: 'Actualizar', action: 'home' }),
       ),
     ],

@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { after, test } = require('node:test');
 const { MessageFlags, PermissionFlagsBits } = require('discord.js');
 const Config = require('../../src/features/registration/infrastructure/registration-config.model');
 const Rule = require('../../src/features/registration/infrastructure/membership-rule.model');
@@ -14,10 +15,10 @@ const originals = {
   configFind: Config.findOne, configUpdate: Config.findOneAndUpdate,
   ruleFind: Rule.find, ruleFindOne: Rule.findOne, ruleCount: Rule.countDocuments, ruleUpdate: Rule.findOneAndUpdate,
   registrationCount: Registration.countDocuments, registrationUpdate: Registration.updateMany,
-  apiFind: api.findGuildByName, error: console.error, info: console.info, now: Date.now,
+  apiFind: api.findGuildByName, error: console.error, info: console.log, now: Date.now,
 };
 
-(async () => {
+test('el panel de gremios cubre región, auditoría, búsqueda, roles y errores', async () => {
   const guildId = '222222222222222222';
   const userId = '111111111111111111';
   const roleId = '333333333333333333';
@@ -49,7 +50,7 @@ const originals = {
   const warnings = [];
   const stages = [];
   console.error = (...args) => warnings.push(args);
-  console.info = (...args) => stages.push(args);
+  console.log = (...args) => stages.push(args);
   Config.findOne = async () => { configReads += 1; return config; };
   Config.findOneAndUpdate = async (_query, update) => { config = { ...config, ...update.$set }; return config; };
   Rule.find = () => ({ sort: async () => rules });
@@ -352,11 +353,12 @@ const originals = {
   await setup.handleInteraction(denied);
   assert.match(lastPayload(denied).content, /otro administrador/);
   assert(warnings.some(([, detail]) => detail.action === 'add' && detail.code === 50035), 'el rechazo de Discord conserva acción y código para diagnóstico');
-  console.log('Albion registration setup smoke: OK (modales, región, auditoría, búsqueda, roles, errores y límites Discord)');
-})().catch((error) => { console.error = originals.error; console.error(error); process.exitCode = 1; }).finally(() => {
+});
+
+after(() => {
   Config.findOne = originals.configFind; Config.findOneAndUpdate = originals.configUpdate;
   Rule.find = originals.ruleFind; Rule.findOne = originals.ruleFindOne; Rule.countDocuments = originals.ruleCount;
   Rule.findOneAndUpdate = originals.ruleUpdate; Registration.countDocuments = originals.registrationCount;
   Registration.updateMany = originals.registrationUpdate; api.findGuildByName = originals.apiFind;
-  console.error = originals.error; console.info = originals.info; Date.now = originals.now;
+  console.error = originals.error; console.log = originals.info; Date.now = originals.now;
 });

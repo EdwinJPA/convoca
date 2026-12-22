@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { after, test } = require('node:test');
 const { PermissionFlagsBits } = require('discord.js');
 const Registration = require('../../src/features/registration/infrastructure/registration.model');
 const Config = require('../../src/features/registration/infrastructure/registration-config.model');
@@ -55,7 +56,7 @@ const makeFixture = (count = 1) => {
   return f;
 };
 
-(async () => {
+test('el barrido diario recorre todos los registros y aísla los errores', async () => {
   Config.findOne = async () => fixture.config;
   Rule.find = () => ({ sort: async () => fixture.rules });
   api.getPlayer = async (_region, id) => {
@@ -172,8 +173,9 @@ const makeFixture = (count = 1) => {
   assert.equal(fixture.queries.length, 0, 'Sin servidores disponibles no consulta registros ajenos');
   await assert.rejects(service.sweepAllRegistrations(fixture.client, 0), RangeError);
   await assert.rejects(service.sweepAllRegistrations(fixture.client, 1.5), RangeError);
-  console.log('✅ Barrido diario completo, paginación, reingresos, aislamiento de errores y concurrencia verificados');
-})().catch((error) => { originals.error(error); process.exitCode = 1; }).finally(() => {
+});
+
+after(() => {
   Registration.find = originals.find;
   Config.findOne = originals.config;
   Rule.find = originals.rules;
