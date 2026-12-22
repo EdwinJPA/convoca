@@ -1,8 +1,8 @@
 const { ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('discord.js');
 const crud = require('../application/template-crud');
 const { TemplateTransferError } = require('../domain/template-transfer');
-const { checkAuthorizedAccess } = require('../../../middleware/roleCheck');
-const { createErrorEmbed, createInfoEmbed, createSuccessEmbed, safeReply } = require('../../../utils/errorEmbeds');
+const { checkAuthorizedAccess } = require('../../permissions/application/role-check');
+const { createErrorEmbed, createInfoEmbed, createSuccessEmbed, safeReply } = require('../../../shared/discord/status-embeds');
 
 const ensureAccess = async (interaction) => {
   if (await checkAuthorizedAccess(interaction)) return true;

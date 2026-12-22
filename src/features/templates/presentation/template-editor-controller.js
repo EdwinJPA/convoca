@@ -2,8 +2,8 @@ const { MessageFlags } = require('discord.js');
 const editor = require('../application/template-editor-service');
 const screens = require('./template-edit-screens');
 const groupScreens = require('./template-group-screens');
-const { checkAuthorizedAccess } = require('../../../middleware/roleCheck');
-const { createErrorEmbed, createInfoEmbed, createSuccessEmbed, safeReply } = require('../../../utils/errorEmbeds');
+const { checkAuthorizedAccess } = require('../../permissions/application/role-check');
+const { createErrorEmbed, createInfoEmbed, createSuccessEmbed, safeReply } = require('../../../shared/discord/status-embeds');
 
 const context = (interaction, sessionId) => ({
   sessionId,

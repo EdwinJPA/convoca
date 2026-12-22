@@ -1,8 +1,8 @@
 const sessions = require('./template-edit-session-store');
 const domain = require('../domain/template-editor');
-const templateService = require('../../../services/templateService');
-const weaponService = require('../../../services/weaponService');
-const { getOrCreateServer } = require('../../../services/serverService');
+const templateService = require('./template-service');
+const weaponService = require('../../weapons/application/weapon-service');
+const { getOrCreateServer } = require('../../servers/application/server-service');
 
 const optionalHttpUrl = (value, field) => {
   const text = String(value || '').trim();

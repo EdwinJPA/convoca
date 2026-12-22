@@ -1,23 +1,23 @@
-const { getOrCreateServer } = require('../../../services/serverService');
+const { getOrCreateServer } = require('../../servers/application/server-service');
 const {
   getAuthorizedRoles,
   syncAuthorizedRoles,
-} = require('../../../services/authorizedRoleService');
+} = require('../../permissions/application/authorized-role-service');
 const {
   listEconomyRoles,
   syncEconomyRoles,
-} = require('../../../services/economy/economyRoleService');
+} = require('../../economy/application/economy-role-service');
 const {
   clearLogChannel,
   getLogChannel,
   setLogChannel,
-} = require('../../../services/economy/economyService');
+} = require('../../economy/application/economy-service');
 const { PermissionFlagsBits } = require('discord.js');
 const {
   clearTemporaryVoiceGenerators,
   getTemporaryVoiceStatus,
   setTemporaryVoiceGenerators,
-} = require('../../../services/temporaryVoiceService');
+} = require('../../temporary-voice/application/temporary-voice-service');
 const getSetupStatus = async (guild) => {
   await getOrCreateServer(guild.id, guild.name);
   const [authorizedRoles, economyRoles, economyChannelId, temporaryVoiceStatus] = await Promise.all([

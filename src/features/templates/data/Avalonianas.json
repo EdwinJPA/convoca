@@ -1,0 +1,121 @@
+{
+  "title": "Avalonianas",
+  "description": "**📍 Punto de partida:** Se sale desde el **HO principal del gremio**.\n\n**⚔️ Requisitos de equipo:**\n- **DPS (Main y Swaps):** Armas **6.4 despertadas** con **+10% de daño**.\n- **Off Hands:** Calidad **8.3**.\n- **Core:** Debe ser **4.4 despertado** con su **mejor stat**.\n\n**⏰ Organización:**\n- Se lanza el **ping con 15 minutos de anticipación**.\n- Al cumplirse los **15 minutos**, **se parte del HO sin excepciones**.\n- Si alguien no llega a tiempo, **se reemplaza por lista de espera** y **pierde acceso al contenido**.\n\n**💰 Scout:**\nEl scout se paga entre todos, **2M por avaloniana**.\n\nMantén tu build lista y respeta los tiempos. La eficiencia y disciplina garantizan una buena run. 💪",
+  "image": "https://example.com/image.png",
+  "color": "",
+  "url": "",
+  "roles": [],
+  "weapons": {
+    "group_0": {
+      "displayName": "Maza íncubo | Off tank",
+      "defaultEmoji": "1543135218427363379",
+      "data": [
+        {
+          "name": "Maza íncubo",
+          "units": 1,
+          "emoji": "1543135218427363379"
+        }
+      ],
+      "max_players": 1
+    },
+    "healer": {
+      "displayName": "Bastón de forjacorteza | Healer",
+      "defaultEmoji": "1543135190438912031",
+      "data": [
+        {
+          "name": "Bastón de forjacorteza",
+          "units": 1,
+          "emoji": "1543135190438912031"
+        }
+      ],
+      "max_players": 1
+    },
+    "group_5": {
+      "displayName": "Invocador oscuro | Pierce",
+      "defaultEmoji": "1543135285066473543",
+      "data": [
+        {
+          "name": "Invocador oscuro",
+          "units": 1,
+          "emoji": "1543135285066473543"
+        }
+      ],
+      "max_players": 1
+    },
+    "group_6": {
+      "displayName": "Bastón de raíz férrea | Soporte",
+      "defaultEmoji": "1543135189603983420",
+      "data": [
+        {
+          "name": "Bastón de raíz férrea",
+          "units": 1,
+          "image": "",
+          "emoji": "1543135189603983420"
+        }
+      ],
+      "max_players": 1
+    },
+    "group_7": {
+      "displayName": "Falce de cristal | Dagas dobles 1",
+      "defaultEmoji": "1543135303609483264",
+      "data": [
+        {
+          "name": "Falce de cristal",
+          "units": 1,
+          "emoji": "1543135303609483264"
+        }
+      ],
+      "max_players": 1
+    },
+    "group_8": {
+      "displayName": "Falce de cristal | Dagas dobles 2",
+      "defaultEmoji": "1543135303609483264",
+      "data": [
+        {
+          "name": "Falce de cristal",
+          "units": 1,
+          "emoji": "1543135303609483264"
+        }
+      ],
+      "max_players": 1
+    },
+    "group_9": {
+      "displayName": "Falce de cristal | Dagas dobles 3",
+      "defaultEmoji": "1543135303609483264",
+      "data": [
+        {
+          "name": "Falce de cristal",
+          "units": 1,
+          "emoji": "1543135303609483264"
+        }
+      ],
+      "max_players": 1
+    },
+    "group_10": {
+      "displayName": "Falce de cristal | Bastón de criatura infernal",
+      "defaultEmoji": "1543135303609483264",
+      "data": [
+        {
+          "name": "Falce de cristal",
+          "units": 1,
+          "emoji": "1543135303609483264"
+        }
+      ],
+      "max_players": 1
+    },
+    "group_11": {
+      "displayName": "Falce de cristal | Bastón ártico",
+      "defaultEmoji": "1543135303609483264",
+      "data": [
+        {
+          "name": "Falce de cristal",
+          "units": 1,
+          "emoji": "1543135303609483264"
+        }
+      ],
+      "max_players": 1
+    }
+  },
+  "notifyAll": false,
+  "reminder": "5m"
+}

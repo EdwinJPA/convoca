@@ -11,9 +11,9 @@ const {
 } = require('discord.js');
 const editSessions = require('../application/template-edit-session-store');
 const { getGroupEntries, getWeaponCollection } = require('../domain/template-editor');
-const { formatEmoji, toComponentEmoji } = require('../../../utils/emoji');
-const { client } = require('../../../utils/client');
-const { createErrorEmbed, safeReply } = require('../../../utils/errorEmbeds');
+const { formatEmoji, toComponentEmoji } = require('../../../shared/discord/emoji');
+const { client } = require('../../../shared/discord/client');
+const { safeReply } = require('../../../shared/discord/status-embeds');
 
 const getOwnedSession = (interaction, sessionId) => editSessions.getValidSession(
   sessionId,

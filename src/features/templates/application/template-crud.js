@@ -5,8 +5,8 @@ const {
   getTemplateNames,
   getTemplatesByServer,
   updateTemplate,
-} = require('../../../services/templateService');
-const { getOrCreateServer } = require('../../../services/serverService');
+} = require('./template-service');
+const { getOrCreateServer } = require('../../servers/application/server-service');
 const {
   MAX_IMPORT_BYTES,
   TemplateTransferError,

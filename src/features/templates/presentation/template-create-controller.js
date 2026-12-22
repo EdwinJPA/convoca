@@ -1,8 +1,8 @@
 const { ActionRowBuilder, ModalBuilder, TextInputBuilder, TextInputStyle } = require('discord.js');
-const { checkAuthorizedAccess } = require('../../../middleware/roleCheck');
+const { checkAuthorizedAccess } = require('../../permissions/application/role-check');
 const editor = require('../application/template-editor-service');
 const screens = require('./template-edit-screens');
-const { createErrorEmbed, safeReply } = require('../../../utils/errorEmbeds');
+const { createErrorEmbed, safeReply } = require('../../../shared/discord/status-embeds');
 
 const showCreateModal = (interaction) => interaction.showModal(
   new ModalBuilder()

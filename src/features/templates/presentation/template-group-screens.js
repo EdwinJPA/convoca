@@ -10,10 +10,10 @@ const {
 } = require('discord.js');
 const sessions = require('../application/template-edit-session-store');
 const { getGroupEntries, getWeaponCollection } = require('../domain/template-editor');
-const { formatEmoji } = require('../../../utils/emoji');
+const { formatEmoji } = require('../../../shared/discord/emoji');
 const { environmentName } = require('../../../config/environment');
 const { respondPanel } = require('./template-edit-screens');
-const { safeReply } = require('../../../utils/errorEmbeds');
+const { safeReply } = require('../../../shared/discord/status-embeds');
 
 const owned = (interaction, sessionId) => sessions.getValidSession(
   sessionId,

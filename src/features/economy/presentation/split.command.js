@@ -1,0 +1,135 @@
+const { SlashCommandBuilder, EmbedBuilder, MessageFlags, InteractionContextType } = require('discord.js');
+const { brandFooter, buildSupportFields } = require('../../../config/brand');
+const { createErrorEmbed } = require('../../../shared/discord/status-embeds');
+
+module.exports = {
+  data: new SlashCommandBuilder()
+    .setName('split')
+    .setDescription('Calcula la división de botín entre jugadores')
+    .setContexts(InteractionContextType.Guild)
+    .addStringOption(option =>
+      option
+        .setName('motivo')
+        .setDescription('Motivo de la división del botín')
+        .setRequired(true)
+        .setMaxLength(100)
+    )
+    .addIntegerOption(option =>
+      option
+        .setName('cantidad_total')
+        .setDescription('Cantidad total de dinero a dividir')
+        .setRequired(true)
+        .setMinValue(1)
+    )
+    .addIntegerOption(option =>
+      option
+        .setName('jugadores')
+        .setDescription('Número de jugadores entre los que dividir')
+        .setRequired(true)
+        .setMinValue(2)
+        .setMaxValue(20)
+    )
+    .addNumberOption(option =>
+      option
+        .setName('tax')
+        .setDescription('Porcentaje de impuesto a descontar (0-50%)')
+        .setRequired(false)
+        .setMinValue(0)
+        .setMaxValue(50)
+    ),
+
+  async execute(interaction) {
+    try {
+      await interaction.deferReply();
+
+      const motivo = interaction.options.getString('motivo');
+      const cantidadTotal = interaction.options.getInteger('cantidad_total');
+      const jugadores = interaction.options.getInteger('jugadores');
+      const taxPorcentaje = interaction.options.getNumber('tax') || 0;
+
+      const impuesto = Math.floor(cantidadTotal * (taxPorcentaje / 100));
+      const cantidadNeta = cantidadTotal - impuesto;
+
+      const porJugador = Math.floor(cantidadNeta / jugadores);
+      const resto = cantidadNeta % jugadores;
+
+      const resultEmbed = new EmbedBuilder()
+        .setTitle("💰 División de Botín")
+        .setDescription(`**Motivo:** ${motivo}`)
+        .setColor("#00FF00")
+        .addFields([
+          {
+            name: "💵 Cantidad Total",
+            value: `${cantidadTotal.toLocaleString()} monedas`,
+            inline: true
+          },
+          {
+            name: "👥 Jugadores",
+            value: `${jugadores} jugadores`,
+            inline: true
+          },
+          {
+            name: "💰 Por Jugador",
+            value: `${porJugador.toLocaleString()} monedas`,
+            inline: true
+          }
+        ])
+        .setFooter(brandFooter('División'))
+        .setTimestamp();
+
+      if (taxPorcentaje > 0) {
+        resultEmbed.addFields([
+          {
+            name: "🏛️ Impuesto",
+            value: `${taxPorcentaje}% = ${impuesto.toLocaleString()} monedas`,
+            inline: true
+          },
+          {
+            name: "💸 Cantidad Neta",
+            value: `${cantidadNeta.toLocaleString()} monedas`,
+            inline: true
+          },
+          {
+            name: "📊 Desglose",
+            value: `Total: ${cantidadTotal.toLocaleString()}\nImpuesto: -${impuesto.toLocaleString()}\nNeto: ${cantidadNeta.toLocaleString()}`,
+            inline: false
+          }
+        ]);
+      }
+
+      if (resto > 0) {
+        resultEmbed.addFields([
+          {
+            name: "⚠️ Resto",
+            value: `${resto} monedas sobran (no se pueden dividir equitativamente)`,
+            inline: false
+          }
+        ]);
+      }
+
+      resultEmbed.addFields(buildSupportFields());
+
+      await interaction.editReply({
+        embeds: [resultEmbed]
+      });
+    } catch (error) {
+      console.error('[ERROR] Error en comando split:', error);
+
+      const errorEmbed = createErrorEmbed(
+        "Error del Sistema",
+        "Hubo un error ejecutando el comando de división de botín."
+      );
+
+      if (interaction.replied || interaction.deferred) {
+        await interaction.editReply({
+          embeds: [errorEmbed]
+        });
+      } else {
+        await interaction.reply({
+          embeds: [errorEmbed],
+          flags: MessageFlags.Ephemeral
+        });
+      }
+    }
+  }
+};

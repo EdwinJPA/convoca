@@ -234,8 +234,6 @@ const validateWeaponGroup = (session, groupIndex) => {
   };
 };
 
-const cleanWeapon = normalizeWeapon;
-
 const cleanForMongoDB = (data) => {
   if (!data) return data;
   const cleaned = JSON.parse(JSON.stringify(data));

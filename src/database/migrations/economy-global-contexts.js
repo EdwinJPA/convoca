@@ -1,6 +1,6 @@
-const EconomyBalance = require('../models/economy/EconomyBalance');
-const EconomyContext = require('../models/economy/EconomyContext');
-const EconomyLogChannel = require('../models/economy/EconomyLogChannel');
+const EconomyBalance = require('../../features/economy/infrastructure/economy-balance.model');
+const EconomyContext = require('../../features/economy/infrastructure/economy-context.model');
+const EconomyLogChannel = require('../../features/economy/infrastructure/economy-log-channel.model');
 
 const migrateEconomyGlobalContexts = async () => {
   const journal = EconomyBalance.db.collection('economy_scope_migrations');
