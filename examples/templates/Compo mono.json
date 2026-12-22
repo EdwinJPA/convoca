@@ -1,7 +1,8 @@
 {
   "title": "Mono - Open",
   "description": "Tier 8 - Compo para PvP abierto",
-  "image": "https://example.com/image.png",
+  "image": "",
+  "roles": [],
   "weapons": {
     "group_0": {
       "displayName": "Maza",

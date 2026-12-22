@@ -19,7 +19,7 @@ comporten de forma distinta.
 2. El acceso a sesiones debe pasar por el almacén de `application/`; conocer un
    `customId` no debe conceder acceso al estado de otro usuario o servidor.
 3. Los componentes de Discord se construyen en `presentation/`.
-4. `src/commands/utility/template.js` es únicamente la fachada del comando. No
+4. `src/features/templates/presentation/template.command.js` es únicamente la fachada del comando. No
    contiene estado, pantallas ni reglas de negocio.
 5. El enrutador general entrega cada componente a `handleInteraction`; los
    controladores internos son los únicos que interpretan sus identificadores.

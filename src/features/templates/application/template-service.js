@@ -177,54 +177,6 @@ const getTemplateNames = async (serverId, query = '') => {
   }
 };
 
-const migrateTemplatesFromFiles = async (serverId) => {
-  try {
-    const fs = require('fs');
-    const path = require('path');
-
-    const templatesPath = path.join(__dirname, '../data');
-    const templateFiles = fs.readdirSync(templatesPath).filter(file => file.endsWith('.json'));
-
-    const migratedTemplates = [];
-
-    for (const file of templateFiles) {
-      const filePath = path.join(templatesPath, file);
-      const templateData = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-
-      const existingTemplate = await getTemplateByName(templateData.title, serverId);
-
-      if (!existingTemplate) {
-        if (!templateData.url) {
-          templateData.url = "";
-        }
-
-        if (templateData.weapons) {
-          Object.keys(templateData.weapons).forEach(weaponKey => {
-            if (templateData.weapons[weaponKey].data) {
-              templateData.weapons[weaponKey].data.forEach(weapon => {
-                if (!weapon.url) {
-                  weapon.url = "";
-                }
-                if (weapon.sendBuildToPrivate === undefined) {
-                  weapon.sendBuildToPrivate = true;
-                }
-              });
-            }
-          });
-        }
-
-        const template = await createTemplate(templateData, serverId);
-        migratedTemplates.push(template);
-      }
-    }
-
-    return migratedTemplates;
-  } catch (error) {
-    console.error('[ERROR] Error en migrateTemplatesFromFiles:', error);
-    throw error;
-  }
-};
-
 module.exports = {
   TEMPLATE_TITLE_COLLATION,
   getTemplatesByServer,
@@ -233,6 +185,5 @@ module.exports = {
   createTemplate,
   updateTemplate,
   deleteTemplate,
-  getTemplateNames,
-  migrateTemplatesFromFiles
+  getTemplateNames
 };
