@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/images/logo.svg" alt="Logo de Convoca: una C formada por las plazas de una raid con una espada en el centro" width="140">
+</p>
+
 # Convoca
 
 [![CI](https://github.com/EdwinJPA/convoca/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/EdwinJPA/convoca/actions/workflows/ci.yml?query=branch%3Amain)

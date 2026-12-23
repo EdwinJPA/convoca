@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Logo de Convoca">
+<defs>
+<radialGradient id="bg" cx="50%" cy="42%" r="75%"><stop offset="0" stop-color="#26325a"/><stop offset="1" stop-color="#0a0e1c"/></radialGradient>
+<linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="200" y1="110" x2="800" y2="920"><stop offset="0" stop-color="#ffd977"/><stop offset="1" stop-color="#d98a1f"/></linearGradient>
+<linearGradient id="teal" gradientUnits="userSpaceOnUse" x1="560" y1="110" x2="800" y2="300"><stop offset="0" stop-color="#5ff0d0"/><stop offset="1" stop-color="#18b797"/></linearGradient>
+</defs>
+<rect width="1024" height="1024" fill="url(#bg)"/>
+<path d="M792.6 802.6A404 404 0 0 1 594.0 907.6L572.9 805.8A300 300 0 0 0 720.4 727.8Z" fill="url(#gold)"/>
+<path d="M545.2 914.6A404 404 0 0 1 325.0 870.1L373.1 777.9A300 300 0 0 0 536.7 811.0Z" fill="url(#gold)"/>
+<path d="M282.8 844.7A404 404 0 0 1 140.5 670.8L236.1 629.9A300 300 0 0 0 341.8 759.0Z" fill="url(#gold)"/>
+<path d="M123.9 624.3A404 404 0 0 1 123.9 399.7L223.8 428.6A300 300 0 0 0 223.8 595.4Z" fill="url(#gold)"/>
+<path d="M140.5 353.2A404 404 0 0 1 282.8 179.3L341.8 265.0A300 300 0 0 0 236.1 394.1Z" fill="url(#gold)"/>
+<path d="M325.0 153.9A404 404 0 0 1 545.2 109.4L536.7 213.0A300 300 0 0 0 373.1 246.1Z" fill="url(#gold)"/>
+<path d="M594.0 116.4A404 404 0 0 1 792.6 221.4L720.4 296.2A300 300 0 0 0 572.9 218.2Z" fill="url(#teal)"/>
+<g transform="translate(0 -9)">
+<path d="M512 252L562 318V600H512Z" fill="#c3cde4"/>
+<path d="M512 252L462 318V600H512Z" fill="#f5f8ff"/>
+<path d="M388 596H636L656 624L636 652H388L368 624Z" fill="url(#gold)"/>
+<rect x="484" y="652" width="56" height="76" fill="#8a5a22"/>
+<circle cx="512" cy="752" r="38" fill="url(#gold)"/>
+</g>
+</svg>
