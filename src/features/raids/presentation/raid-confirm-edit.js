@@ -158,7 +158,7 @@ async function handleConfirmRaidEdit(interaction) {
   ];
   pendingRaids.delete(draftId);
   await finish(interaction, `✅ Raid **#${draft.raidId}** actualizado correctamente.${formatWarnings(warnings)}`);
-  if (sendsMassNotification) notifyRoleMembers({ guild, raid, roleIds: roles.notify, author: interaction.user });
+  if (sendsMassNotification) void notifyRoleMembers({ guild, raid, roleIds: roles.notify, author: interaction.user });
 }
 
 module.exports = { handleConfirmRaidEdit };

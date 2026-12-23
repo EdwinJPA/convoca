@@ -1,1 +1,1 @@
-require('./app/bootstrap').start();
+void require('./app/bootstrap').start();

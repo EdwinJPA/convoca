@@ -97,7 +97,7 @@ const safeExportFileName = (title) => {
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-zA-Z0-9_-]/g, '_')
     .replace(/_+/g, '_')
-    .replace(/^_+|_+$/g, '')
+    .replace(/^_|_$/g, '')
     .slice(0, 80);
   return `${base || 'template'}.json`;
 };

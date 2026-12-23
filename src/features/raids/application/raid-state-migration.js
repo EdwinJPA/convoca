@@ -4,8 +4,8 @@ const { getTemplateByName } = require('../../templates/application/template-serv
 const WAITLIST_FIELD_NAME = '🕒 Lista de espera';
 const CANNOTGO_FIELD_NAME = '🚫 No puedo ir';
 const MENTION_RE = /<@!?(\d+)>/;
-const WEAPON_LINE_RE = /^(?:<:[^:]+:\d+>\s*)?(.+?)\s+<@!?\d+>\s*$/;
-const WAITLIST_LINE_RE = /^(?:<:[^:]+:\d+>\s*)?(.+?)\s+—\s+<@!?\d+>\s*$/;
+const LEADING_EMOJI_RE = /^<:[^:]+:\d+>/;
+const TRAILING_MENTION_RE = /\s<@!?\d+>$/;
 
 const LOOTERS_PREFIX = '👑 Looters';
 const GROUP_FIELD_RE = /\(\d+\/\d+\):/;
@@ -14,6 +14,15 @@ const LOOTERS_LIMIT_RE = /\((\d+)\/(\d+)\)/;
 const readLines = (field) => {
   const isBlank = typeof field?.value !== 'string' || field.value.replace(/\u200B/g, '').trim() === '';
   return isBlank ? [] : field.value.split('\n').map((line) => line.trim()).filter(Boolean);
+};
+
+const readWeaponName = (line) => (TRAILING_MENTION_RE.test(line)
+  ? line.replace(LEADING_EMOJI_RE, '').replace(TRAILING_MENTION_RE, '').trim()
+  : '');
+
+const readWaitlistWeaponName = (line) => {
+  const label = readWeaponName(line);
+  return label.endsWith(' —') ? label.slice(0, -1).trim() : '';
 };
 
 const findMention = (line) => line.match(MENTION_RE)?.[1] ?? null;
@@ -34,7 +43,7 @@ const readWaitlist = (field, slots) => {
   for (const line of readLines(field)) {
     const userId = findMention(line);
     if (!userId || entries.has(userId)) continue;
-    const weaponName = line.match(WAITLIST_LINE_RE)?.[1].trim();
+    const weaponName = readWaitlistWeaponName(line);
     const slotIds = weaponName
       ? slots.filter((slot) => slot.weaponName === weaponName).map(({ slotId }) => slotId)
       : [];
@@ -62,7 +71,7 @@ const assignGroupMembers = ({ field, group, slots, orphans }) => {
     .sort((a, b) => a.itemIndex - b.itemIndex);
   let discarded = 0;
   for (const line of readLines(field)) {
-    const weaponName = line.match(WEAPON_LINE_RE)?.[1].trim();
+    const weaponName = readWeaponName(line);
     const userId = findMention(line);
     if (!weaponName || !userId) {
       discarded += 1;

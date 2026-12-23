@@ -46,6 +46,27 @@ const logUncontrolledError = (origin, error) => {
   }
 };
 
+const shutDown = async (client) => {
+  const timeout = setTimeout(() => {
+    logger.error('El cierre ordenado superó 10 segundos; terminando el proceso.');
+    process.exit(1);
+  }, 10_000);
+  timeout.unref?.();
+
+  try {
+    await raidRegistry.flushAll();
+    clearAllReminders();
+    if (client?.destroy) await client.destroy();
+    if (mongoose.connection.readyState !== 0) await mongoose.disconnect();
+    clearTimeout(timeout);
+    process.exit(0);
+  } catch (error) {
+    clearTimeout(timeout);
+    logUncontrolledError('Error durante el cierre ordenado', error);
+    process.exit(1);
+  }
+};
+
 const installProcessGuards = (client) => {
   if (!global.__processGuardsInstalled) {
     global.__processGuardsInstalled = true;
@@ -62,27 +83,7 @@ const installProcessGuards = (client) => {
       if (shuttingDown) return;
       shuttingDown = true;
       logger.info('SIGTERM recibido, guardando estado antes de cerrar...');
-
-      const timeout = setTimeout(() => {
-        logger.error('El cierre ordenado superó 10 segundos; terminando el proceso.');
-        process.exit(1);
-      }, 10_000);
-      timeout.unref?.();
-
-      (async () => {
-        try {
-          await raidRegistry.flushAll();
-          clearAllReminders();
-          if (client?.destroy) await client.destroy();
-          if (mongoose.connection.readyState !== 0) await mongoose.disconnect();
-          clearTimeout(timeout);
-          process.exit(0);
-        } catch (error) {
-          clearTimeout(timeout);
-          logUncontrolledError('Error durante el cierre ordenado', error);
-          process.exit(1);
-        }
-      })();
+      void shutDown(client);
     });
   }
 

@@ -157,7 +157,7 @@ async function handleConfirmRaidCreate(interaction) {
   await finish(interaction, `✅ Raid **#${raid.eventId}** publicado correctamente.${formatWarnings(warnings)}`);
 
   rescheduleRaidReminder(raid);
-  if (sendsMassNotification) notifyRoleMembers({ guild, raid, roleIds: roles.notify, author: draft.user });
+  if (sendsMassNotification) void notifyRoleMembers({ guild, raid, roleIds: roles.notify, author: draft.user });
 }
 
 module.exports = { handleConfirmRaidCreate };

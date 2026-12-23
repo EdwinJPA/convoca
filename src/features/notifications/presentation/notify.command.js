@@ -131,8 +131,8 @@ const saveOrRetract = async (event, message) => {
 };
 
 const sendToMembers = async (interaction, { event, recipients, messageUrl }) => {
-  const embed = buildDmEmbed(event, interaction.guild.name, messageUrl);
   try {
+    const embed = buildDmEmbed(event, interaction.guild.name, messageUrl);
     await enqueueDmBatch(interaction.guild.id, async () => {
       const { sent, failed } = await sendDirectMessages(recipients.values(), { embeds: [embed] });
       logger.info(`notify #${event.notifyId}: ${sent} DM enviados, ${failed} fallidos`);
@@ -165,7 +165,7 @@ const createNotification = async (interaction) => {
   if (roles.length === 0) return `✅ Notificación publicada correctamente (ID: \`${event.notifyId}\`).`;
 
   const recipients = members.filter((member) => roles.some(({ id }) => member.roles.cache.has(id)));
-  sendToMembers(interaction, { event, recipients, messageUrl: message.url });
+  void sendToMembers(interaction, { event, recipients, messageUrl: message.url });
   const roleNames = roles.map(({ name }) => `**@${name}**`).join(', ');
   return `✅ Notificación publicada (ID: \`${event.notifyId}\`). Enviando DMs a ${roleNames} (${recipients.size} usuarios)…`;
 };
