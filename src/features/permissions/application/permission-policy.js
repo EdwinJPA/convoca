@@ -11,7 +11,7 @@ const RULES = {
     check: ({ guild, member }) => Boolean(guild && member?.permissions?.has(PermissionFlagsBits.Administrator)),
   },
   authorizedRole: {
-    label: 'Creadores de contenido',
+    label: 'Rol gestor configurado en /setup',
     check: checkAuthorizedRole,
   },
   balanceRole: {
@@ -19,7 +19,7 @@ const RULES = {
     check: ({ guildId, member }) => hasConfiguredEconomyRole(member, guildId),
   },
   everyone: {
-    label: 'Permisos para todo el mundo',
+    label: 'Todos los miembros',
     check: () => true,
   },
 };

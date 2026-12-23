@@ -6,7 +6,7 @@
 
 Bot de Discord para organizar raids de Albion Online: composiciones por armas, inscripciones, lista de espera, asistencia, salas de voz y registro de gremios, sin salir de Discord.
 
-| | |
+| Área | Tecnología |
 | --- | --- |
 | **Bot** | Node.js 22, discord.js 14, Express 5 |
 | **Datos** | MongoDB con Mongoose 9 |
@@ -45,20 +45,127 @@ Una raid de 20 personas necesita armas concretas en cantidades concretas. Coordi
 
 ## Comandos
 
-| Comando | Uso | Acceso |
+Todos funcionan dentro de un servidor. `<valor>` es obligatorio y `[valor]` es opcional; Discord los muestra como campos al escribir el comando. Las horas van en UTC con formato `HH:MM`.
+
+### Quién puede usarlos
+
+| Acceso | Quién lo tiene |
+| --- | --- |
+| 🌐 Todos | Cualquier miembro |
+| 🎯 Gestor | Los roles gestores elegidos en `/setup` y los administradores |
+| 👑 Líder | Quien creó la raid, mientras conserve un rol gestor, y los administradores |
+| 💰 Tesorería | Los roles de balance elegidos en `/setup`. Los administradores también necesitan uno |
+| 🛡️ Administrador | Quien tenga el permiso *Administrador* de Discord |
+
+### Configuración
+
+| Comando | Qué hace | Acceso |
 | --- | --- | --- |
-| `/setup` | Asistente de configuración inicial | Administración |
-| `/raid create · edit · kick · close` | Ciclo de vida de una raid | Administración o rol gestor |
-| `/template list · create · edit · delete · clone · rename · import · export` | Composiciones reutilizables | Administración o rol gestor |
-| `/notify` | Aviso con confirmación de asistencia | Administración o rol gestor |
-| `/split` | Reparto de botín con impuesto | Administración o rol gestor |
-| `/balance` | Deudas, movimientos y ranking | Rol de balance; `ver` es público |
-| `/setup-registro`, `/registro-panel` | Registro de gremios | Administración |
-| `/registro-miembros` | Bienvenida y despedida | Administración |
-| `/setup-utc` | Canal con la hora UTC | Administración |
-| `/mapa` | Jefes y cofres de un mapa de mazmorra | Todos |
-| `/status` | Estado del servidor | Administración |
-| `/show_all_weapons`, `/show_all_categories` | Catálogo de armas | Administración o rol gestor |
+| `/setup` | Abre el asistente: roles gestores, economía, salas de voz temporales y revisión de permisos | 🛡️ Administrador |
+| `/setup-registro` | Configura la región de Albion, los gremios, sus roles y la expulsión opcional | 🛡️ Administrador |
+| `/registro-panel` | Publica en el canal el botón para registrar personajes | 🛡️ Administrador |
+| `/registro-miembros configurar <bienvenida> <despedida>` | Elige los canales de entradas y salidas; deben ser distintos | 🛡️ Administrador |
+| `/registro-miembros estado` | Muestra los canales configurados | 🛡️ Administrador |
+| `/registro-miembros desactivar` | Deja de anunciar entradas y salidas | 🛡️ Administrador |
+| `/setup-utc` | Crea un canal de voz que muestra la hora UTC | 🛡️ Administrador |
+| `/status` | Muestra el estado del bot, la latencia y las plantillas | 🛡️ Administrador |
+
+### Raids
+
+| Comando | Qué hace | Acceso |
+| --- | --- | --- |
+| `/raid create <template> <time> [opciones]` | Prepara una raid y la publica al confirmar | 🎯 Gestor |
+| `/raid edit <raid_id> [opciones]` | Cambia una raid activa | 👑 Líder |
+| `/raid kick <raid_id> <usuario>` | Retira a un participante y da la plaza a la lista de espera | 👑 Líder |
+| `/raid close <raid_id>` | Cierra la raid y sus inscripciones | 👑 Líder |
+
+El `raid_id` son los 6 caracteres del pie del panel. Inscribirse, entrar en la lista de espera o pulsar **No puedo ir** está abierto a todos, salvo que la raid limite los roles.
+
+<details>
+<summary>Opciones de <code>/raid create</code> y <code>/raid edit</code></summary>
+
+| Opción | Valor | Descripción | `create` | `edit` |
+| --- | --- | --- | :-: | :-: |
+| `title` | Texto | Título de la actividad | ✅ | ✅ |
+| `time` | `HH:MM` | Hora UTC; obligatoria al crear | ✅ | ✅ |
+| `description` | Texto | Descripción; hasta 4000 caracteres | ✅ | ✅ |
+| `color` | `#RRGGBB` | Color del panel | ✅ | ✅ |
+| `image` | URL | Imagen del panel | ✅ | ✅ |
+| `reminder` | `10`, `30m`, `1h` | Antelación del recordatorio; `0` lo desactiva al editar | ✅ | ✅ |
+| `roles_to_notify` | Roles | Roles que reciben el aviso | ✅ | ✅ |
+| `roles_to_join` | Roles | Únicos roles que pueden inscribirse; vacío admite a todos | ✅ | ✅ |
+| `excluded_roles` | Roles | Roles que no pueden participar | ✅ | ✅ |
+| `looters` | Número | Máximo de looters, hasta 100; `0` los desactiva al editar | ✅ | ✅ |
+| `thread` | Sí / No | Hilo privado para los inscritos | ✅ | ✅ |
+| `activity_channel` | Canal | Dónde se publica; por defecto, el canal actual | ✅ | — |
+| `activity_category` | Categoría | Dónde se crea la sala de voz | ✅ | — |
+| `voice_visibility_role` | Rol | Quién más puede ver la sala de voz | ✅ | — |
+
+</details>
+
+### Plantillas
+
+| Comando | Qué hace | Acceso |
+| --- | --- | --- |
+| `/template list` | Lista las plantillas del servidor | 🎯 Gestor |
+| `/template create` | Abre el editor con una plantilla nueva | 🎯 Gestor |
+| `/template edit <template>` | Abre el editor con una plantilla existente | 🎯 Gestor |
+| `/template clone <template> <name>` | Copia una plantilla con otro nombre | 🎯 Gestor |
+| `/template rename <template> <new_template_name>` | Cambia el nombre | 🎯 Gestor |
+| `/template delete <template>` | Elimina la plantilla | 🎯 Gestor |
+| `/template export <template>` | Descarga la plantilla en JSON | 🎯 Gestor |
+| `/template import <json> <template_name>` | Crea una plantilla desde un JSON; hay [ejemplos listos](examples/templates) | 🎯 Gestor |
+| `/show_all_weapons` | Lista el catálogo de armas | 🎯 Gestor |
+| `/show_all_categories` | Lista las categorías de armas | 🎯 Gestor |
+
+### Economía
+
+Cada *contexto* es una categoría de deuda, por ejemplo «Reparaciones». Para modificar deudas hace falta un canal de auditoría, que se elige en `/setup`.
+
+| Comando | Qué hace | Acceso |
+| --- | --- | --- |
+| `/balance ver <contexto> <usuario>` | Consulta la deuda de un miembro | 🌐 Todos |
+| `/balance crear-contexto <nombre>` | Crea una categoría | 💰 Tesorería |
+| `/balance contextos` | Lista las categorías y su total | 💰 Tesorería |
+| `/balance eliminar-contexto <contexto> <confirmar>` | Borra la categoría con sus deudas e historial | 💰 Tesorería |
+| `/balance agregar <contexto> <usuario> <cantidad> <motivo>` | Aumenta la deuda | 💰 Tesorería |
+| `/balance quitar <contexto> <usuario> <cantidad> <motivo>` | Reduce la deuda | 💰 Tesorería |
+| `/balance reiniciar <contexto> <usuario>` | Deja la deuda en cero | 💰 Tesorería |
+| `/balance historial <contexto> <usuario>` | Muestra los últimos movimientos | 💰 Tesorería |
+| `/balance ranking <contexto> [cantidad]` | Muestra las mayores deudas | 💰 Tesorería |
+| `/balance pendientes <contexto> [pagina]` | Lista a quienes deben y el total | 💰 Tesorería |
+| `/split <motivo> <cantidad_total> <jugadores> [tax]` | Reparte un botín entre 2 y 20 jugadores, con impuesto opcional | 🎯 Gestor |
+
+### Avisos y utilidades
+
+| Comando | Qué hace | Acceso |
+| --- | --- | --- |
+| `/notify <mensaje> <hora> [rol_1] [rol_2] [rol_3]` | Publica un aviso con confirmación de asistencia; con roles, también escribe por mensaje directo | 🎯 Gestor |
+| `/mapa <datos>` | Muestra los jefes y cofres de un mapa avaloniano a partir de sus datos hexadecimales | 🌐 Todos |
+
+### Ejemplos
+
+```text
+/raid create template:Mazmorra avaloniana time:21:00 reminder:30m looters:2 thread:True
+/raid kick raid_id:8JDXW9 usuario:@Jugador
+/balance agregar contexto:Reparaciones usuario:@Jugador cantidad:250000 motivo:Reparación de equipo
+/split motivo:Mazmorra avaloniana cantidad_total:12500000 jugadores:9 tax:10
+```
+
+### Permisos que necesita el bot
+
+No necesita ser administrador. Concede solo los de las funciones que uses:
+
+| Función | Permisos de Discord |
+| --- | --- |
+| Básico | Ver canales, Enviar mensajes, Insertar enlaces, Adjuntar archivos, Usar emojis externos |
+| Hilo de la raid | Crear hilos privados, Enviar mensajes en hilos, Gestionar hilos |
+| Sala de voz de la raid | Gestionar canales, Gestionar roles, Conectar, Hablar, Video, Usar actividad de voz, Mover miembros |
+| Salas temporales | Gestionar canales, Gestionar roles, Conectar, Mover miembros |
+| Reloj UTC | Gestionar canales, Gestionar roles, Conectar, Establecer estado del canal de voz |
+| Registro de gremios | Gestionar roles, Gestionar apodos y, si activas la expulsión, Expulsar miembros |
+
+El rol del bot debe estar por encima de los roles que asigna. El propietario del servidor conserva siempre su apodo, porque Discord no permite cambiarlo.
 
 ## Arquitectura
 
@@ -141,7 +248,7 @@ Necesitas Node.js 22.12 o superior y una aplicación en el [portal de desarrolla
    | `PORT` | No | Puerto HTTP. Por defecto, 3000 |
    | `LOG_LEVEL` | No | `debug`, `info`, `warn`, `error` o `silent`. Por defecto, `info` |
 
-4. Invita al bot con los scopes `bot` y `applications.commands`. Según las funciones que uses necesitará ver canales, enviar mensajes, insertar enlaces, adjuntar archivos, usar emojis externos, crear y gestionar hilos, gestionar canales y roles, conectar, hablar y transmitir en voz, mover miembros, establecer el estado de los canales de voz, gestionar apodos y, si activas esa opción, expulsar miembros.
+4. Invita al bot con los scopes `bot` y `applications.commands` y los [permisos de las funciones que uses](#permisos-que-necesita-el-bot).
 5. Inicia la base de datos local. La primera vez descarga MongoDB; los datos se conservan en `.data/mongodb`.
 
    ```bash
