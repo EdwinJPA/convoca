@@ -17,7 +17,8 @@ Bot de Discord para organizar raids de Albion Online: composiciones por armas, i
 Una raid de 20 personas necesita armas concretas en cantidades concretas. Coordinarla con mensajes de chat termina en plazas duplicadas, suplentes olvidados y nadie seguro de quién asistió. Convoca convierte esa composición en un panel interactivo donde cada plaza existe, se ocupa y se libera de forma verificable.
 
 <p align="center">
-  <img src="docs/images/raid.png" alt="Raid finalizada con asistencia, looters y lista de espera; los nombres están ocultos" width="320">
+  <img src="docs/images/raid.png" alt="Panel de una raid en Discord con las plazas por arma, un jugador inscrito y los botones de lista de espera, no puedo ir e iniciar evento" width="380">
+  <img src="docs/images/template-editor.png" alt="Editor de plantillas en Discord con la información y los grupos de armas de una composición" width="440">
 </p>
 
 ## Cómo funciona
