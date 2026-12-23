@@ -5,7 +5,7 @@ const economy = require('../application/economy-service');
 const contexts = require('../application/economy-context-service');
 const { hasConfiguredEconomyRole } = require('../application/economy-role-service');
 const { UserError, isUserError } = require('../../../shared/user-error');
-const { formatNumber } = require('../../../shared/format');
+const { formatNumber, pluralize } = require('../../../shared/format');
 const { createLogger } = require('../../../shared/logger');
 
 const logger = createLogger('economy');
@@ -235,7 +235,7 @@ const deleteContext = async (interaction, context) => {
       { name: 'Movimientos eliminados', value: formatNumber(transactionsDeleted), inline: true },
     ));
   const warning = published ? '' : ' ⚠️ La eliminación se completó, pero no se pudo publicar en el canal de auditoría.';
-  return reply(interaction, `✅ Contexto **${name}** eliminado: **${formatNumber(balancesDeleted)}** registros de deuda y **${formatNumber(transactionsDeleted)}** movimientos.${warning}`);
+  return reply(interaction, `✅ Contexto **${name}** eliminado: **${pluralize(balancesDeleted, 'registro', 'registros')}** de deuda y **${pluralize(transactionsDeleted, 'movimiento', 'movimientos')}**.${warning}`);
 };
 
 const readReason = ({ options }) => {

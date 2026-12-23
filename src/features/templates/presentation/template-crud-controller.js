@@ -1,5 +1,7 @@
 const { ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('discord.js');
-const { createErrorEmbed, createInfoEmbed, createSuccessEmbed, safeReply } = require('../../../shared/discord/status-embeds');
+const {
+  createErrorEmbed, createInfoEmbed, createSuccessEmbed, createWarningEmbed, safeReply,
+} = require('../../../shared/discord/status-embeds');
 const { createLogger } = require('../../../shared/logger');
 const { checkAuthorizedAccess } = require('../../permissions/application/role-check');
 const crud = require('../application/template-crud');
@@ -104,7 +106,7 @@ const executeDelete = withAccess('Error al eliminar', async (interaction) => {
     new ButtonBuilder().setCustomId(`${CANCEL_PREFIX}${template._id}`).setLabel('Cancelar').setStyle(ButtonStyle.Secondary),
   );
   return {
-    ...showError('Confirmar eliminación', `¿Eliminar definitivamente **${template.title}**? Esta acción no se puede deshacer.`),
+    ...showEmbed(createWarningEmbed('Confirmar eliminación', `¿Eliminar definitivamente **${template.title}**? Esta acción no se puede deshacer.`)),
     components: [buttons],
   };
 });

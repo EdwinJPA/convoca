@@ -54,7 +54,7 @@ test('publica la notificación y avisa solo a los miembros humanos con el rol', 
   const interaction = createInteraction({ members: [target, other, bot], role: ROLE });
   await execute(interaction);
   await limiter.enqueueDmBatch('guild', async () => {});
-  assert.match(interaction.replies[0].content, /\*\*@Tank\*\* \(1 usuarios\)/);
+  assert.match(interaction.replies[0].content, /\*\*@Tank\*\* \(1 usuario\)/);
   assert.ok(titles(interaction.posted.payloads[0]).includes('⏳ Sin responder (2)'));
   assert.deepEqual([target, other, bot].map(({ received }) => received.length), [1, 0, 0]);
 });

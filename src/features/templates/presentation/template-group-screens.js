@@ -11,7 +11,6 @@ const {
 const sessions = require('../application/template-edit-session-store');
 const { getGroupEntries, getWeaponCollection } = require('../domain/template-editor');
 const { formatEmoji } = require('../../../shared/discord/emoji');
-const { environmentName } = require('../../../config/environment');
 const { respondPanel } = require('./template-edit-screens');
 const { safeReply } = require('../../../shared/discord/status-embeds');
 
@@ -158,7 +157,7 @@ const showGroupEmojiCategories = async (
   return respondPanel(interaction, {
     embeds: [new EmbedBuilder()
       .setTitle('Elige el icono del grupo')
-      .setDescription(`Selecciona primero una familia. Solo se muestran emojis de armas del catálogo de **${environmentName()}**.`)
+      .setDescription('Selecciona primero una familia de armas.')
       .setColor(0xf1c40f)
       .setFooter({ text: `Familias · Página ${paged.page + 1}/${paged.pageCount}` })],
     components: [

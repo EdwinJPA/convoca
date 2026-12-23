@@ -20,6 +20,7 @@ const {
   enqueueDmBatch,
   formatRetryAfter,
 } = require('../../../shared/discord/notification-limiter');
+const { pluralize } = require('../../../shared/format');
 const { createLogger } = require('../../../shared/logger');
 
 const logger = createLogger('notifications');
@@ -167,7 +168,7 @@ const createNotification = async (interaction) => {
   const recipients = members.filter((member) => roles.some(({ id }) => member.roles.cache.has(id)));
   void sendToMembers(interaction, { event, recipients, messageUrl: message.url });
   const roleNames = roles.map(({ name }) => `**@${name}**`).join(', ');
-  return `✅ Notificación publicada (ID: \`${event.notifyId}\`). Enviando DMs a ${roleNames} (${recipients.size} usuarios)…`;
+  return `✅ Notificación publicada (ID: \`${event.notifyId}\`). Enviando DMs a ${roleNames} (${pluralize(recipients.size, 'usuario', 'usuarios')})…`;
 };
 
 const execute = async (interaction) => {
