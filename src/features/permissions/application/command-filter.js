@@ -10,7 +10,6 @@ const MANAGERS = ['admin', 'authorizedRole'];
 const COMMAND_POLICIES = {
   balance: ['balanceRole'],
   'balance ver': ['everyone'],
-  mapa: ['everyone'],
   notify: MANAGERS,
   raid: MANAGERS,
   'registro-miembros': ADMIN,

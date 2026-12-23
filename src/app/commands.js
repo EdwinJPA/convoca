@@ -1,5 +1,4 @@
 const commands = [
-  require('../features/dungeon-decoder/presentation/map.command'),
   require('../features/economy/presentation/balance.command'),
   require('../features/economy/presentation/split.command'),
   require('../features/member-logs/presentation/member-logs.command'),

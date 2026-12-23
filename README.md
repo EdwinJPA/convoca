@@ -44,7 +44,6 @@ Una raid de 20 personas necesita armas concretas en cantidades concretas. Coordi
 - **Registro de gremios:** valida personajes con la API de Albion, asigna roles y revisa la pertenencia a diario. Expulsar a quien deja el gremio es opcional.
 - **Economía:** deudas por categoría con historial y canal de auditoría, y reparto de botín.
 - **Servidor:** salas de voz temporales, bienvenida y despedida, reloj UTC y notificaciones con confirmación.
-- **Mazmorras:** `/mapa` interpreta los datos hexadecimales de un mapa avaloniano.
 - **Privacidad:** el bot no lee mensajes; no pide el permiso *Message Content*.
 
 ## Comandos
@@ -140,12 +139,11 @@ Cada *contexto* es una categoría de deuda, por ejemplo «Reparaciones». Para m
 | `/balance pendientes <contexto> [pagina]` | Lista a quienes deben y el total | 💰&nbsp;Tesorería |
 | `/split <motivo> <cantidad_total> <jugadores> [tax]` | Reparte un botín entre 2 y 20 jugadores, con impuesto opcional | 🎯&nbsp;Gestor |
 
-### Avisos y utilidades
+### Avisos
 
 | Comando | Qué hace | Acceso |
 | --- | --- | --- |
 | `/notify <mensaje> <hora> [rol_1] [rol_2] [rol_3]` | Publica un aviso con confirmación de asistencia; con roles, también escribe por mensaje directo | 🎯&nbsp;Gestor |
-| `/mapa <datos>` | Muestra los jefes y cofres de un mapa avaloniano a partir de sus datos hexadecimales | 🌐&nbsp;Todos |
 
 ### Ejemplos
 

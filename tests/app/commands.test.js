@@ -8,7 +8,7 @@ const { client } = require('../../src/shared/discord/client');
 after(() => client.destroy());
 
 const EXPECTED = [
-  'balance', 'mapa', 'notify', 'raid', 'registro-miembros', 'registro-panel', 'setup', 'setup-registro',
+  'balance', 'notify', 'raid', 'registro-miembros', 'registro-panel', 'setup', 'setup-registro',
   'setup-utc', 'show_all_categories', 'show_all_weapons', 'split', 'status', 'template',
 ];
 
