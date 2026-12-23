@@ -83,6 +83,7 @@ test('el reloj UTC se actualiza y se recupera', async () => {
   assert.equal(first.channel.options.type, ChannelType.GuildVoice);
   assert(first.channel.options.permissionOverwrites[0].deny.includes(PermissionFlagsBits.Connect));
   assert(first.channel.options.permissionOverwrites[1].allow.includes(PermissionFlagsBits.SetVoiceChannelStatus));
+  assert(first.channel.options.permissionOverwrites[1].allow.includes(PermissionFlagsBits.Connect));
   assert.equal(config.channelId, first.channel.id);
   assert.equal(restCalls[0].route, Routes.channelVoiceStatus(first.channel.id));
   assert.match(restCalls[0].payload.body.status, /^\d{2}:\d{2} UTC$/);

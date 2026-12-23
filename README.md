@@ -140,7 +140,7 @@ Necesitas Node.js 22.12 o superior y una aplicación en el [portal de desarrolla
    | `PORT` | No | Puerto HTTP. Por defecto, 3000 |
    | `LOG_LEVEL` | No | `debug`, `info`, `warn`, `error` o `silent`. Por defecto, `info` |
 
-4. Invita al bot con los scopes `bot` y `applications.commands`. Según las funciones que uses necesitará ver canales, enviar mensajes, insertar enlaces, adjuntar archivos, usar emojis externos, crear y gestionar hilos, gestionar canales y roles, conectar y mover miembros, gestionar apodos y, si activas esa opción, expulsar miembros.
+4. Invita al bot con los scopes `bot` y `applications.commands`. Según las funciones que uses necesitará ver canales, enviar mensajes, insertar enlaces, adjuntar archivos, usar emojis externos, crear y gestionar hilos, gestionar canales y roles, conectar, hablar y transmitir en voz, mover miembros, establecer el estado de los canales de voz, gestionar apodos y, si activas esa opción, expulsar miembros.
 5. Inicia la base de datos local. La primera vez descarga MongoDB; los datos se conservan en `.data/mongodb`.
 
    ```bash

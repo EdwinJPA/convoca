@@ -65,6 +65,7 @@ const setupUtcClock = async ({ guild, updatedBy, client = guild.client }) => {
         id: guild.members.me.id,
         allow: [
           PermissionFlagsBits.ViewChannel,
+          PermissionFlagsBits.Connect,
           PermissionFlagsBits.ManageChannels,
           PermissionFlagsBits.SetVoiceChannelStatus,
         ],
