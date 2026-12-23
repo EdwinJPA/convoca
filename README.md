@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/logo.svg" alt="Logo de Convoca: una C formada por las plazas de una raid con una espada en el centro" width="140">
+  <img src="docs/images/banner.svg" alt="Mesa redonda con forma de C sobre un mapa, con un arma en cada plaza; una ruta de puntos lleva al último jugador hasta la suya" width="100%">
 </p>
 
 # Convoca
@@ -248,7 +248,7 @@ Necesitas Node.js 22.12 o superior y una aplicación en el [portal de desarrolla
    | `GUILD_ID` | No | Si existe, activa el modo desarrollo y registra los comandos solo en ese servidor |
    | `BOT_OWNER_ID` | No | Usuario mostrado como contacto de soporte |
    | `REGISTRATION_COMMAND_GUILD_IDS` | No | Servidores que reciben al instante los paneles de registro, separados por comas |
-   | `BRAND_ICON_URL` | No | Icono de los embeds |
+   | `BRAND_ICON_URL` | No | Icono de los embeds. Puedes usar la URL pública del [logo](docs/images/logo.png) |
    | `PORT` | No | Puerto HTTP. Por defecto, 3000 |
    | `LOG_LEVEL` | No | `debug`, `info`, `warn`, `error` o `silent`. Por defecto, `info` |
 
