@@ -6,127 +6,127 @@
   "weapons": {
     "group_0": {
       "displayName": "Maza",
-      "defaultEmoji": "1286453830292344942",
+      "defaultEmoji": "1543135216464560188",
       "data": [
         {
           "name": "Maza",
           "units": 1,
           "image": "",
-          "emoji": "1286453830292344942"
+          "emoji": "1543135216464560188"
         }
       ]
     },
     "group_4": {
       "displayName": "Stoppers",
-      "defaultEmoji": "1286454706578657382",
+      "defaultEmoji": "1543135289994641469",
       "data": [
         {
           "name": "Gran bastón arcano",
           "units": 1,
           "image": "",
-          "emoji": "1286454706578657382"
+          "emoji": "1543135289994641469"
         },
         {
           "name": "Maza pesada",
           "units": 1,
           "image": "",
-          "emoji": "1286453824827031552"
+          "emoji": "1543135174529777694"
         },
         {
           "name": "Martillo",
           "units": 1,
           "image": "",
-          "emoji": "1286454020675862549"
+          "emoji": "1543135211548581989"
         }
       ]
     },
     "group_3": {
       "displayName": "Healers",
-      "defaultEmoji": "1286453963209707572",
+      "defaultEmoji": "1543135213691994192",
       "data": [
         {
           "name": "Santificador",
           "units": 2,
           "image": "",
-          "emoji": "1286453963209707572"
+          "emoji": "1543135213691994192"
         },
         {
           "name": "Bastón caído",
           "units": 1,
           "image": "",
-          "emoji": "1286453946659115090"
+          "emoji": "1543135201754878042"
         },
         {
           "name": "Bastón de forjacorteza",
           "units": 1,
           "image": "",
-          "emoji": "1426361624725422143"
+          "emoji": "1543135190438912031"
         }
       ]
     },
     "group_23": {
       "displayName": "Soportes",
-      "defaultEmoji": "1286453847782457364",
+      "defaultEmoji": "1543135194062651442",
       "data": [
         {
           "name": "Juradores",
           "units": 1,
           "image": "",
-          "emoji": "1286453847782457364"
+          "emoji": "1543135194062651442"
         },
         {
           "name": "Locus malévolo",
           "units": 1,
           "image": "",
-          "emoji": "1286454701075992697"
+          "emoji": "1543135140782415893"
         },
         {
           "name": "Bastón de maldición de vida",
           "units": 1,
           "image": "",
-          "emoji": "1286454262666104892"
+          "emoji": "1543135287981506630"
         },
         {
           "name": "Bastón enraizado",
           "units": 1,
           "image": "",
-          "emoji": "1286453627623440394"
+          "emoji": "1543135184851959809"
         }
       ]
     },
     "group_21": {
       "displayName": "DPS",
-      "defaultEmoji": "1286454042263945248",
+      "defaultEmoji": "1543135232658776144",
       "data": [
         {
           "name": "Prisma de hielos",
           "units": 1,
           "image": "",
-          "emoji": "1286454042263945248"
+          "emoji": "1543135232658776144"
         },
         {
           "name": "Invocador oscuro",
           "units": 1,
           "image": "",
-          "emoji": "1286454278868832256"
+          "emoji": "1543135285066473543"
         },
         {
           "name": "Brazales de batalla",
           "units": 3,
           "image": "",
-          "emoji": "1286453860919021609"
+          "emoji": "1543135242859053136"
         },
         {
           "name": "Guanteletes de púas",
           "units": 1,
           "image": "",
-          "emoji": "1286453878648344606"
+          "emoji": "1543135206133858325"
         },
         {
           "name": "Bastón astral",
           "units": 1,
           "image": "",
-          "emoji": "1286454711649697802"
+          "emoji": "1543135254276210728"
         }
       ]
     }

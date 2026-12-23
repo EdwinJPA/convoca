@@ -1,5 +1,6 @@
 const Weapon = require('../infrastructure/weapon.model');
 const { loadAllCatalogs, loadWeapons } = require('../infrastructure/weapon-catalog');
+const { createEmojiTranslator, translateEmojis } = require('../domain/emoji-translation');
 const { createLogger } = require('../../../shared/logger');
 
 const logger = createLogger('weapons');
@@ -115,6 +116,11 @@ const buildWeaponSeedOps = (catalog) => {
 
 const loadKnownEmojiIds = () => new Set(loadAllCatalogs().flatMap((catalog) => buildWeaponSeedOps(catalog).emojiIds));
 
+const adaptEmojisToCurrentCatalog = (weapons) => translateEmojis(
+  weapons,
+  createEmojiTranslator({ current: loadWeapons(), known: loadAllCatalogs() }),
+);
+
 const seedWeaponsFromCatalog = async () => {
   const { ops, emojiIds } = buildWeaponSeedOps(loadWeapons());
 
@@ -145,6 +151,7 @@ const seedWeaponsFromCatalog = async () => {
 };
 
 module.exports = {
+  adaptEmojisToCurrentCatalog,
   getAllWeapons,
   getWeaponsByCategory,
   getWeaponCategories,

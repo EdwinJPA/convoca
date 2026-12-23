@@ -7,6 +7,7 @@ const {
   updateTemplate,
 } = require('./template-service');
 const { getOrCreateServer } = require('../../servers/application/server-service');
+const { adaptEmojisToCurrentCatalog } = require('../../weapons/application/weapon-service');
 const {
   MAX_IMPORT_BYTES,
   TemplateTransferError,
@@ -109,7 +110,7 @@ const importTemplate = async ({ guildId, guildName, templateName, attachment, fe
   if (await getTemplateByName(name, guildId)) return { status: 'conflict' };
   const json = await downloadAttachment(attachment, fetchImpl);
   const data = parseTemplateImport(json, name);
-  const template = await createTemplate(data, guildId);
+  const template = await createTemplate({ ...data, weapons: adaptEmojisToCurrentCatalog(data.weapons) }, guildId);
   return { status: 'created', template };
 };
 
