@@ -212,7 +212,7 @@ const buildHeaderFields = (raid, state, isClosed) => [
     name: 'Hora de la actividad:',
     value: `<t:${raid.eventTimestamp}:F> (<t:${raid.eventTimestamp}:R>)`,
   },
-  { name: 'Armas a utilizar:', value: 'Revisa la lista de armas en el mensaje anclado.' },
+  !isClosed && { name: 'Armas a utilizar:', value: 'Elige la tuya en el menú de abajo.' },
   raid.rolesToJoin?.length > 0 && {
     name: 'Roles que pueden inscribirse:',
     value: raid.rolesToJoin.map((roleId) => `<@&${roleId}>`).join(', '),
