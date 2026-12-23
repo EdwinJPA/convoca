@@ -114,7 +114,7 @@ El detalle está en [docs/architecture.md](docs/architecture.md).
 
 ## Instalación
 
-Necesitas Node.js 22.12 o superior, una base de datos MongoDB y una aplicación en el [portal de desarrolladores de Discord](https://discord.com/developers/applications).
+Necesitas Node.js 22.12 o superior y una aplicación en el [portal de desarrolladores de Discord](https://discord.com/developers/applications).
 
 1. Clona el proyecto e instala las dependencias.
 
@@ -132,7 +132,7 @@ Necesitas Node.js 22.12 o superior, una base de datos MongoDB y una aplicación 
    | --- | --- | --- |
    | `DISCORD_TOKEN` | Sí | Token del bot. También se acepta `TOKEN` |
    | `CLIENT_ID` | Sí | ID de la aplicación |
-   | `MONGODB_URI` | Sí | Cadena de conexión. Usa una base distinta por entorno |
+   | `MONGODB_URI` | Sí | Cadena de conexión. El ejemplo apunta a la base de datos local |
    | `GUILD_ID` | No | Si existe, activa el modo desarrollo y registra los comandos solo en ese servidor |
    | `BOT_OWNER_ID` | No | Usuario mostrado como contacto de soporte |
    | `REGISTRATION_COMMAND_GUILD_IDS` | No | Servidores que reciben al instante los paneles de registro, separados por comas |
@@ -141,7 +141,13 @@ Necesitas Node.js 22.12 o superior, una base de datos MongoDB y una aplicación 
    | `LOG_LEVEL` | No | `debug`, `info`, `warn`, `error` o `silent`. Por defecto, `info` |
 
 4. Invita al bot con los scopes `bot` y `applications.commands`. Según las funciones que uses necesitará ver canales, enviar mensajes, insertar enlaces, adjuntar archivos, usar emojis externos, crear y gestionar hilos, gestionar canales y roles, conectar y mover miembros, gestionar apodos y, si activas esa opción, expulsar miembros.
-5. Inicia el bot y ejecuta `/setup` en tu servidor.
+5. Inicia la base de datos local. La primera vez descarga MongoDB; los datos se conservan en `.data/mongodb`.
+
+   ```bash
+   npm run db:local
+   ```
+
+6. Inicia el bot en otra terminal y ejecuta `/setup` en tu servidor.
 
    ```bash
    npm run dev
@@ -164,6 +170,7 @@ Los emojis de las armas pertenecen a la aplicación de Discord que los subió. C
 | Comando | Acción |
 | --- | --- |
 | `npm run dev` | Inicia con recarga y `.env` |
+| `npm run db:local` | Inicia un MongoDB local y persistente, sin instalarlo |
 | `npm start` | Inicia con las variables del sistema |
 | `npm run check` | ESLint y todas las pruebas |
 | `npm test` | Todas las pruebas; no necesitan Discord ni una base de datos propia |

@@ -8,6 +8,9 @@ node_modules/
 *.pem
 *.key
 
+# Local database
+.data/
+
 # Logs
 logs/
 *.log

@@ -23,6 +23,7 @@
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch --env-file=.env src/index.js",
+    "db:local": "node scripts/local-database.js",
     "commands:deploy": "node --env-file-if-exists=.env scripts/commands.js deploy",
     "commands:list": "node --env-file-if-exists=.env scripts/commands.js list",
     "commands:clear": "node --env-file-if-exists=.env scripts/commands.js clear",
