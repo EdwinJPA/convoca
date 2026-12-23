@@ -1,6 +1,7 @@
 const { SlashCommandBuilder, EmbedBuilder, MessageFlags, InteractionContextType } = require('discord.js');
 const { brandFooter, buildSupportFields } = require('../../../config/brand');
 const { createErrorEmbed } = require('../../../shared/discord/status-embeds');
+const { formatNumber } = require('../../../shared/format');
 const { createLogger } = require('../../../shared/logger');
 
 const logger = createLogger('economy');
@@ -63,7 +64,7 @@ module.exports = {
         .addFields([
           {
             name: "💵 Cantidad Total",
-            value: `${totalAmount.toLocaleString()} monedas`,
+            value: `${formatNumber(totalAmount)} monedas`,
             inline: true
           },
           {
@@ -73,7 +74,7 @@ module.exports = {
           },
           {
             name: "💰 Por Jugador",
-            value: `${amountPerPlayer.toLocaleString()} monedas`,
+            value: `${formatNumber(amountPerPlayer)} monedas`,
             inline: true
           }
         ])
@@ -84,17 +85,17 @@ module.exports = {
         resultEmbed.addFields([
           {
             name: "🏛️ Impuesto",
-            value: `${taxPercentage}% = ${taxAmount.toLocaleString()} monedas`,
+            value: `${taxPercentage}% = ${formatNumber(taxAmount)} monedas`,
             inline: true
           },
           {
             name: "💸 Cantidad Neta",
-            value: `${netAmount.toLocaleString()} monedas`,
+            value: `${formatNumber(netAmount)} monedas`,
             inline: true
           },
           {
             name: "📊 Desglose",
-            value: `Total: ${totalAmount.toLocaleString()}\nImpuesto: -${taxAmount.toLocaleString()}\nNeto: ${netAmount.toLocaleString()}`,
+            value: `Total: ${formatNumber(totalAmount)}\nImpuesto: -${formatNumber(taxAmount)}\nNeto: ${formatNumber(netAmount)}`,
             inline: false
           }
         ]);

@@ -5,6 +5,7 @@ const economy = require('../application/economy-service');
 const contexts = require('../application/economy-context-service');
 const { hasConfiguredEconomyRole } = require('../application/economy-role-service');
 const { UserError, isUserError } = require('../../../shared/user-error');
+const { formatNumber } = require('../../../shared/format');
 const { createLogger } = require('../../../shared/logger');
 
 const logger = createLogger('economy');
@@ -68,7 +69,6 @@ const data = new SlashCommandBuilder()
       .setDescription('Página del listado de personas con saldo (20 por página)')
       .setMinValue(1)));
 
-const formatAmount = (amount) => new Intl.NumberFormat('es-CO').format(amount);
 const reply = (interaction, content) => interaction.editReply({ content, allowedMentions: { parse: [] } });
 const safeText = (value) => escapeMarkdown(String(value || '').replace(/\s+/g, ' '));
 
@@ -104,9 +104,9 @@ const buildMovementEmbed = (interaction, { context, type, userId, amount, previo
       { name: 'Contexto', value: safeText(context.name), inline: true },
       { name: 'Usuario', value: `<@${userId}>`, inline: true },
       { name: 'Responsable', value: `<@${interaction.user.id}>`, inline: true },
-      { name: 'Cantidad', value: formatAmount(amount), inline: true },
-      { name: 'Deuda anterior', value: formatAmount(previousBalance), inline: true },
-      { name: 'Deuda actual', value: formatAmount(newBalance), inline: true },
+      { name: 'Cantidad', value: formatNumber(amount), inline: true },
+      { name: 'Deuda anterior', value: formatNumber(previousBalance), inline: true },
+      { name: 'Deuda actual', value: formatNumber(newBalance), inline: true },
       { name: 'Motivo', value: safeText(reason) },
     )
 );
@@ -128,7 +128,7 @@ const requireAuditChannel = async ({ guild, guildId }) => {
 const getTargetId = ({ options }) => options.getUser('usuario', true).id;
 
 const formatPeople = (people, offset) => people
-  .map(({ userId, balance }, index) => `${offset + index + 1}. <@${userId}> — ${formatAmount(balance)}`)
+  .map(({ userId, balance }, index) => `${offset + index + 1}. <@${userId}> — ${formatNumber(balance)}`)
   .join('\n');
 
 const createContext = async (interaction) => {
@@ -149,7 +149,7 @@ const listContexts = async (interaction) => {
   let content = `**Contextos de balance del servidor (${available.length})**`;
   let shown = 0;
   for (const { name, slug } of available) {
-    const line = `\n• ${safeText(name)} — Deuda: **${formatAmount(totals.get(slug)?.totalDebt ?? 0)}**`;
+    const line = `\n• ${safeText(name)} — Deuda: **${formatNumber(totals.get(slug)?.totalDebt ?? 0)}**`;
     if (content.length + line.length > MAX_CONTEXT_LIST_LENGTH) break;
     content += line;
     shown += 1;
@@ -164,7 +164,7 @@ const showPending = async (interaction, context) => {
     context.slug,
     interaction.options.getInteger('pagina') ?? 1,
   );
-  const summary = `**Pagos pendientes · ${safeText(context.name)}**\nPersonas con saldo: **${formatAmount(personCount)}**\nTotal a pagar: **${formatAmount(totalDebt)}**`;
+  const summary = `**Pagos pendientes · ${safeText(context.name)}**\nPersonas con saldo: **${formatNumber(personCount)}**\nTotal a pagar: **${formatNumber(totalDebt)}**`;
   if (!personCount) {
     return reply(interaction, `${summary}\n\nNo hay personas con saldo pendiente en este contexto.`);
   }
@@ -195,7 +195,7 @@ const showRanking = async (interaction, context) => {
 const showBalance = async (interaction, context) => {
   const userId = getTargetId(interaction);
   const amount = await economy.getBalance(interaction.guildId, context.slug, userId);
-  return reply(interaction, `**${safeText(context.name)}** · <@${userId}>: **${formatAmount(amount)}** de deuda`);
+  return reply(interaction, `**${safeText(context.name)}** · <@${userId}>: **${formatNumber(amount)}** de deuda`);
 };
 
 const showHistory = async (interaction, context) => {
@@ -209,7 +209,7 @@ const showHistory = async (interaction, context) => {
     .setDescription(`Usuario: <@${userId}>`)
     .setColor(0x5865f2)
     .addFields(...movements.map(({ type, amount, createdAt, executorId, description }) => ({
-      name: `${MOVEMENTS[type]?.history || '•'} ${formatAmount(amount)} · <t:${Math.floor(createdAt.getTime() / 1000)}:f>`,
+      name: `${MOVEMENTS[type]?.history || '•'} ${formatNumber(amount)} · <t:${Math.floor(createdAt.getTime() / 1000)}:f>`,
       value: [`Por <@${executorId}>`, safeText(description).slice(0, 200)].filter(Boolean).join(' · '),
     })));
   return interaction.editReply({ embeds: [embed], allowedMentions: { parse: [] } });
@@ -231,11 +231,11 @@ const deleteContext = async (interaction, context) => {
     .addFields(
       { name: 'Contexto', value: name },
       { name: 'Responsable', value: `<@${interaction.user.id}>` },
-      { name: 'Registros de deuda eliminados', value: formatAmount(balancesDeleted), inline: true },
-      { name: 'Movimientos eliminados', value: formatAmount(transactionsDeleted), inline: true },
+      { name: 'Registros de deuda eliminados', value: formatNumber(balancesDeleted), inline: true },
+      { name: 'Movimientos eliminados', value: formatNumber(transactionsDeleted), inline: true },
     ));
   const warning = published ? '' : ' ⚠️ La eliminación se completó, pero no se pudo publicar en el canal de auditoría.';
-  return reply(interaction, `✅ Contexto **${name}** eliminado: **${formatAmount(balancesDeleted)}** registros de deuda y **${formatAmount(transactionsDeleted)}** movimientos.${warning}`);
+  return reply(interaction, `✅ Contexto **${name}** eliminado: **${formatNumber(balancesDeleted)}** registros de deuda y **${formatNumber(transactionsDeleted)}** movimientos.${warning}`);
 };
 
 const readReason = ({ options }) => {
@@ -272,7 +272,7 @@ const moveBalance = (type) => async (interaction, context) => {
     buildMovementEmbed(interaction, { context, type, userId, ...movement }),
   );
   const warning = published ? '' : ' ⚠️ El movimiento se guardó, pero no se pudo publicar en el canal de auditoría.';
-  return reply(interaction, `✅ **${safeText(context.name)}** · <@${userId}> · Deuda: ${formatAmount(movement.previousBalance)} → **${formatAmount(movement.newBalance)}**.${warning}`);
+  return reply(interaction, `✅ **${safeText(context.name)}** · <@${userId}> · Deuda: ${formatNumber(movement.previousBalance)} → **${formatNumber(movement.newBalance)}**.${warning}`);
 };
 
 const GUILD_ACTIONS = { 'crear-contexto': createContext, contextos: listContexts };

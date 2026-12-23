@@ -11,6 +11,7 @@ const {
 } = require('discord.js');
 const editSessions = require('../application/template-edit-session-store');
 const { getGroupEntries, getWeaponCollection } = require('../domain/template-editor');
+const { pluralize } = require('../../../shared/format');
 const { formatEmoji, toComponentEmoji } = require('../../../shared/discord/emoji');
 const { client } = require('../../../shared/discord/client');
 const { safeReply } = require('../../../shared/discord/status-embeds');
@@ -29,6 +30,8 @@ const respondPanel = async (interaction, payload) => {
   if (interaction.isMessageComponent?.() && !interaction.replied) return interaction.update(payload);
   return interaction.reply({ ...payload, ephemeral: true });
 };
+
+const countWeapons = (group) => pluralize(getWeaponCollection(group).length, 'arma', 'armas');
 
 const renderEmoji = (interaction, emojiLike) => {
   if (!emojiLike) return '⚔️';
@@ -53,7 +56,7 @@ const showOverview = async (interaction, sessionId) => {
   const groups = getGroupEntries(template.weapons);
   const groupLines = groups.map(([key, group]) => {
     const name = group?.displayName || group?.name || key;
-    return `• ${renderEmoji(interaction, group?.defaultEmoji)} ${name} (${getWeaponCollection(group).length} armas)`;
+    return `• ${renderEmoji(interaction, group?.defaultEmoji)} ${name} (${countWeapons(group)})`;
   });
   const groupText = groupLines.join('\n');
 
@@ -185,7 +188,7 @@ const showWeapons = async (interaction, sessionId, requestedPage = 0) => {
   const pageStart = page * 25;
   const lines = groups.map(([key, group]) => {
     const name = group?.displayName || group?.name || key;
-    return `${renderEmoji(interaction, group?.defaultEmoji)} **${name}** · ${getWeaponCollection(group).length} armas`;
+    return `${renderEmoji(interaction, group?.defaultEmoji)} **${name}** · ${countWeapons(group)}`;
   });
   const list = lines.join('\n');
   const embed = new EmbedBuilder()
@@ -203,7 +206,7 @@ const showWeapons = async (interaction, sessionId, requestedPage = 0) => {
     const options = groups.slice(pageStart, pageStart + 25).map(([key, group], index) => ({
       label: String(group?.displayName || group?.name || key).slice(0, 100),
       value: String(pageStart + index),
-      description: `${getWeaponCollection(group).length} armas`.slice(0, 100),
+      description: countWeapons(group).slice(0, 100),
       emoji: toSelectEmoji(group?.defaultEmoji),
     }));
     components.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
