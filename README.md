@@ -6,13 +6,13 @@
 
 [![CI](https://github.com/EdwinJPA/convoca/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/EdwinJPA/convoca/actions/workflows/ci.yml?query=branch%3Amain)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE)
-![Node.js](https://img.shields.io/badge/node-%E2%89%A5%2022.12-339933)
+![Node.js](https://img.shields.io/badge/node-%E2%89%A5%2024-339933)
 
 Bot de Discord para organizar raids de Albion Online: composiciones por armas, inscripciones, lista de espera, asistencia, salas de voz y registro de gremios, sin salir de Discord.
 
 | Área | Tecnología |
 | --- | --- |
-| **Bot** | Node.js 22, discord.js 14, Express 5 |
+| **Bot** | Node.js 26, discord.js 14, Express 5 |
 | **Datos** | MongoDB con Mongoose 9 |
 | **Calidad** | `node:test`, MongoDB real en las pruebas de integración, ESLint, GitHub Actions |
 
@@ -226,7 +226,7 @@ El detalle está en [docs/architecture.md](docs/architecture.md).
 
 ## Instalación
 
-Necesitas Node.js 22.12 o superior y una aplicación en el [portal de desarrolladores de Discord](https://discord.com/developers/applications).
+Necesitas Node.js 24 o superior y una aplicación en el [portal de desarrolladores de Discord](https://discord.com/developers/applications).
 
 1. Clona el proyecto e instala las dependencias.
 
