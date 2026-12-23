@@ -1,6 +1,6 @@
 # Convoca
 
-[![CI](https://github.com/EdwinJPA/convoca/actions/workflows/ci.yml/badge.svg)](https://github.com/EdwinJPA/convoca/actions/workflows/ci.yml)
+[![CI](https://github.com/EdwinJPA/convoca/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/EdwinJPA/convoca/actions/workflows/ci.yml?query=branch%3Amain)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE)
 ![Node.js](https://img.shields.io/badge/node-%E2%89%A5%2022.12-339933)
 
