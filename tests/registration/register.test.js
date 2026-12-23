@@ -216,3 +216,9 @@ after(() => {
   api.getPlayer = original.apiGet;
   global.fetch = original.fetch;
 });
+
+test('el panel solo anuncia la expulsión cuando está activada', () => {
+  const describe = (kickOnDeparture) => panel.panelPayload({ region: 'americas', kickOnDeparture }).embeds[0].toJSON().description;
+  assert.match(describe(true), /te expulsará/);
+  assert.doesNotMatch(describe(false), /expulsará/);
+});
