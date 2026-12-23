@@ -96,7 +96,7 @@ function registerFake(raidId, doc) {
   });
 
   await test('saveRaid sobre un raid no registrado no lanza', async () => {
-    await raidRegistry.saveRaid('NO-EXISTE');
+    await assert.doesNotReject(raidRegistry.saveRaid('NO-EXISTE'));
   });
 
   await test('un cierre que no se puede guardar vuelve a estado activo', async () => {

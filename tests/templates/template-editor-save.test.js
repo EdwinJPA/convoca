@@ -20,11 +20,13 @@ const validData = {
   weapons: { dps: { displayName: 'DPS', defaultEmoji: '⚔️', max_players: 2, data: [{ name: 'Arco', units: 2, emoji: '🏹' }] } },
 };
 
-const titleIndex = Template.schema.indexes().find(([, options]) =>
-  options.name === 'uniq_template_server_title_ci');
-assert.deepEqual(titleIndex?.[0], { serverId: 1, title: 1 });
-assert.equal(titleIndex?.[1].unique, true);
-assert.deepEqual(titleIndex?.[1].collation, { locale: 'es', strength: 2 });
+test('el nombre de una plantilla es único por servidor', () => {
+  const titleIndex = Template.schema.indexes().find(([, options]) =>
+    options.name === 'uniq_template_server_title_ci');
+  assert.deepEqual(titleIndex?.[0], { serverId: 1, title: 1 });
+  assert.equal(titleIndex?.[1].unique, true);
+  assert.deepEqual(titleIndex?.[1].collation, { locale: 'es', strength: 2 });
+});
 
 test('guardar una plantilla valida su contenido', async () => {
   sessions.clearAllSessions();

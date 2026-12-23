@@ -36,11 +36,13 @@ const template = {
 const LEADER = { id: '999', toString: () => '<@999>' };
 const PENDING_ID = '1234567890123456789';
 
-const createDefinition = raid.data.toJSON().options.find((option) => option.name === 'create');
-const activityCategoryOption = createDefinition.options.find((option) => option.name === 'activity_category');
-const activityChannelOption = createDefinition.options.find((option) => option.name === 'activity_channel');
-assert.deepStrictEqual(activityCategoryOption.channel_types, [4]);
-assert.deepStrictEqual(activityChannelOption.channel_types, [0, 5]);
+test('las opciones de canal solo admiten los tipos correctos', () => {
+  const createDefinition = raid.data.toJSON().options.find((option) => option.name === 'create');
+  const activityCategoryOption = createDefinition.options.find((option) => option.name === 'activity_category');
+  const activityChannelOption = createDefinition.options.find((option) => option.name === 'activity_channel');
+  assert.deepStrictEqual(activityCategoryOption.channel_types, [4]);
+  assert.deepStrictEqual(activityChannelOption.channel_types, [0, 5]);
+});
 
 const newSession = (customTemplate = template, extra = {}) => {
   const weaponOverrides = cfg.emptyOverrides();
