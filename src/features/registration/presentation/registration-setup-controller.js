@@ -287,7 +287,9 @@ const clearAdditionalRoles = async (context) => {
 };
 
 const removeRule = async ({ state, rule }) => {
-  await registration.removeGuildRule({ guildId: state.guild.id, entityId: requireRule(rule).entityId });
+  const { entityId, entityName } = requireRule(rule);
+  await registration.removeGuildRule({ guildId: state.guild.id, entityId });
+  return { notice: `✅ Gremio **${safeName(entityName)}** eliminado.` };
 };
 
 const unlinkMember = async ({ interaction, state }) => {
@@ -296,6 +298,7 @@ const unlinkMember = async ({ interaction, state }) => {
   if (!await registration.removeRegistration(state.guild, userId)) {
     throw new RegistrationError('El usuario no tiene un personaje vinculado.');
   }
+  return { notice: `✅ Se desvinculó el personaje de <@${userId}>.` };
 };
 
 const refresh = async () => {};
