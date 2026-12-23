@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const RaidEvent = require('../../src/features/raids/infrastructure/raid-event.model');
 const { buildInitialState, joinSlot } = require('../../src/features/raids/domain/raid-state');
 
-test('el modelo de raid admite todas las fases y rechaza estados desconocidos', () => {
+test('el modelo de raid admite todas las fases y rechaza estados desconocidos', async () => {
   const template = {
     weapons: {
       group_1: {
@@ -43,14 +43,14 @@ test('el modelo de raid admite todas las fases y rechaza estados desconocidos', 
     status: 'active',
   });
 
-  assert.equal(doc.validateSync(), undefined);
+  await assert.doesNotReject(doc.validate());
 
   Object.assign(doc, { status: 'started', startedBy: '123', startedAt: new Date() });
-  assert.equal(doc.validateSync(), undefined);
+  await assert.doesNotReject(doc.validate());
 
   Object.assign(doc, { status: 'closed', closedBy: '123', closedAt: doc.startedAt });
-  assert.equal(doc.validateSync(), undefined);
+  await assert.doesNotReject(doc.validate());
 
   doc.status = 'desconocido';
-  assert.ok(doc.validateSync().errors.status);
+  await assert.rejects(doc.validate(), ({ errors }) => Boolean(errors.status));
 });

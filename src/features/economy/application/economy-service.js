@@ -150,7 +150,7 @@ const addMoney = async ({ guildId, contextId, userId, executorId, amount, descri
         $set: { updatedAt: new Date() },
         $setOnInsert: { guildId, contextId, userId },
       },
-      withSession({ upsert: true, new: false }, session),
+      withSession({ upsert: true, returnDocument: 'before' }, session),
     ).catch((error) => {
       if (error.code === 11000) throw new UserError('No se pudo agregar: la deuda excede el límite permitido o el registro antiguo tiene un importe negativo. Revisa la deuda actual.');
       throw error;
@@ -183,7 +183,7 @@ const removeMoney = async ({ guildId, contextId, userId, executorId, amount, des
         $inc: { balance: -amount },
         $set: { updatedAt: new Date() },
       },
-      withSession({ new: false }, session),
+      withSession({ returnDocument: 'before' }, session),
     );
     if (!oldDoc) throw new UserError('No puedes quitar más de la deuda actual. No se modificó la deuda.');
     const previousBalance = oldDoc.balance;
@@ -204,7 +204,7 @@ const resetBalance = async ({ guildId, contextId, userId, executorId }) => {
     const oldDoc = await EconomyBalance.findOneAndUpdate(
       { guildId, contextId, userId },
       { $set: { balance: 0, updatedAt: new Date() } },
-      withSession({ new: false }, session),
+      withSession({ returnDocument: 'before' }, session),
     );
     const previousBalance = oldDoc?.balance || 0;
     await createWithSession([{

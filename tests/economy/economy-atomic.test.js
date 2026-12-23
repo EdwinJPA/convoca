@@ -55,7 +55,7 @@ test('los movimientos usan transacciones y toleran servidores que no las admiten
     guildId: 'guild', contextId: 'avalonianas', userId: 'user', executorId: 'admin', amount: 5,
   });
   assert.deepStrictEqual(standaloneResult, { previousBalance: 10, newBalance: 15 });
-  assert.deepStrictEqual(balanceOptions, { upsert: true, new: false });
+  assert.deepStrictEqual(balanceOptions, { upsert: true, returnDocument: 'before' });
   assert.equal(transactionOptions, undefined);
   assert.strictEqual(standaloneSession.ended, true);
   await assert.rejects(
