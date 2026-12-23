@@ -1,6 +1,7 @@
 const { EmbedBuilder, escapeMarkdown } = require('discord.js');
 const MemberLogConfig = require('../infrastructure/member-log-config.model');
 const MemberIdentity = require('../infrastructure/member-identity.model');
+const { brandFooter } = require('../../../config/brand');
 const { createLogger } = require('../../../shared/logger');
 
 const logger = createLogger('member-logs');
@@ -98,13 +99,12 @@ const buildMemberEmbed = ({ kind, member, identity, botUser }) => {
       { name: 'Usuario de Discord', value: `@${safeName(current.username)}`, inline: true },
       { name: 'Tipo de cuenta', value: current.isBot ? 'Bot' : 'Persona', inline: true },
       { name: 'Miembros en el servidor', value: String(member.guild.memberCount), inline: true },
-      { name: 'ID', value: `\`${member.id}\``, inline: true },
+      { name: 'ID', value: `\`${member.id}\``, inline: false },
     )
+    .setFooter(brandFooter('Registro de miembros'))
     .setTimestamp();
   if (avatarUrl) embed.setImage(avatarUrl);
-  if (botLogo) {
-    embed.setThumbnail(botLogo).setFooter({ text: botUser.username, iconURL: botLogo });
-  }
+  if (botLogo) embed.setThumbnail(botLogo);
   return embed;
 };
 
