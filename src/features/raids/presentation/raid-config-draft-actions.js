@@ -60,6 +60,8 @@ const cancelDraft = ({ interaction, draftId }) => {
   return interaction.update({ content: 'Creación/edición cancelada.', embeds: [], components: [] });
 };
 
+const currentReminder = ({ finalReminder, eventTimestamp }) => ({ reminder: finalReminder, eventTimestamp });
+
 const saveBasics = (context) => {
   const { interaction, draft } = context;
   const time = readField(interaction, 'time');
@@ -68,7 +70,7 @@ const saveBasics = (context) => {
   const image = readField(interaction, 'image');
   const eventTimestamp = readUserInput(() => {
     const timestamp = parseUTCTime(time);
-    validateReminder(draft.finalReminder, timestamp);
+    validateReminder(draft.finalReminder, timestamp, currentReminder(draft));
     return timestamp;
   });
   if (color && !isValidHex(color)) throw new UserError('Color inválido. Usa `#FFFFFF`.');
@@ -107,7 +109,7 @@ const saveSettings = (context) => {
   }
   const looters = readLooters(interaction, draft);
   const finalReminder = reminder && reminder !== '0'
-    ? readUserInput(() => validateReminder(reminder, draft.eventTimestamp))
+    ? readUserInput(() => validateReminder(reminder, draft.eventTimestamp, currentReminder(draft)))
     : null;
 
   Object.assign(draft, { finalReminder, looters, threadEnabled, shouldSendMassDm });

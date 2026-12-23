@@ -19,12 +19,16 @@ const parseYesNo = (value) => {
   return null;
 };
 
-const validateReminder = (reminder, eventTimestamp) => {
+const hasSameReminder = (previous, reminder, eventTimestamp) => previous?.reminder === reminder
+  && previous.eventTimestamp === eventTimestamp;
+
+const validateReminder = (reminder, eventTimestamp, previous = null) => {
   if (!reminder) return null;
+  if (hasSameReminder(previous, reminder, eventTimestamp)) return reminder;
   const delay = parseMinutes(reminder);
   const untilEvent = eventTimestamp * 1000 - Date.now();
   if (delay >= untilEvent) throw new Error('El recordatorio debe programarse antes de la hora del evento.');
   return reminder;
 };
 
-module.exports = { shouldNotifyRolesByDefault, isHttpUrl, validateReminder, parseYesNo };
+module.exports = { shouldNotifyRolesByDefault, isHttpUrl, hasSameReminder, validateReminder, parseYesNo };

@@ -49,11 +49,11 @@ const readTimestamp = (time, current) => {
   }
 };
 
-const readReminder = (requested, current, eventTimestamp) => {
-  const reminder = (requested ?? current ?? '').trim();
+const readReminder = (requested, raid, eventTimestamp) => {
+  const reminder = (requested ?? raid.reminder ?? '').trim();
   if (reminder === '' || reminder === '0') return null;
   try {
-    return validateReminder(reminder, eventTimestamp);
+    return validateReminder(reminder, eventTimestamp, raid);
   } catch (error) {
     throw new UserError(`⚠️ ${error.message}`);
   }
@@ -102,7 +102,7 @@ const buildDraft = async (interaction, raidId, raid) => {
   const eventTimestamp = readTimestamp(options.getString('time'), raid.eventTimestamp);
   const color = readColor(options.getString('color'), raid.color);
   const image = readImage(options.getString('image'), raid.image);
-  const finalReminder = readReminder(options.getString('reminder'), raid.reminder, eventTimestamp);
+  const finalReminder = readReminder(options.getString('reminder'), raid, eventTimestamp);
   const finalNotificationRoles = readRoles(interaction, raid, ROLE_INPUTS.notify);
   const finalJoinRoles = readRoles(interaction, raid, ROLE_INPUTS.join);
   const excludedRoleIds = readRoles(interaction, raid, ROLE_INPUTS.excluded);

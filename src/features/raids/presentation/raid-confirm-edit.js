@@ -11,6 +11,7 @@ const raidRegistry = require('../application/raid-registry');
 const { resolveRaidRoles } = require('../application/raid-roles');
 const { ensureThread } = require('../application/raid-thread-setup');
 const { rescheduleRaidReminder } = require('../application/reminder-manager');
+const { hasSameReminder } = require('../domain/raid-input');
 const { canManageRaid, hasEnrollment } = require('../domain/raid-state');
 const { getTotalCapacity } = require('../domain/weapon-overrides');
 const { acknowledgeConfirmation, formatWarnings, safeInteractionUpdate } = require('./raid-confirm-helpers');
@@ -79,9 +80,9 @@ const saveEdit = (raid, draft, roles) => raidRegistry.withRaidLock(draft.raidId,
   return { warnings: rendered ? [] : ['los datos se guardaron, pero el mensaje no pudo actualizarse todavía'] };
 });
 
-const scheduleReminder = (raid) => {
+const scheduleReminder = (raid, reminderChanged) => {
   const scheduled = rescheduleRaidReminder(raid);
-  return raid.reminder && !scheduled
+  return reminderChanged && raid.reminder && !scheduled
     ? ['el recordatorio quedó guardado, pero ya era demasiado tarde para programarlo']
     : [];
 };
@@ -136,6 +137,7 @@ async function handleConfirmRaidEdit(interaction) {
     return;
   }
 
+  const reminderChanged = !hasSameReminder(raid, draft.finalReminder, draft.eventTimestamp);
   let result;
   try {
     result = await saveEdit(raid, draft, roles);
@@ -152,7 +154,7 @@ async function handleConfirmRaidEdit(interaction) {
 
   const warnings = [
     ...result.warnings,
-    ...scheduleReminder(raid),
+    ...scheduleReminder(raid, reminderChanged),
     ...await updateThread(guild, raid, draft),
     ...roles.warnings,
   ];
