@@ -51,33 +51,33 @@ Todos funcionan dentro de un servidor. `<valor>` es obligatorio y `[valor]` es o
 
 | Acceso | Quién lo tiene |
 | --- | --- |
-| 🌐 Todos | Cualquier miembro |
-| 🎯 Gestor | Los roles gestores elegidos en `/setup` y los administradores |
-| 👑 Líder | Quien creó la raid, mientras conserve un rol gestor, y los administradores |
-| 💰 Tesorería | Los roles de balance elegidos en `/setup`. Los administradores también necesitan uno |
-| 🛡️ Administrador | Quien tenga el permiso *Administrador* de Discord |
+| 🌐&nbsp;Todos | Cualquier miembro |
+| 🎯&nbsp;Gestor | Los roles gestores elegidos en `/setup` y los administradores |
+| 👑&nbsp;Líder | Quien creó la raid, mientras conserve un rol gestor, y los administradores |
+| 💰&nbsp;Tesorería | Los roles de balance elegidos en `/setup`. Los administradores también necesitan uno |
+| 🛡️&nbsp;Administrador | Quien tenga el permiso *Administrador* de Discord |
 
 ### Configuración
 
 | Comando | Qué hace | Acceso |
 | --- | --- | --- |
-| `/setup` | Abre el asistente: roles gestores, economía, salas de voz temporales y revisión de permisos | 🛡️ Administrador |
-| `/setup-registro` | Configura la región de Albion, los gremios, sus roles y la expulsión opcional | 🛡️ Administrador |
-| `/registro-panel` | Publica en el canal el botón para registrar personajes | 🛡️ Administrador |
-| `/registro-miembros configurar <bienvenida> <despedida>` | Elige los canales de entradas y salidas; deben ser distintos | 🛡️ Administrador |
-| `/registro-miembros estado` | Muestra los canales configurados | 🛡️ Administrador |
-| `/registro-miembros desactivar` | Deja de anunciar entradas y salidas | 🛡️ Administrador |
-| `/setup-utc` | Crea un canal de voz que muestra la hora UTC | 🛡️ Administrador |
-| `/status` | Muestra el estado del bot, la latencia y las plantillas | 🛡️ Administrador |
+| `/setup` | Abre el asistente: roles gestores, economía, salas de voz temporales y revisión de permisos | 🛡️&nbsp;Administrador |
+| `/setup-registro` | Configura la región de Albion, los gremios, sus roles y la expulsión opcional | 🛡️&nbsp;Administrador |
+| `/registro-panel` | Publica en el canal el botón para registrar personajes | 🛡️&nbsp;Administrador |
+| `/registro-miembros configurar <bienvenida> <despedida>` | Elige los canales de entradas y salidas; deben ser distintos | 🛡️&nbsp;Administrador |
+| `/registro-miembros estado` | Muestra los canales configurados | 🛡️&nbsp;Administrador |
+| `/registro-miembros desactivar` | Deja de anunciar entradas y salidas | 🛡️&nbsp;Administrador |
+| `/setup-utc` | Crea un canal de voz que muestra la hora UTC | 🛡️&nbsp;Administrador |
+| `/status` | Muestra el estado del bot, la latencia y las plantillas | 🛡️&nbsp;Administrador |
 
 ### Raids
 
 | Comando | Qué hace | Acceso |
 | --- | --- | --- |
-| `/raid create <template> <time> [opciones]` | Prepara una raid y la publica al confirmar | 🎯 Gestor |
-| `/raid edit <raid_id> [opciones]` | Cambia una raid activa | 👑 Líder |
-| `/raid kick <raid_id> <usuario>` | Retira a un participante y da la plaza a la lista de espera | 👑 Líder |
-| `/raid close <raid_id>` | Cierra la raid y sus inscripciones | 👑 Líder |
+| `/raid create <template> <time> [opciones]` | Prepara una raid y la publica al confirmar | 🎯&nbsp;Gestor |
+| `/raid edit <raid_id> [opciones]` | Cambia una raid activa | 👑&nbsp;Líder |
+| `/raid kick <raid_id> <usuario>` | Retira a un participante y da la plaza a la lista de espera | 👑&nbsp;Líder |
+| `/raid close <raid_id>` | Cierra la raid y sus inscripciones | 👑&nbsp;Líder |
 
 El `raid_id` son los 6 caracteres del pie del panel. Inscribirse, entrar en la lista de espera o pulsar **No puedo ir** está abierto a todos, salvo que la raid limite los roles.
 
@@ -107,16 +107,16 @@ El `raid_id` son los 6 caracteres del pie del panel. Inscribirse, entrar en la l
 
 | Comando | Qué hace | Acceso |
 | --- | --- | --- |
-| `/template list` | Lista las plantillas del servidor | 🎯 Gestor |
-| `/template create` | Abre el editor con una plantilla nueva | 🎯 Gestor |
-| `/template edit <template>` | Abre el editor con una plantilla existente | 🎯 Gestor |
-| `/template clone <template> <name>` | Copia una plantilla con otro nombre | 🎯 Gestor |
-| `/template rename <template> <new_template_name>` | Cambia el nombre | 🎯 Gestor |
-| `/template delete <template>` | Elimina la plantilla | 🎯 Gestor |
-| `/template export <template>` | Descarga la plantilla en JSON | 🎯 Gestor |
-| `/template import <json> <template_name>` | Crea una plantilla desde un JSON; hay [ejemplos listos](examples/templates) | 🎯 Gestor |
-| `/show_all_weapons` | Lista el catálogo de armas | 🎯 Gestor |
-| `/show_all_categories` | Lista las categorías de armas | 🎯 Gestor |
+| `/template list` | Lista las plantillas del servidor | 🎯&nbsp;Gestor |
+| `/template create` | Abre el editor con una plantilla nueva | 🎯&nbsp;Gestor |
+| `/template edit <template>` | Abre el editor con una plantilla existente | 🎯&nbsp;Gestor |
+| `/template clone <template> <name>` | Copia una plantilla con otro nombre | 🎯&nbsp;Gestor |
+| `/template rename <template> <new_template_name>` | Cambia el nombre | 🎯&nbsp;Gestor |
+| `/template delete <template>` | Elimina la plantilla | 🎯&nbsp;Gestor |
+| `/template export <template>` | Descarga la plantilla en JSON | 🎯&nbsp;Gestor |
+| `/template import <json> <template_name>` | Crea una plantilla desde un JSON; hay [ejemplos listos](examples/templates) | 🎯&nbsp;Gestor |
+| `/show_all_weapons` | Lista el catálogo de armas | 🎯&nbsp;Gestor |
+| `/show_all_categories` | Lista las categorías de armas | 🎯&nbsp;Gestor |
 
 ### Economía
 
@@ -124,24 +124,24 @@ Cada *contexto* es una categoría de deuda, por ejemplo «Reparaciones». Para m
 
 | Comando | Qué hace | Acceso |
 | --- | --- | --- |
-| `/balance ver <contexto> <usuario>` | Consulta la deuda de un miembro | 🌐 Todos |
-| `/balance crear-contexto <nombre>` | Crea una categoría | 💰 Tesorería |
-| `/balance contextos` | Lista las categorías y su total | 💰 Tesorería |
-| `/balance eliminar-contexto <contexto> <confirmar>` | Borra la categoría con sus deudas e historial | 💰 Tesorería |
-| `/balance agregar <contexto> <usuario> <cantidad> <motivo>` | Aumenta la deuda | 💰 Tesorería |
-| `/balance quitar <contexto> <usuario> <cantidad> <motivo>` | Reduce la deuda | 💰 Tesorería |
-| `/balance reiniciar <contexto> <usuario>` | Deja la deuda en cero | 💰 Tesorería |
-| `/balance historial <contexto> <usuario>` | Muestra los últimos movimientos | 💰 Tesorería |
-| `/balance ranking <contexto> [cantidad]` | Muestra las mayores deudas | 💰 Tesorería |
-| `/balance pendientes <contexto> [pagina]` | Lista a quienes deben y el total | 💰 Tesorería |
-| `/split <motivo> <cantidad_total> <jugadores> [tax]` | Reparte un botín entre 2 y 20 jugadores, con impuesto opcional | 🎯 Gestor |
+| `/balance ver <contexto> <usuario>` | Consulta la deuda de un miembro | 🌐&nbsp;Todos |
+| `/balance crear-contexto <nombre>` | Crea una categoría | 💰&nbsp;Tesorería |
+| `/balance contextos` | Lista las categorías y su total | 💰&nbsp;Tesorería |
+| `/balance eliminar-contexto <contexto> <confirmar>` | Borra la categoría con sus deudas e historial | 💰&nbsp;Tesorería |
+| `/balance agregar <contexto> <usuario> <cantidad> <motivo>` | Aumenta la deuda | 💰&nbsp;Tesorería |
+| `/balance quitar <contexto> <usuario> <cantidad> <motivo>` | Reduce la deuda | 💰&nbsp;Tesorería |
+| `/balance reiniciar <contexto> <usuario>` | Deja la deuda en cero | 💰&nbsp;Tesorería |
+| `/balance historial <contexto> <usuario>` | Muestra los últimos movimientos | 💰&nbsp;Tesorería |
+| `/balance ranking <contexto> [cantidad]` | Muestra las mayores deudas | 💰&nbsp;Tesorería |
+| `/balance pendientes <contexto> [pagina]` | Lista a quienes deben y el total | 💰&nbsp;Tesorería |
+| `/split <motivo> <cantidad_total> <jugadores> [tax]` | Reparte un botín entre 2 y 20 jugadores, con impuesto opcional | 🎯&nbsp;Gestor |
 
 ### Avisos y utilidades
 
 | Comando | Qué hace | Acceso |
 | --- | --- | --- |
-| `/notify <mensaje> <hora> [rol_1] [rol_2] [rol_3]` | Publica un aviso con confirmación de asistencia; con roles, también escribe por mensaje directo | 🎯 Gestor |
-| `/mapa <datos>` | Muestra los jefes y cofres de un mapa avaloniano a partir de sus datos hexadecimales | 🌐 Todos |
+| `/notify <mensaje> <hora> [rol_1] [rol_2] [rol_3]` | Publica un aviso con confirmación de asistencia; con roles, también escribe por mensaje directo | 🎯&nbsp;Gestor |
+| `/mapa <datos>` | Muestra los jefes y cofres de un mapa avaloniano a partir de sus datos hexadecimales | 🌐&nbsp;Todos |
 
 ### Ejemplos
 
